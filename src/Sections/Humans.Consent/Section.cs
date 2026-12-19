@@ -1,6 +1,7 @@
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Models.Tables;
+using Humans.Consent.Models;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -65,6 +66,17 @@ public sealed class Section :
             [ConsentCheckStatus.Pending] = "bg-warning text-dark",
             [ConsentCheckStatus.Cleared] = "bg-success",
             [ConsentCheckStatus.Flagged] = "bg-danger",
+
+            [MemberConsentFlag.Consented] = "bg-success",
+            [MemberConsentFlag.ActionRequired] = "bg-warning text-dark",
+            [SigningProgress.Complete] = "bg-success",
+            [SigningProgress.Pending] = "bg-warning text-dark",
+            [SigningProgress.Incomplete] = "bg-secondary",
+            [LegalDocumentFlag.Required] = "bg-warning text-dark",
+            [LegalDocumentFlag.Optional] = "bg-secondary",
+            [LegalDocumentFlag.ReConsent] = "bg-warning text-dark",
+            [LegalDocumentFlag.Active] = "bg-success",
+            [LegalDocumentFlag.Archived] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, ConsentAuditActions>();

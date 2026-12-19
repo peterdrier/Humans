@@ -17,7 +17,7 @@
         <div class="card-body">
             @if (vote.IsOnRoster && !vote.IsOfficial)
             {
-                <p class="alert alert-info">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
+                <p class="alert alert-info" role="status">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
             }
 
             @if (vote.Kind == AssemblyVoteKind.YesNo || vote.Options.Count == 1)
@@ -31,7 +31,7 @@
                         currentChoice = vote.OwnBallot?.Ranking is { Count: > 0 } ? AssemblyBallotChoice.Yes : AssemblyBallotChoice.No;
                     }
 
-                    <p class="alert alert-primary fw-semibold">@Localizer["Governance_Votes_SingleCandidate", vote.Options[0].Label]</p>
+                    <p class="alert alert-primary fw-semibold" role="status">@Localizer["Governance_Votes_SingleCandidate", vote.Options[0].Label]</p>
                 }
                 <div class="d-grid gap-2 mb-3">
                     @foreach (var choice in new[] { AssemblyBallotChoice.Yes, AssemblyBallotChoice.No, AssemblyBallotChoice.Abstain })
@@ -45,7 +45,7 @@
                         };
                         <input type="radio" class="btn-check" name="Choice" id="@inputId" value="@choice" required
                                @(currentChoice == choice ? "checked" : "") />
-                        <label class="btn @btnClass py-3 fs-5" for="@inputId">@Localizer["Governance_Votes_Choice_" + choice]</label>
+                        <label class="btn btn-lg @btnClass py-3" for="@inputId">@Localizer["Governance_Votes_Choice_" + choice]</label>
                     }
                 </div>
             }
@@ -53,7 +53,7 @@
             {
                 var isAbstain = Model.Detail.ChoiceToShow == AssemblyBallotChoice.Abstain;
                 var seats = vote.Seats ?? 1;
-                <p class="alert alert-primary fw-semibold">
+                <p class="alert alert-primary fw-semibold" role="status">
                     @(seats == 1 ? Localizer["Governance_Votes_ElectsOne"] : Localizer["Governance_Votes_ElectsMany", seats])
                 </p>
                 <div class="d-flex gap-2 mb-3">
@@ -88,48 +88,40 @@
                     <div id="rank-live" class="visually-hidden" aria-live="polite"></div>
                 </div>
 
-                <div id="rank-fallback" class="table-responsive mb-3">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th scope="col">@Localizer["Governance_Votes_RankedOptionHeader"]</th>
-                                <th scope="col">@Localizer["Governance_Votes_RankedRankHeader"]</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (var i = 0; i < Model.Detail.RankedOptions.Count; i++)
+                var rankedRows = Model.Detail.RankedOptions.ToList();
+                Func<AssemblyRankedBallotOptionRow, IHtmlContent> optionCell = @<text>
+                    <span class="rank-name">@item.Label</span>
+                    @if (vote.Options.FirstOrDefault(o => o.Key == item.OptionKey)?.UserId is { } id)
+                    {
+                        <span class="rank-burner">(<vc:human user-id="@id" />)</span>
+                    }
+                    <input type="hidden" name="RankedOptions[@rankedRows.IndexOf(item)].OptionKey" value="@item.OptionKey" />
+                </text>;
+                Func<AssemblyRankedBallotOptionRow, IHtmlContent> rankCell = @<text>
+                    <select class="form-select" name="RankedOptions[@rankedRows.IndexOf(item)].Selection" aria-label="@item.Label">
+                        <option value="">@Localizer["Governance_Votes_RankedUnranked"]</option>
+                        @for (var rank = 1; rank <= rankedRows.Count; rank++)
+                        {
+                            if (item.Selection == rank)
                             {
-                                var row = Model.Detail.RankedOptions[i];
-                                var candidateId = vote.Options.FirstOrDefault(o => o.Key == row.OptionKey)?.UserId;
-                                <tr>
-                                    <th scope="row">
-                                        <span class="rank-name">@row.Label</span>
-                                        @if (candidateId is { } id)
-                                        {
-                                            <span class="rank-burner fw-normal">(<vc:human user-id="@id" />)</span>
-                                        }
-                                        <input type="hidden" name="RankedOptions[@i].OptionKey" value="@row.OptionKey" />
-                                    </th>
-                                    <td>
-                                        <select class="form-select" name="RankedOptions[@i].Selection" style="min-height:44px;">
-                                            <option value="">@Localizer["Governance_Votes_RankedUnranked"]</option>
-                                            @for (var rank = 1; rank <= Model.Detail.RankedOptions.Count; rank++)
-                                            {
-                                                if (row.Selection == rank)
-                                                {
-                                                    <option value="@rank" selected>@rank</option>
-                                                }
-                                                else
-                                                {
-                                                    <option value="@rank">@rank</option>
-                                                }
-                                            }
-                                        </select>
-                                    </td>
-                                </tr>
+                                <option value="@rank" selected>@rank</option>
                             }
-                        </tbody>
-                    </table>
+                            else
+                            {
+                                <option value="@rank">@rank</option>
+                            }
+                        }
+                    </select>
+                </text>;
+                var rankTable = TableModel.For(rankedRows)
+                    .Template(Localizer["Governance_Votes_RankedOptionHeader"].Value, optionCell, c => c.NoSort().Phone(PhonePriority.Primary))
+                    .Template(Localizer["Governance_Votes_RankedRankHeader"].Value, rankCell, c => c.NoSort().Phone(PhonePriority.Key))
+                    .Empty(Localizer["Governance_Votes_NoCandidates"].Value)
+                    .Css("align-middle")
+                    .Build();
+
+                <div id="rank-fallback" class="mb-3">
+                    <partial name="_Table" model="rankTable" />
                 </div>
             }
 
@@ -189,10 +181,9 @@
         }
 
         function readSelects() {
-            options = Array.prototype.map.call(fallback.querySelectorAll('tbody tr'), function (tr, i) {
-                var th = tr.querySelector('th');
-                var label = th.querySelector('.rank-name').textContent.trim();
-                var burner = th.querySelector('.rank-burner');
+            options = Array.prototype.map.call(fallback.querySelectorAll('tbody tr:not([data-table-empty])'), function (tr, i) {
+                var label = tr.querySelector('.rank-name').textContent.trim();
+                var burner = tr.querySelector('.rank-burner');
                 var full = burner ? label + ' ' + burner.textContent.replace(/\s+/g, ' ').replace('( ', '(').replace(' )', ')').trim() : label;
                 return { index: i, label: label, full: full, burner: burner, select: tr.querySelector('select') };
             });

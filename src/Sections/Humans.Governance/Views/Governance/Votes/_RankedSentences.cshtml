@@ -27,7 +27,7 @@
 
 @if (election.WaitingFor is { } waitingFor)
 {
-    <p class="alert alert-info mb-3">@Localizer["Governance_Votes_WaitingFor", waitingFor.Shown]</p>
+    <p class="alert alert-info mb-3" role="status">@Localizer["Governance_Votes_WaitingFor", waitingFor.Shown]</p>
 }
 
 @foreach (var branch in election.Branches)
@@ -57,7 +57,7 @@
                 }
                 @foreach (var key in count.Elected)
                 {
-                    <span class="me-2"><span class="badge bg-success">@Label(key)</span>@if (humans.ContainsKey(key))
+                    <span class="me-2"><status-badge value="AssemblyItemOutcome.Elected" text="@Label(key)" />@if (humans.ContainsKey(key))
                     {
                         <text> </text>@Human(key)
                     }</span>
@@ -66,11 +66,11 @@
         </dl>
         @if (count.TiedSeats > 0)
         {
-            <p class="alert alert-warning mb-2">@HtmlLocalizer["Governance_Votes_SeatsTied", count.TiedSeats, Names(count.Tied)]</p>
+            <p class="alert alert-warning mb-2" role="status">@HtmlLocalizer["Governance_Votes_SeatsTied", count.TiedSeats, Names(count.Tied)]</p>
         }
         @if (count.VacantSeats > 0)
         {
-            <p class="alert alert-secondary mb-2">@Localizer["Governance_Votes_SeatsVacant", count.VacantSeats]</p>
+            <p class="alert alert-secondary mb-2" role="status">@Localizer["Governance_Votes_SeatsVacant", count.VacantSeats]</p>
         }
         @if (count.Candidates.Count > 0 && count.Candidates.Count <= count.Seats)
         {

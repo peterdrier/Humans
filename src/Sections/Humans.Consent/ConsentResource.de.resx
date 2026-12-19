@@ -67,7 +67,7 @@
     <value>Prüfen &amp; Zustimmen</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} Dokument(e) erfordern Ihre Einwilligung. Bitte prüfen und stimmen Sie zu, um Ihre aktive Mitgliedschaft aufrechtzuerhalten.</value>
+    <value>{0} Dokument(e) erfordern Ihre Einwilligung. Prüfen Sie sie und stimmen Sie zu, um Ihre aktive Mitgliedschaft aufrechtzuerhalten.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
@@ -113,7 +113,7 @@
     <value>Einwilligung erteilen</value>
   </data>
   <data name="Consent_Review_CheckboxRequired" xml:space="preserve">
-    <value>Bitte aktivieren Sie dieses Kontrollkästchen, um zu bestätigen, dass Sie die Bedingungen gelesen haben und ihnen zustimmen.</value>
+    <value>Aktivieren Sie dieses Kontrollkästchen, um zu bestätigen, dass Sie die Bedingungen gelesen haben und ihnen zustimmen.</value>
   </data>
   <data name="Consent_MustCheck" xml:space="preserve">
     <value>Sie müssen das Einwilligungsfeld ankreuzen, um fortzufahren.</value>
@@ -126,7 +126,7 @@
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Beim Speichern Ihrer Einwilligung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.</value>
+    <value>Beim Speichern Ihrer Einwilligung ist ein Fehler aufgetreten. Versuchen Sie es erneut.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
     <value>Bitte tragen Sie Ihren amtlichen Namen ein, bevor Sie Einwilligungen unterzeichnen.</value>
@@ -171,9 +171,9 @@
     <comment>{0} = user name, {1} = days remaining, {2} = document list items HTML, {3} = base URL</comment>
   </data>
   <data name="Consent_Notification_Published" xml:space="preserve"><value>Neues rechtliches Dokument veröffentlicht: {0}</value></data>
-  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>Ein neues verpflichtendes Rechtsdokument wurde veröffentlicht. Bitte prüfe und unterschreibe es.</value></data>
+  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>Ein neues verpflichtendes Rechtsdokument wurde veröffentlicht. Prüfe und unterschreibe es.</value></data>
   <data name="Consent_Notification_ReConsentRequired" xml:space="preserve"><value>{0} wurde aktualisiert — erneute Zustimmung erforderlich</value></data>
-  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>Ein verpflichtendes Rechtsdokument wurde aktualisiert. Bitte prüfe und unterschreibe die neue Version.</value></data>
+  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>Ein verpflichtendes Rechtsdokument wurde aktualisiert. Prüfe und unterschreibe die neue Version.</value></data>
   <data name="Consent_MyData_Title" xml:space="preserve">
     <value>Meine Daten</value>
   </data>

@@ -425,6 +425,7 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Posizione</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Nessuna candidatura in questa elezione. Il Consiglio le aggiunge prima dell'apertura del voto.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Senza posizione</value>
   </data>
@@ -605,6 +606,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Turni</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Nessun turno conteggiato: nessuno ha ordinato le candidature.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Turno</value>
   </data>
@@ -814,10 +816,10 @@
     <value>Deve confermare l'accuratezza delle Sue informazioni.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>La Sua domanda è stata inviata con successo!</value>
+    <value>La Sua domanda è stata inviata.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
-    <value>Si è verificato un errore durante l’invio della domanda. Per favore, riprovi.</value>
+    <value>Si è verificato un errore durante l’invio della domanda. Riprovi.</value>
   </data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve">
     <value>Questa domanda non può essere ritirata.</value>

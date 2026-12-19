@@ -17,7 +17,7 @@
         <page-header title="@Model.DocumentName" badge="@($"{Localizer["Consent_Version"].Value} {Model.VersionNumber}")" badge-class="bg-info">
             @if (Model.HasAlreadyConsented)
             {
-                <span class="badge bg-success fs-6">@Localizer["Consent_Review_AlreadyConsented"]</span>
+                <status-badge value="@MemberConsentFlag.Consented" text="@(Localizer["Consent_Review_AlreadyConsented"].Value)" />
             }
         </page-header>
 
@@ -38,7 +38,7 @@
         {
             @if (!string.IsNullOrEmpty(Model.ChangesSummary))
             {
-                <div class="alert alert-info">
+                <div class="alert alert-info" role="status">
                     <strong>@Localizer["Consent_Review_ChangesInVersion"]</strong> @Model.ChangesSummary
                 </div>
             }
@@ -60,7 +60,7 @@
             }
             else
             {
-                <div class="alert alert-secondary">
+                <div class="alert alert-secondary" role="status">
                     <p class="text-muted mb-0">@Localizer["Consent_Review_ContentNotAvailable"]</p>
                 </div>
             }

@@ -1,6 +1,7 @@
 using Humans.Auth.Authorization;
 using Humans.Auth.Contracts;
 using Humans.Auth.Data;
+using Humans.Auth.Models;
 using Humans.Auth.Services;
 using Humans.Auth.Services.Demo;
 using Humans.Auth.ViewComponents;
@@ -21,6 +22,7 @@ using Humans.Permissions.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Auth.Controllers;
@@ -60,6 +62,12 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [RoleTerm.Active] = "bg-success",
+            [RoleTerm.Ended] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, AuthAuditActions>();
         services.AddSingleton<INotificationSourceContributor, AuthNotificationSources>();
         services.AddSectionDbContext<AuthDbContext>(sentinelTable: "role_assignments");

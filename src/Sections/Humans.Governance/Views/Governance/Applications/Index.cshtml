@@ -45,7 +45,7 @@
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <div>
                             <a asp-action="Details" asp-route-id="@app.Id" class="text-decoration-none">@Localizer["Governance_YourApplication"]</a>
-                            <span class="badge bg-primary ms-2">@tierLabel</span>
+                            <span class="badge bg-secondary ms-2">@tierLabel</span>
                         </div>
                         <span class="badge @EnumBadgeMap.For(app.Status)">@SharedLocalizer["ApplicationStatus_" + app.Status.ToString()]</span>
                     </div>

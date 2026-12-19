@@ -52,7 +52,7 @@
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve"><value>Welcome! You are now an Asociado of Nobodies Collective.</value></data>
   <data name="Governance_Tier" xml:space="preserve"><value>Tier</value></data>
   <data name="Governance_TermExpiry" xml:space="preserve"><value>Term expires</value></data>
-  <data name="Governance_RejectedMessage" xml:space="preserve"><value>Your application was not approved. If you have questions, please contact the board.</value></data>
+  <data name="Governance_RejectedMessage" xml:space="preserve"><value>Your application was not approved. If you have questions, contact the board.</value></data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve"><value>What is an Asociado?</value></data>
   <data name="Governance_AsociadoLawDescription" xml:space="preserve"><value>Asociados are the formal voting members of the association under Spanish law.</value></data>
   <data name="Governance_AsociadoCanDo" xml:space="preserve"><value>As an asociado you can:</value></data>
@@ -73,7 +73,7 @@
   <data name="Governance_MyApplications_Title" xml:space="preserve"><value>My Applications</value></data>
   <data name="Governance_Create_NewApplication" xml:space="preserve"><value>New Application</value></data>
   <data name="Governance_Create_Lead" xml:space="preserve"><value>Colaboradores and Asociados take on governance responsibilities. Choose the tier that best fits your involvement level.</value></data>
-  <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve"><value>Please share your motivation for joining...</value></data>
+  <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve"><value>Share your motivation for joining...</value></data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve"><value>Minimum 50 characters. Tell us about yourself and why you want to be part of the collective.</value></data>
   <data name="Governance_Create_AdditionalInfoPlaceholder" xml:space="preserve"><value>Any additional information you'd like to share...</value></data>
   <data name="Governance_Create_AdditionalInfoHelp" xml:space="preserve"><value>Optional. Include any relevant skills, experience, or how you heard about us.</value></data>
@@ -164,6 +164,7 @@
   <data name="Governance_Votes_AbstainOption" xml:space="preserve"><value>Abstain</value></data>
   <data name="Governance_Votes_RankedOptionHeader" xml:space="preserve"><value>Option</value></data>
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve"><value>Rank</value></data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No candidates in this election. The Board adds them before voting opens.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve"><value>Unranked</value></data>
   <data name="Governance_Votes_Submit" xml:space="preserve"><value>Submit ballot</value></data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve"><value>This vote elects 1 person.</value></data>
@@ -224,6 +225,7 @@
   <data name="Governance_Votes_Method_YesNo" xml:space="preserve"><value>Yes/No majority</value></data>
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve"><value>Instant-runoff</value></data>
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve"><value>Rounds</value></data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No rounds were counted: nobody ranked a candidate.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve"><value>Round</value></data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve"><value>Exhausted ballots</value></data>
   <data name="Governance_Votes_EliminatedLabel" xml:space="preserve"><value>Eliminated: {0}</value><comment>{0} = option label</comment></data>
@@ -336,15 +338,15 @@
   <data name="Governance_Application_AsociadoQuestionsHeader" xml:space="preserve"><value>Additional questions for Asociado applicants</value></data>
   <data name="Governance_Application_SignificantContribution" xml:space="preserve"><value>What has been your most significant contribution to Elsewhere?</value></data>
   <data name="Governance_Application_SignificantContributionPlaceholder" xml:space="preserve"><value>If you can't think of any, but have significantly contributed to another Burn, tell us about that.</value></data>
-  <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve"><value>Please describe your most significant contribution for an Asociado application.</value></data>
+  <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve"><value>Describe your most significant contribution for an Asociado application.</value></data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve"><value>In your own words, what do you understand the role of an associado to be, and why do you want that responsibility?</value></data>
   <data name="Governance_Application_RoleUnderstandingPlaceholder" xml:space="preserve"><value>Tell us what this role means to you and why you're ready for it.</value></data>
-  <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve"><value>Please describe your understanding of the asociado role.</value></data>
+  <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve"><value>Describe your understanding of the asociado role.</value></data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve"><value>You already have a pending application.</value></data>
-  <data name="Governance_Application_InvalidTier" xml:space="preserve"><value>Please select Colaborador or Asociado for your application.</value></data>
+  <data name="Governance_Application_InvalidTier" xml:space="preserve"><value>Select Colaborador or Asociado for your application.</value></data>
   <data name="Governance_Application_ConfirmAccuracy" xml:space="preserve"><value>You must confirm the accuracy of your information.</value></data>
-  <data name="Governance_Application_Submitted" xml:space="preserve"><value>Your application has been submitted successfully!</value></data>
-  <data name="Governance_Application_SubmitError" xml:space="preserve"><value>Something went wrong while submitting your application. Please try again.</value></data>
+  <data name="Governance_Application_Submitted" xml:space="preserve"><value>Your application has been submitted.</value></data>
+  <data name="Governance_Application_SubmitError" xml:space="preserve"><value>Something went wrong while submitting your application. Try again.</value></data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve"><value>This application cannot be withdrawn.</value></data>
   <data name="Governance_Application_Withdrawn" xml:space="preserve"><value>Your application has been withdrawn.</value></data>
   <data name="Governance_Application_MotivationLength" xml:space="preserve"><value>Motivation must contain between 50 and 2000 characters.</value></data>

@@ -40,7 +40,7 @@
   <data name="Onboarding_BurnerNameExplainer" xml:space="preserve"><value>The name everyone in the system sees. Uniqueness helps but isn't required, though it may be hard to find "Bob" among the few thousand humans here if someone comes looking for you.</value></data>
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>The name everyone will know you by.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continue</value></data>
-  <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We couldn't load the next document you need to sign. Please try again shortly, or contact us if it keeps happening.</value></data>
+  <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We couldn't load the next document you need to sign. Try again shortly, or contact us if it keeps happening.</value></data>
   <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>not</value></data>
   <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>export this information, and would only disclose it if required by law or a formal audit.</value></data>
   <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Kept internally, visible only to Admins, and used only where Spanish law requires it — for example, our audit record that you agreed to the Volunteer Agreement on a specific date and time. We explicitly do</value></data>
@@ -50,13 +50,13 @@
   <data name="Onboarding_PriorityCritical" xml:space="preserve"><value>Critical</value></data>
   <data name="Onboarding_PriorityImportant" xml:space="preserve"><value>Important</value></data>
   <data name="Onboarding_ShiftsPriorityFilter" xml:space="preserve"><value>Shift priority filter</value></data>
-  <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Only {0}% of the "critical" shifts are filled. Please help us make the event happen by picking up a few where you can.</value></data>
-  <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>If you can come early for set-up or stay for strike, those slots are the hardest to fill — please prioritise them when picking your shifts.</value></data>
-  <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Set-up sign-ups are closed — we're already on site. Please focus on event-time and strike shifts.</value></data>
+  <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Only {0}% of the "critical" shifts are filled. Help us make the event happen by picking up a few where you can.</value></data>
+  <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>If you can come early for set-up or stay for strike, those slots are the hardest to fill — prioritise them when picking your shifts.</value></data>
+  <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Set-up sign-ups are closed — we're already on site. Focus on event-time and strike shifts.</value></data>
   <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>We need you!</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>There are also {0} "important" shifts open.</value></data>
-  <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>There are {0} "important" shifts open. If you can come early for set-up or stay for strike, please prioritise those.</value></data>
-  <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>There are {0} "important" shifts open — please focus on event-time and strike shifts.</value></data>
+  <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>There are {0} "important" shifts open. If you can come early for set-up or stay for strike, prioritise those.</value></data>
+  <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>There are {0} "important" shifts open — focus on event-time and strike shifts.</value></data>
   <data name="Onboarding_ShiftsNoActiveEvent" xml:space="preserve"><value>No active event right now. You can finish onboarding without picking a shift.</value></data>
   <data name="Onboarding_ShiftsNoCritical" xml:space="preserve"><value>No critical shifts open at the moment — try Important or All.</value></data>
   <data name="Onboarding_ShiftsNoImportant" xml:space="preserve"><value>No important shifts open at the moment — try All.</value></data>
@@ -115,6 +115,6 @@
   <data name="Onboarding_Notification_ProfileRejectedBody" xml:space="preserve"><value>Your signup could not be approved at this time.</value></data>
   <data name="Onboarding_Notification_ProfileRejectedWithReason" xml:space="preserve"><value>Your signup could not be approved: {0}</value></data>
   <data name="Onboarding_Notification_ViewProfile" xml:space="preserve"><value>View profile</value></data>
-  <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Your profile could not be saved. Please try again.</value></data>
+  <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Your profile could not be saved. Try again.</value></data>
   <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Add your legal name before signing consents.</value></data>
 </root>

@@ -122,3 +122,9 @@ internal sealed class ProgramFormViewModel
         KindLocked = p.KindLocked,
     };
 }
+
+/// <summary>Whether a program takes applications, shown as a badge.</summary>
+internal enum ProgramIntake
+{
+    Accepting,
+}

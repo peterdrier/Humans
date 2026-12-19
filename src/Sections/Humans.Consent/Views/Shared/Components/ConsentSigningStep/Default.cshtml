@@ -1,10 +1,7 @@
 @model Humans.Consent.ViewComponents.ConsentSigningStepViewModel
 
 <p class="text-muted small mb-2">@Localizer["Consent_Review_Progress", Model.CurrentIndex, Model.TotalRequired]</p>
-<div class="mb-3">
-    <h1 class="mb-0">@Model.Document.DocumentName</h1>
-    <span class="badge bg-info">@Localizer["Consent_Version"] @Model.Document.VersionNumber</span>
-</div>
+<page-header title="@Model.Document.DocumentName" badge="@($"{Localizer["Consent_Version"].Value} {Model.Document.VersionNumber}")" />
 
 <partial name="_ConsentReviewBody" model="@(new ConsentReviewFormViewModel
 {

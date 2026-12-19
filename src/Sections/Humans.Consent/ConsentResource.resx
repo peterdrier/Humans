@@ -43,7 +43,7 @@
   <data name="Consent_EffectiveFrom" xml:space="preserve"><value>Effective from</value></data>
   <data name="Consent_Consented" xml:space="preserve"><value>Consented</value></data>
   <data name="Consent_ReviewAndConsent" xml:space="preserve"><value>Review &amp; Consent</value></data>
-  <data name="Consent_PendingCount" xml:space="preserve"><value>{0} document(s) require your consent. Please review and consent to maintain your active membership.</value><comment>{0} = pending document count</comment></data>
+  <data name="Consent_PendingCount" xml:space="preserve"><value>{0} document(s) require your consent. Review and consent to maintain your active membership.</value><comment>{0} = pending document count</comment></data>
   <data name="Consent_AllConsented" xml:space="preserve"><value>You have consented to all required documents.</value></data>
   <data name="Consent_ActionRequired" xml:space="preserve"><value>Action Required</value></data>
   <data name="Consent_LastUpdated" xml:space="preserve"><value>Last updated</value></data>
@@ -58,11 +58,11 @@
   <data name="Consent_Review_SpanishLegalNote" xml:space="preserve"><value>I understand that the Spanish version is the legally binding text.</value></data>
   <data name="Consent_Review_BackToList" xml:space="preserve"><value>Back to List</value></data>
   <data name="Consent_Review_GiveConsent" xml:space="preserve"><value>Give Consent</value></data>
-  <data name="Consent_Review_CheckboxRequired" xml:space="preserve"><value>Please check this box to confirm you have read and agree to the terms.</value></data>
+  <data name="Consent_Review_CheckboxRequired" xml:space="preserve"><value>Check this box to confirm you have read and agree to the terms.</value></data>
   <data name="Consent_MustCheck" xml:space="preserve"><value>You must check the consent checkbox to continue.</value></data>
   <data name="Consent_AlreadyConsented" xml:space="preserve"><value>You have already consented to this document.</value></data>
   <data name="Consent_ThankYou" xml:space="preserve"><value>Thank you for consenting to {0}.</value><comment>{0} = document name</comment></data>
-  <data name="Consent_SubmitError" xml:space="preserve"><value>Something went wrong while recording your consent. Please try again.</value></data>
+  <data name="Consent_SubmitError" xml:space="preserve"><value>Something went wrong while recording your consent. Try again.</value></data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve"><value>Add your legal name before signing consents.</value></data>
   <data name="Consent_AgreedToBy" xml:space="preserve"><value>Agreed to by &lt;strong&gt;{0}&lt;/strong&gt; on {1} at {2} UTC</value><comment>{0} = full name of the person who consented, {1} = date, {2} = time (UTC)</comment></data>
   <data name="Consent_Email_ReConsentRequired_Subject_Single" xml:space="preserve"><value>Action Required: Updated {0}</value><comment>{0} = document name</comment></data>
@@ -88,9 +88,9 @@
 &lt;p&gt;&lt;a href="{3}/Consent"&gt;Review Documents Now&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Thank you,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = days remaining, {2} = document list items HTML, {3} = base URL</comment></data>
   <data name="Consent_Notification_Published" xml:space="preserve"><value>New legal document published: {0}</value></data>
-  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>A new required legal document has been published. Please review and sign it.</value></data>
+  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>A new required legal document has been published. Review and sign it.</value></data>
   <data name="Consent_Notification_ReConsentRequired" xml:space="preserve"><value>{0} has been updated — re-consent required</value></data>
-  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>A required legal document has been updated. Please review and sign the new version.</value></data>
+  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>A required legal document has been updated. Review and sign the new version.</value></data>
   <data name="Consent_MyData_Title" xml:space="preserve"><value>My Data</value></data>
   <data name="Consent_MyData_Lead" xml:space="preserve"><value>Manage your personal data and privacy settings.</value></data>
   <data name="Consent_MyData_ExportTitle" xml:space="preserve"><value>Export Your Data</value></data>

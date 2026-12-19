@@ -61,7 +61,7 @@ else
                     <div><small class="text-muted">@item.UserEmail</small></div>
                 </text>;
             Func<AdminApplicationViewModel, IHtmlContent> tierCell =
-                @<text><span class="badge bg-info">@item.MembershipTier</span></text>;
+                @<text><span class="badge bg-secondary">@item.MembershipTier</span></text>;
             Func<AdminApplicationViewModel, IHtmlContent> statusCell =
                 @<text><span class="badge @item.StatusBadgeClass">@item.Status</span></text>;
             Func<AdminApplicationViewModel, IHtmlContent> previewCell =

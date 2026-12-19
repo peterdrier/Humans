@@ -15,7 +15,7 @@
                 @if (!fixedKind)
                 {
                     <input type="hidden" name="__Invariant" value="amount" />
-                    <input type="number" name="amount" step="0.01" min="0.01" class="form-control form-control-sm" style="width: 120px;" value="@item.RequestedAmount?.ToString(CultureInfo.InvariantCulture)" />
+                    <input type="number" name="amount" step="0.01" min="0.01" class="form-control form-control-sm w-auto" value="@item.RequestedAmount?.ToString(CultureInfo.InvariantCulture)" />
                 }
                 <button type="submit" class="btn btn-sm btn-success">Approve</button>
             </form>
@@ -23,7 +23,7 @@
         @if (Model.CanManage)
         {
             <form method="post" asp-action="Decline" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center ms-1">
-                <input type="text" name="note" class="form-control form-control-sm" style="width: 180px;" placeholder="Reason (optional)" maxlength="2000" />
+                <input type="text" name="note" class="form-control form-control-sm w-auto" size="20" placeholder="Reason (optional)" maxlength="2000" />
                 <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
             </form>
         }
@@ -34,6 +34,7 @@
         .Column("Note", g => g.ApplicationNote, o => o.Css("small").NoSort())
         .Column("Applied", g => g.CreatedAt, o => o.DateTime().Css("small text-muted"))
         .Template("", applicationActionsCell, o => o.NoSort().Css("text-end"))
+        .Empty("No applications waiting. Members apply from the program page.")
         .Css("align-middle")
         .Build();
 
@@ -55,12 +56,12 @@
         {
             <form method="post" asp-action="Amount" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center">
                 <input type="hidden" name="__Invariant" value="amount" />
-                <input type="number" name="amount" step="0.01" min="0.01" class="form-control form-control-sm" style="width: 110px;" value="@item.MaxAmount.ToString(CultureInfo.InvariantCulture)" required />
+                <input type="number" name="amount" step="0.01" min="0.01" class="form-control form-control-sm w-auto" value="@item.MaxAmount.ToString(CultureInfo.InvariantCulture)" required />
                 <button type="submit" class="btn btn-sm btn-outline-secondary">Set amount</button>
             </form>
             <form method="post" asp-action="Revoke" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center ms-1"
                   data-confirm="Revoke this pre-approval? The amount stays on record as not claimed.">
-                <input type="text" name="reason" class="form-control form-control-sm" style="width: 160px;" placeholder="Reason (optional)" maxlength="2000" />
+                <input type="text" name="reason" class="form-control form-control-sm w-auto" size="18" placeholder="Reason (optional)" maxlength="2000" />
                 <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
             </form>
         }
@@ -74,6 +75,7 @@
         .Column("Decided", g => g.DecidedAt, o => o.DateTime().Css("small text-muted"))
         .Human("By", g => g.DecidedByUserId ?? Guid.Empty, configure: o => o.Css("small text-muted"))
         .Template("", grantActionsCell, o => o.NoSort().Css("text-end text-nowrap"))
+        .Empty("No grants yet. They appear once one is issued or an application is approved.")
         .RowData("status", g => g.Status.ToString())
         .Id("pre-grants")
         .Css("align-middle")
@@ -184,7 +186,7 @@
 }
 else if (!canCommit)
 {
-    <div class="alert alert-secondary">Closed or past its claim deadline: nothing more can be issued or approved. Existing grants stay as they are.</div>
+    <div class="alert alert-secondary" role="status">Closed or past its claim deadline: nothing more can be issued or approved. Existing grants stay as they are.</div>
 }
 
 @if (Model.Applications.Any())
@@ -202,7 +204,7 @@ else
 {
     <div class="mb-2">
         <label for="pre-status-filter" class="small text-muted me-2">Status</label>
-        <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="pre-status-filter">
+        <select class="form-select form-select-sm d-inline-block w-auto" id="pre-status-filter">
             <option value="">All</option>
             @foreach (var s in Enum.GetValues<GrantStatus>().Where(s => s != GrantStatus.Applied))
             {

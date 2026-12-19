@@ -70,7 +70,7 @@
                     </div>
                     <div>
                         <strong>@SharedLocalizer["Dashboard_TierActive"]</strong>
-                        <span class="badge bg-primary ms-2">@Model.MembershipTier</span>
+                        <span class="badge bg-secondary ms-2">@Model.MembershipTier</span>
                         @if (Model.TermExpiresAt.HasValue)
                         {
                             <br /><small class="text-muted">@Html.Raw(SharedLocalizer["Dashboard_TermExpires", Model.TermExpiresAt.Value.ToDate()])</small>

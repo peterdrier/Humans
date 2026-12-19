@@ -69,7 +69,7 @@
   <data name="Gdpr_Deletion_Cancelled" xml:space="preserve">
     <value>Suppression du compte annulée. L’annulation ne rétablit pas automatiquement tes rôles ni ta participation aux équipes.</value>
   </data>
-  <data name="Gdpr_Deletion_RequestFailed" xml:space="preserve"><value>Impossible de traiter la demande de suppression. Veuillez réessayer.</value></data>
+  <data name="Gdpr_Deletion_RequestFailed" xml:space="preserve"><value>Impossible de traiter la demande de suppression. Réessayez.</value></data>
   <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>La suppression est prévue le {0}. Si tu changes d’avis, annule avant cette date. Cette date tient compte de ton billet.</value><comment>{0} = deletion date</comment></data>
-  <data name="Gdpr_Guest_CancelDeletionFailed" xml:space="preserve"><value>Impossible d'annuler la demande de suppression. Veuillez réessayer.</value></data>
+  <data name="Gdpr_Guest_CancelDeletionFailed" xml:space="preserve"><value>Impossible d'annuler la demande de suppression. Réessayez.</value></data>
 </root>

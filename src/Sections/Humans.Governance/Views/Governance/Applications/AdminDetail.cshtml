@@ -7,7 +7,7 @@
 <div class="row">
     <div class="col-md-8">
         <page-header title="@(Localizer["Governance_AdminAppDetail_ApplicationReview"].Value)">
-            <span class="badge fs-5 @EnumBadgeMap.For(Model.Status)">@SharedLocalizer["ApplicationStatus_" + Model.Status.ToString()]</span>
+            <span class="badge @EnumBadgeMap.For(Model.Status)">@SharedLocalizer["ApplicationStatus_" + Model.Status.ToString()]</span>
         </page-header>
 
         <div class="card mb-4">

@@ -48,7 +48,7 @@
 
 @if (vote.Status == AssemblyVoteStatus.Cancelled)
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <p class="mb-1">@Localizer["Governance_Votes_CancelledNotice"]</p>
         @if (!string.IsNullOrEmpty(vote.CancelReason))
         {
@@ -67,7 +67,7 @@
         <div class="card-body">
             @if (vote.IsTranslation)
             {
-                <p class="alert alert-warning">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+                <p class="alert alert-warning" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
             }
             @Html.SanitizedMarkdown(vote.OfficialText)
         </div>
@@ -90,11 +90,11 @@ else if (vote.CanCastBallot)
 }
 else if (vote.IsOnRoster)
 {
-    <div class="alert alert-secondary">@Localizer["Governance_Votes_CannotVoteClosed"]</div>
+    <div class="alert alert-secondary" role="status">@Localizer["Governance_Votes_CannotVoteClosed"]</div>
 }
 else
 {
-    <div class="alert alert-secondary">@Localizer["Governance_Votes_NotOnRosterNotice"]</div>
+    <div class="alert alert-secondary" role="status">@Localizer["Governance_Votes_NotOnRosterNotice"]</div>
 }
 
 @if (vote.OwnBallot is { } ownBallot)
@@ -104,7 +104,7 @@ else
         <div class="card-body">
             @if (vote.IsOnRoster && !vote.IsOfficial)
             {
-                <p class="badge bg-info text-dark mb-2">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
+                <p class="small text-muted mb-2">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
             }
             <dl class="row mb-0">
                 <dt class="col-sm-4">@Localizer["Governance_Votes_Choice_" + ownBallot.Choice.ToString()]</dt>

@@ -12,7 +12,7 @@
 
 @if (Model.Applications.Count == 0)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" role="status">
         @Localizer["Governance_BoardVoting_NoApplications"]
     </div>
 }
@@ -29,7 +29,7 @@ else
                             <th class="text-center">@Localizer["Governance_Submitted"]</th>
                             @foreach (var member in Model.BoardMembers)
                             {
-                                <th class="text-center" style="min-width: 80px;">
+                                <th class="text-center">
                                     <small><vc:human user-id="@member" /></small>
                                 </th>
                             }
@@ -56,7 +56,7 @@ else
                                     <vc:human user-id="@app.UserId" layout="AvatarName" size="32" />
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge @(app.MembershipTier == MembershipTier.Asociado ? "bg-primary" : "bg-info")">
+                                    <span class="badge bg-secondary">
                                         @app.MembershipTier
                                     </span>
                                 </td>

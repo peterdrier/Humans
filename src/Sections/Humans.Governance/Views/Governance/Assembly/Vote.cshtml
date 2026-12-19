@@ -66,15 +66,15 @@
 
         @if (Model.Recorded is { } recorded)
         {
-            <div class="alert alert-success d-flex flex-wrap align-items-center gap-2">
+            <div class="alert alert-success d-flex flex-wrap align-items-center gap-2" role="status">
                 <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                 <span class="flex-grow-1">@Recorded(recorded.Title)</span>
                 <a asp-action="Item" asp-route-assemblyId="@agenda.Id" asp-route-voteId="@recorded.VoteId" class="alert-link">@Localizer["Governance_Flow_ChangeIt"]</a>
             </div>
         }
 
-        <h1 class="mb-1">@step.Number. @vote.Title</h1>
-        <p class="text-muted">@Localizer[AssemblyVotePresentation.AgendaKindKey(item.Kind, item.RequiredMajority)]</p>
+        <page-header title="@($"{step.Number}. {vote.Title}")"
+                     subtitle="@(Localizer[AssemblyVotePresentation.AgendaKindKey(item.Kind, item.RequiredMajority)].Value)" />
 
         @if (!string.IsNullOrWhiteSpace(vote.OfficialText) || !string.IsNullOrEmpty(vote.InfoUrl))
         {
@@ -83,7 +83,7 @@
                 <div class="card-body">
                     @if (vote.IsTranslation)
                     {
-                        <p class="alert alert-warning">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+                        <p class="alert alert-warning" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
                     }
                     @Html.SanitizedMarkdown(vote.OfficialText)
                     @if (!string.IsNullOrEmpty(vote.InfoUrl))
@@ -98,7 +98,7 @@
 
         @if (changing)
         {
-            <p class="alert alert-info">@Localizer["Governance_Flow_AlreadyVoted"]</p>
+            <p class="alert alert-info" role="status">@Localizer["Governance_Flow_AlreadyVoted"]</p>
         }
 
         <partial name="~/Views/Governance/Votes/_Ballot.cshtml" model="form" />

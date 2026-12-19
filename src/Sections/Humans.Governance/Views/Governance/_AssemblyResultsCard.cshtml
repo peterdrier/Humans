@@ -10,7 +10,7 @@
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span class="fw-semibold">
             @Localizer["Governance_Assembly_Title"]
-            <span class="badge bg-success ms-1">@Localizer["Governance_Results_In"]</span>
+            <status-badge value="@AssemblyFlag.ResultsIn" text="@(Localizer["Governance_Results_In"].Value)" class="ms-1" />
         </span>
         <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@assembly.Id" class="small">@Localizer["Governance_Assembly_FullAgenda"]</a>
     </div>

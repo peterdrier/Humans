@@ -43,3 +43,18 @@ internal sealed class MyDataViewModel
     public Instant? DeletionScheduledFor { get; set; }
     public IReadOnlyList<ConsentDashboardHistoryItem> SignedDocuments { get; set; } = [];
 }
+
+/// <summary>Whether a human's consent is in, shown as a badge.</summary>
+internal enum MemberConsentFlag
+{
+    Consented,
+    ActionRequired,
+}
+
+/// <summary>How far a human's required signatures are, shown as a badge.</summary>
+internal enum SigningProgress
+{
+    Complete,
+    Pending,
+    Incomplete,
+}

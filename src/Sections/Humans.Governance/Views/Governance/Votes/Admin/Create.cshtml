@@ -7,12 +7,12 @@
 
 <page-header title="@ViewData["Title"]" />
 
-<div class="alert alert-info">
+<div class="alert alert-info" role="status">
     This is a draft: every field here is editable and the draft can be deleted. Once
     <strong>opened</strong>, everything below is locked — only Stop and Cancel remain available.
 </div>
 
-<div asp-validation-summary="All" class="alert alert-danger" role="alert" style="@(ViewData.ModelState.IsValid ? "display:none" : "")"></div>
+<div asp-validation-summary="All" class="alert alert-danger" role="alert" hidden="@ViewData.ModelState.IsValid"></div>
 
 <form asp-action="Create" method="post">
     @Html.AntiForgeryToken()
@@ -29,9 +29,11 @@
             @foreach (var culture in Model.Cultures)
             {
                 Model.Title.TryGetValue(culture, out var value);
-                <div class="input-group input-group-sm mb-2">
-                    <span class="input-group-text" style="min-width:6rem;">@culture.ToDisplayLanguageName()</span>
-                    <input type="text" name="Title[@culture]" class="form-control" value="@value" maxlength="200" />
+                <div class="row g-2 mb-2">
+                    <label for="title-@culture" class="col-sm-3 col-md-2 col-form-label col-form-label-sm">@culture.ToDisplayLanguageName()</label>
+                    <div class="col-sm-9 col-md-10">
+                        <input type="text" id="title-@culture" name="Title[@culture]" class="form-control form-control-sm" value="@value" maxlength="200" />
+                    </div>
                 </div>
             }
         </div>

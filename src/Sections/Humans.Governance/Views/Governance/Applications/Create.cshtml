@@ -70,7 +70,7 @@
                         <div class="form-text">@Localizer["Governance_Create_AdditionalInfoHelp"]</div>
                     </div>
 
-                    <div id="asociadoQuestionsCreate" style="display: @(Model.MembershipTier == MembershipTier.Asociado ? "block" : "none");">
+                    <div id="asociadoQuestionsCreate" hidden="@(Model.MembershipTier != MembershipTier.Asociado)">
                         <h6>@Localizer["Governance_Application_AsociadoQuestionsHeader"]</h6>
 
                         <div class="mb-4">
@@ -147,7 +147,7 @@
                 radio.addEventListener('change', function() {
                     var isAsociado = this.value === 'Asociado';
                     if (asociadoQuestions) {
-                        asociadoQuestions.style.display = isAsociado ? 'block' : 'none';
+                        asociadoQuestions.hidden = !isAsociado;
                         if (!isAsociado) {
                             asociadoQuestions.querySelectorAll('textarea').forEach(function(t) { t.value = ''; });
                         }

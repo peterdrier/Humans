@@ -67,7 +67,7 @@
     <value>Esamina &amp; Acconsenti</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} documento/i richiedono il Suo consenso. La preghiamo di esaminare e acconsentire per mantenere attiva la Sua iscrizione.</value>
+    <value>{0} documento/i richiedono il Suo consenso. Esamini e acconsenta per mantenere attiva la Sua iscrizione.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
@@ -126,7 +126,7 @@
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Si è verificato un errore durante la registrazione del consenso. Per favore, riprovi.</value>
+    <value>Si è verificato un errore durante la registrazione del consenso. Riprovi.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
     <value>Aggiunga il Suo nome legale prima di firmare i consensi.</value>

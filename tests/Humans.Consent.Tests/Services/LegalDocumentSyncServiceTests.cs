@@ -881,8 +881,8 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var args = Notifier.ReceivedCalls().Single().GetArguments();
         args[3].Should().Be(update ? $"{name} has been updated — re-consent required" : $"New legal document published: {name}");
         args[5].Should().Be(update
-            ? "A required legal document has been updated. Please review and sign the new version."
-            : "A new required legal document has been published. Please review and sign it.");
+            ? "A required legal document has been updated. Review and sign the new version."
+            : "A new required legal document has been published. Review and sign it.");
     }
 
     [HumansFact]

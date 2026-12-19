@@ -11,7 +11,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <form method="get" class="d-flex align-items-center gap-2">
         <label for="teamId" class="form-label mb-0">Team:</label>
-        <select name="teamId" id="teamId" class="form-select form-select-sm js-auto-submit" style="width: auto;">
+        <select name="teamId" id="teamId" class="form-select form-select-sm w-auto js-auto-submit">
             <option value="">All teams</option>
             @foreach (var team in Model.Teams)
             {
@@ -28,21 +28,21 @@
             Func<AdminLegalDocumentListItem, IHtmlContent> requiredCell = @<text>
                 @if (item.IsRequired)
                 {
-                    <span class="badge bg-warning">Required</span>
+                    <status-badge value="@LegalDocumentFlag.Required" text="Required" />
                 }
                 else
                 {
-                    <span class="badge bg-secondary">Optional</span>
+                    <status-badge value="@LegalDocumentFlag.Optional" text="Optional" />
                 }
             </text>;
             Func<AdminLegalDocumentListItem, IHtmlContent> activeCell = @<text>
                 @if (item.IsActive)
                 {
-                    <span class="badge bg-success">Active</span>
+                    <status-badge value="@LegalDocumentFlag.Active" text="Active" />
                 }
                 else
                 {
-                    <span class="badge bg-secondary">Archived</span>
+                    <status-badge value="@LegalDocumentFlag.Archived" text="Archived" />
                 }
             </text>;
             Func<AdminLegalDocumentListItem, IHtmlContent> actionsCell = @<text>

@@ -92,7 +92,7 @@
     <value>El mandat venç</value>
   </data>
   <data name="Governance_RejectedMessage" xml:space="preserve">
-    <value>La teva sol·licitud no va ser aprovada. Si tens preguntes, si us plau, contacta amb la junta directiva.</value>
+    <value>La teva sol·licitud no va ser aprovada. Si tens preguntes, contacta amb la junta directiva.</value>
   </data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve">
     <value>Què és un associat?</value>
@@ -153,7 +153,7 @@
     <value>Col·laboradors i Associats assumeixen responsabilitats de governança. Tria la categoria que millor s'adapti al teu nivell de participació.</value>
   </data>
   <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve">
-    <value>Si us plau, comparteix la teva motivació per unir-te...</value>
+    <value>Comparteix la teva motivació per unir-te...</value>
   </data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve">
     <value>Mínim 50 caràcters. Explica'ns sobre tu i per què vols formar part del col·lectiu.</value>
@@ -425,6 +425,7 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Posició</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No hi ha candidatures en aquesta elecció. La junta directiva les afegeix abans d'obrir la votació.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Sense ordenar</value>
   </data>
@@ -605,6 +606,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Rondes</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No s'ha comptat cap ronda: ningú no ha ordenat cap candidatura.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronda</value>
   </data>
@@ -793,7 +795,7 @@
     <value>Si no se t'acudeix cap, però has contribuït significativament a un altre Burn, explica'ns-ho.</value>
   </data>
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
-    <value>Si us plau, descriu la teva contribució més significativa per a una sol·licitud d'Associat.</value>
+    <value>Descriu la teva contribució més significativa per a una sol·licitud d'Associat.</value>
   </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Amb les teves pròpies paraules, què entens que és el rol d'un associat i per què vols aquesta responsabilitat?</value>
@@ -802,7 +804,7 @@
     <value>Explica'ns què significa aquest rol per a tu i per què hi estàs preparat/da.</value>
   </data>
   <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve">
-    <value>Si us plau, descriu la teva comprensió del rol d'associat.</value>
+    <value>Descriu la teva comprensió del rol d'associat.</value>
   </data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve">
     <value>Ja tens una sol·licitud pendent.</value>
@@ -814,10 +816,10 @@
     <value>Has de confirmar la veracitat de la teva informació.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>La teva sol·licitud s'ha enviat correctament!</value>
+    <value>La teva sol·licitud s'ha enviat.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
-    <value>Alguna cosa ha anat malament en enviar la teva sol·licitud. Si us plau, torna-ho a provar.</value>
+    <value>Alguna cosa ha anat malament en enviar la teva sol·licitud. Torna-ho a provar.</value>
   </data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve">
     <value>Aquesta sol·licitud no pot ser retirada.</value>

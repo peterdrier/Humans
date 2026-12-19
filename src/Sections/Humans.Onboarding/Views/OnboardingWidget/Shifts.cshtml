@@ -55,7 +55,7 @@
 
             @if (!hasShifts)
             {
-                <div class="alert alert-info text-center my-4">
+                <div class="alert alert-info text-center my-4" role="status">
                     @if (Model.EventSettings is null)
                     {
                         <p class="mb-0">@Localizer["Onboarding_ShiftsNoActiveEvent"]</p>

@@ -55,17 +55,19 @@
                 </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="HoldedAccountNumber" class="form-label">Expense account</label>
-                <select asp-for="HoldedAccountNumber" class="form-select" style="max-width: 480px;">
-                    <option value="">— choose —</option>
-                    @foreach (var a in Model.Accounts.OrderBy(a => a.AccountNum))
-                    {
-                        <option value="@a.AccountNum">@a.AccountNum — @a.Label</option>
-                    }
-                </select>
-                <div class="form-text">Every report filed against this program books to this account.</div>
-                <span asp-validation-for="HoldedAccountNumber" class="text-danger"></span>
+            <div class="row mb-3">
+                <div class="col-md-8">
+                    <label asp-for="HoldedAccountNumber" class="form-label">Expense account</label>
+                    <select asp-for="HoldedAccountNumber" class="form-select">
+                        <option value="">— choose —</option>
+                        @foreach (var a in Model.Accounts.OrderBy(a => a.AccountNum))
+                        {
+                            <option value="@a.AccountNum">@a.AccountNum — @a.Label</option>
+                        }
+                    </select>
+                    <div class="form-text">Every report filed against this program books to this account.</div>
+                    <span asp-validation-for="HoldedAccountNumber" class="text-danger"></span>
+                </div>
             </div>
 
             <div class="row g-3 mb-3">

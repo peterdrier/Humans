@@ -12,7 +12,7 @@
         <status-badge value="@item.Status" />
         @if (item.IsAcceptingApplications(Model.Today))
         {
-            <span class="badge bg-info text-dark">Accepting applications</span>
+            <status-badge value="@ProgramIntake.Accepting" text="Accepting applications" />
         }
     </text>;
     var table = TableModel.For(Model.Programs)
@@ -26,6 +26,7 @@
         .Column("Claim by", p => p.ClaimBy, o => o.Date())
         .Template("Status", statusCell)
         .RowCss(p => p.DeadlinePassed(Model.Today) ? "text-muted" : null)
+        .Empty("No programs yet. A finance admin creates one with New program.")
         .Css("align-middle")
         .Build();
 }

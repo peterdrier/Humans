@@ -13,7 +13,7 @@
 
 @if (Model.PendingReviews.Count == 0 && Model.FlaggedReviews.Count == 0)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" role="status">
         @Localizer["Consent_Queue_NoPending"]
     </div>
 }
@@ -59,9 +59,8 @@
                                 @if (item.RequiredConsentCount > 0)
                                 {
                                     var allSigned = item.ConsentCount >= item.RequiredConsentCount;
-                                    <span class="badge @(allSigned ? "bg-success" : "bg-secondary")">
-                                        <i class="fa-solid fa-file-signature me-1"></i>@item.ConsentCount/@item.RequiredConsentCount
-                                    </span>
+                                    <i class="fa-solid fa-file-signature text-muted me-1" aria-hidden="true"></i>
+                                    <status-badge value="@(allSigned ? SigningProgress.Complete : SigningProgress.Incomplete)" text="@($"{item.ConsentCount}/{item.RequiredConsentCount}")" />
                                 }
                                 <br />
                                 <small class="text-muted">@item.ProfileCreatedAt.ToDate()</small>
@@ -110,13 +109,12 @@
                             </div>
                             <div class="text-end">
                                 <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
-                                <span class="badge bg-danger">@Localizer["Consent_Queue_FlaggedBadge"]</span>
+                                <status-badge value="ConsentCheckStatus.Flagged" text="@(Localizer["Consent_Queue_FlaggedBadge"].Value)" />
                                 @if (item.RequiredConsentCount > 0)
                                 {
                                     var allSigned = item.ConsentCount >= item.RequiredConsentCount;
-                                    <span class="badge @(allSigned ? "bg-success" : "bg-secondary")">
-                                        <i class="fa-solid fa-file-signature me-1"></i>@item.ConsentCount/@item.RequiredConsentCount
-                                    </span>
+                                    <i class="fa-solid fa-file-signature text-muted me-1" aria-hidden="true"></i>
+                                    <status-badge value="@(allSigned ? SigningProgress.Complete : SigningProgress.Incomplete)" text="@($"{item.ConsentCount}/{item.RequiredConsentCount}")" />
                                 }
                                 <br />
                                 <small class="text-muted">@item.ProfileCreatedAt.ToDate()</small>

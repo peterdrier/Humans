@@ -32,11 +32,11 @@
                         <span class="fw-bold">@group.TeamName</span>
                         @if (group.Documents.All(d => d.HasConsented))
                         {
-                            <span class="badge bg-success">@Localizer["Consent_AllConsented"]</span>
+                            <status-badge value="@MemberConsentFlag.Consented" text="@(Localizer["Consent_AllConsented"].Value)" />
                         }
                         else
                         {
-                            <span class="badge bg-warning">@Localizer["Consent_ActionRequired"]</span>
+                            <status-badge value="@MemberConsentFlag.ActionRequired" text="@(Localizer["Consent_ActionRequired"].Value)" />
                         }
                     </div>
                     <div class="list-group list-group-flush">
@@ -64,7 +64,7 @@
                                 <div class="text-end">
                                     @if (doc.HasConsented)
                                     {
-                                        <span class="badge bg-success mb-2">@Localizer["Consent_Consented"]</span>
+                                        <status-badge value="@MemberConsentFlag.Consented" text="@(Localizer["Consent_Consented"].Value)" class="mb-2" />
                                         <br />
                                         <small class="text-muted">@doc.ConsentedAt?.ToDate(DateTimeZone.Utc)</small>
                                     }
@@ -83,13 +83,13 @@
 
             @if (totalPending > 0)
             {
-                <div class="alert alert-warning">
+                <div class="alert alert-warning" role="status">
                     @Localizer["Consent_PendingCount", totalPending]
                 </div>
             }
             else
             {
-                <div class="alert alert-success">
+                <div class="alert alert-success" role="status">
                     @Localizer["Consent_AllConsented"]
                 </div>
             }

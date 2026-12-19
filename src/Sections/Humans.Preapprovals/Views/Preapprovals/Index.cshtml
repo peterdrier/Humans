@@ -99,19 +99,14 @@ else
 @if (Model.Past.Any())
 {
     <h2 class="h5 mt-4 text-muted">@Localizer["Preapprovals_Past"]</h2>
-    <div class="table-responsive">
-        <table class="table table-sm align-middle text-muted">
-            <tbody>
-                @foreach (var g in Model.Past)
-                {
-                    <tr>
-                        <td>@g.ProgramName @(g.Label is null ? "" : $"· {g.Label}")</td>
-                        <td>@g.MaxAmount.ToEuro()</td>
-                        <td><status-badge value="@g.Status" localizer="@Localizer" /></td>
-                        <td>@g.ClaimBy.ToDate()</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    Func<GrantInfo, IHtmlContent> pastStatusCell = @<text><status-badge value="@item.Status" localizer="@Localizer" /></text>;
+    var pastTable = TableModel.For(Model.Past.ToList())
+        .Column(Localizer["Preapprovals_Program"].Value, g => g.Label is null ? g.ProgramName : $"{g.ProgramName} · {g.Label}")
+        .Column(SharedLocalizer["Common_Amount"].Value, g => g.MaxAmount.ToEuro())
+        .Template(SharedLocalizer["Common_Status"].Value, pastStatusCell)
+        .Column(Localizer["Preapprovals_ClaimBy"].Value, g => g.ClaimBy.ToDate())
+        .NoHeader()
+        .Css("align-middle text-muted")
+        .Build();
+    <partial name="_Table" model="pastTable" />
 }

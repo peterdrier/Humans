@@ -33,7 +33,7 @@
         <partial name="~/Views/Governance/Assembly/_CandidateName.cshtml" model="Option(item.Key)" />
         @if (count?.Elected.Contains(item.Key) == true)
         {
-            <span class="badge bg-success ms-1"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Governance_Votes_ElectedLabel"]</span>
+            <status-badge value="AssemblyItemOutcome.Elected" text="@(Localizer["Governance_Votes_ElectedLabel"].Value)" class="ms-1" />
         }
         @if (leftOut.TryGetValue(item.Key, out var reason))
         {
@@ -56,10 +56,12 @@
         .Template(Localizer["Governance_Results_CandidateHeader"].Value, nameCell, o => o.NoSort())
         .Template(Localizer["Governance_Results_ForAgainstHeader"].Value, supportCell, o => o.NoSort().Css("align-middle"))
         .RowCss(s => leftOut.ContainsKey(s.Key) ? "text-muted" : null)
+        .Empty(Localizer["Governance_Votes_NoCandidates"].Value)
         .Build();
 
     Func<string, IHtmlContent> rowLabel = @<span class="fw-semibold text-nowrap">@Label(item)</span>;
-    var grid = TableModel.For(gridKeys).Template("", rowLabel, o => o.NoSort());
+    var grid = TableModel.For(gridKeys).Template("", rowLabel, o => o.NoSort())
+        .Empty(Localizer["Governance_Votes_NoCandidates"].Value);
     foreach (var column in gridKeys)
     {
         var against = column;

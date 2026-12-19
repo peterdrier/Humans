@@ -108,20 +108,26 @@
     private async Task Line(AssemblyVoteDraftOptionFormRow? row, string rowKey)
     {
         var name = row is not null && row.Label.TryGetValue(Model.OfficialCulture, out var label) ? label : null;
-        <div class="candidate-row d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="candidate-row row g-2 align-items-center mb-2">
             <input type="hidden" name="Options.Index" value="@rowKey" />
             <input type="hidden" name="Options[@rowKey].Key" value="@row?.Key" class="candidate-key" />
-            <div class="d-flex" style="flex:1 1 12rem; min-width:12rem;">
+            <div class="col-12 col-sm d-flex">
                 <vc:human-search field-name="@($"Options[{rowKey}].UserId")" instance-key="@($"cand-{rowKey}")"
                                  placeholder="Member (optional)" selected-user-id="@row?.UserId" />
             </div>
-            <input type="text" name="Options[@rowKey].Label[@Model.OfficialCulture]" value="@name"
-                   class="form-control form-control-sm candidate-name" style="flex:1 1 10rem;"
-                   placeholder="Name" aria-label="Name" />
-            <input type="url" name="Options[@rowKey].Url" value="@row?.Url"
-                   class="form-control form-control-sm candidate-url" style="flex:1 1 12rem;" maxlength="2000"
-                   placeholder="Link (optional)" aria-label="Link (optional)" />
-            <button type="button" class="btn btn-outline-danger btn-sm remove-candidate" aria-label="Remove candidate">&times;</button>
+            <div class="col-12 col-sm">
+                <input type="text" name="Options[@rowKey].Label[@Model.OfficialCulture]" value="@name"
+                       class="form-control form-control-sm candidate-name"
+                       placeholder="Name" aria-label="Name" />
+            </div>
+            <div class="col-12 col-sm">
+                <input type="url" name="Options[@rowKey].Url" value="@row?.Url"
+                       class="form-control form-control-sm candidate-url" maxlength="2000"
+                       placeholder="Link (optional)" aria-label="Link (optional)" />
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-danger btn-sm remove-candidate" aria-label="Remove candidate">&times;</button>
+            </div>
         </div>
     }
 }

@@ -67,7 +67,7 @@
     <value>Consulter et consentir</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} document(s) nécessitent votre consentement. Veuillez les consulter et donner votre consentement pour maintenir votre adhésion active.</value>
+    <value>{0} document(s) nécessitent votre consentement. Consultez-les et donnez votre consentement pour maintenir votre adhésion active.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
@@ -113,7 +113,7 @@
     <value>Donner mon consentement</value>
   </data>
   <data name="Consent_Review_CheckboxRequired" xml:space="preserve">
-    <value>Veuillez cocher cette case pour confirmer que vous avez lu et acceptez les conditions.</value>
+    <value>Cochez cette case pour confirmer que vous avez lu et acceptez les conditions.</value>
   </data>
   <data name="Consent_MustCheck" xml:space="preserve">
     <value>Vous devez cocher la case de consentement pour continuer.</value>
@@ -126,7 +126,7 @@
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Une erreur s’est produite lors de l’enregistrement de votre consentement. Veuillez réessayer.</value>
+    <value>Une erreur s’est produite lors de l’enregistrement de votre consentement. Réessayez.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
     <value>Ajoutez votre nom légal avant de signer les consentements.</value>
@@ -171,9 +171,9 @@
     <comment>{0} = user name, {1} = days remaining, {2} = document list items HTML, {3} = base URL</comment>
   </data>
   <data name="Consent_Notification_Published" xml:space="preserve"><value>Nouveau document juridique publié : {0}</value></data>
-  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>Un nouveau document juridique obligatoire a été publié. Veuillez le consulter et le signer.</value></data>
+  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>Un nouveau document juridique obligatoire a été publié. Consultez-le et signez-le.</value></data>
   <data name="Consent_Notification_ReConsentRequired" xml:space="preserve"><value>{0} a été mis à jour — un nouveau consentement est requis</value></data>
-  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>Un document juridique obligatoire a été mis à jour. Veuillez consulter et signer la nouvelle version.</value></data>
+  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>Un document juridique obligatoire a été mis à jour. Consultez et signez la nouvelle version.</value></data>
   <data name="Consent_MyData_Title" xml:space="preserve">
     <value>Mes données</value>
   </data>

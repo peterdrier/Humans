@@ -97,7 +97,7 @@
         @if (!isCoordinator && Model.Permissions.Count > 0)
         {
             <fieldset class="col-12">
-                <legend class="form-label fs-6">@Localizer["Roles_Form_Permissions"]</legend>
+                <legend class="h6">@Localizer["Roles_Form_Permissions"]</legend>
                 @foreach (var permission in Model.Permissions.OrderBy(p => p.Title, StringComparer.CurrentCultureIgnoreCase))
                 {
                     <div class="form-check">

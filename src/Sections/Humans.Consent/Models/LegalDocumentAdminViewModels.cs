@@ -43,3 +43,13 @@ internal sealed class LegalDocumentEditViewModel
     public int VersionCount { get; set; }
     public List<AdminLegalDocumentVersionDetail> Versions { get; set; } = [];
 }
+
+/// <summary>A legal document's admin states, shown as badges.</summary>
+internal enum LegalDocumentFlag
+{
+    Required,
+    Optional,
+    ReConsent,
+    Active,
+    Archived,
+}

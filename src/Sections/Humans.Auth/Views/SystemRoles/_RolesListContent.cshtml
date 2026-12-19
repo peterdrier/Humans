@@ -63,11 +63,11 @@
                 @<text>
                     @if (item.IsActive)
                     {
-                        <span class="badge bg-success">@SharedLocalizer["AdminHuman_Active"]</span>
+                        <status-badge value="@RoleTerm.Active" text="@(SharedLocalizer["AdminHuman_Active"].Value)" />
                     }
                     else
                     {
-                        <span class="badge bg-secondary">@Localizer["Auth_Roles_Ended"]</span>
+                        <status-badge value="@RoleTerm.Ended" text="@(Localizer["Auth_Roles_Ended"].Value)" />
                     }
                 </text>;
             Func<AdminSystemRoleViewModel, IHtmlContent> actionCell =

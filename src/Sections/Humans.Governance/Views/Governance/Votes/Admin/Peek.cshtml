@@ -56,13 +56,18 @@
 
             @if (audience.YesNo is { } yn)
             {
-                <table class="table table-sm w-auto">
-                    <tbody>
-                        <tr><th>Yes</th><td>@yn.Yes</td></tr>
-                        <tr><th>No</th><td>@yn.No</td></tr>
-                        <tr><th>Abstain</th><td>@yn.Abstain</td></tr>
-                    </tbody>
-                </table>
+                var tally = TableModel.For(new[]
+                    {
+                        new { Choice = "Yes", Ballots = yn.Yes },
+                        new { Choice = "No", Ballots = yn.No },
+                        new { Choice = "Abstain", Ballots = yn.Abstain }
+                    })
+                    .Column("Choice", r => r.Choice)
+                    .Column("Ballots", r => r.Ballots)
+                    .NoHeader()
+                    .Css("w-auto")
+                    .Build();
+                <partial name="_Table" model="tally" />
             }
 
             @if (audience.Rounds is { Count: > 0 } rounds)
@@ -78,7 +83,8 @@
                 roundsTable
                     .Column("Exhausted", r => r.Exhausted, o => o.NoSort())
                     .Column("Eliminated", r => r.EliminatedKey is { } e ? Model.LabelFor(e) : "—", o => o.NoSort())
-                    .Column("Winner", r => r.WinnerKey is { } w ? Model.LabelFor(w) : "—", o => o.NoSort());
+                    .Column("Winner", r => r.WinnerKey is { } w ? Model.LabelFor(w) : "—", o => o.NoSort())
+                    .Empty("No rounds to count yet. They appear once ballots are cast.");
                 <partial name="_Table" model="roundsTable.Build()" />
             }
 

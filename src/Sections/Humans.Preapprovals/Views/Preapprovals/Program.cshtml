@@ -68,7 +68,7 @@
 
 @if (accepting)
 {
-    <div class="card" style="max-width: 640px;">
+    <div class="card mw-600">
         <div class="card-body">
             <h2 class="h5 card-title">@(pending is null ? Localizer["Preapprovals_ApplyTitle"] : Localizer["Preapprovals_EditApplication"])</h2>
             <form method="post" asp-action="Apply" asp-route-programId="@p.Id">

@@ -67,7 +67,7 @@
     <value>Revisar i consentir</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} document(s) requereixen el teu consentiment. Si us plau, revisa'ls i atorga el teu consentiment per mantenir el teu estat de voluntari actiu.</value>
+    <value>{0} document(s) requereixen el teu consentiment. Revisa'ls i atorga el teu consentiment per mantenir el teu estat de voluntari actiu.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
@@ -126,7 +126,7 @@
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Alguna cosa ha anat malament en registrar el teu consentiment. Si us plau, torna-ho a provar.</value>
+    <value>Alguna cosa ha anat malament en registrar el teu consentiment. Torna-ho a provar.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
     <value>Afegeix el teu nom legal abans de signar consentiments.</value>

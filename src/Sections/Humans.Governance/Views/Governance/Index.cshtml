@@ -141,7 +141,7 @@
                 @if (isMember)
                 {
                     <div class="mb-2">
-                        <span class="badge bg-primary fs-6">@(Model.IsBoardMember ? Localizer["Governance_Status_Board"].Value : Model.CurrentTier.ToString())</span>
+                        <span class="badge bg-secondary">@(Model.IsBoardMember ? Localizer["Governance_Status_Board"].Value : Model.CurrentTier.ToString())</span>
                     </div>
                     <dl class="row small mb-2">
                         @if (Model.MemberSince.HasValue)
@@ -169,7 +169,7 @@
                         <span>@Localizer["Governance_YourApplication"]</span>
                         @if (Model.ApplicationTier.HasValue)
                         {
-                            <span class="badge bg-primary">@Model.ApplicationTier.Value</span>
+                            <span class="badge bg-secondary">@Model.ApplicationTier.Value</span>
                         }
                         <span class="badge @Model.ApplicationStatusBadgeClass">@SharedLocalizer["ApplicationStatus_" + Model.ApplicationStatus.ToString()]</span>
                     </div>
@@ -233,7 +233,7 @@
             @if (Model.ApplicationStatus != ApplicationStatus.Approved)
             {
                 <details class="border-top">
-                    <summary class="card-body py-2 small" style="cursor:pointer; min-height:44px; display:flex; align-items:center;">
+                    <summary class="card-body py-3 small d-flex align-items-center">
                         @Localizer["Governance_WhatIsAsociado"]
                     </summary>
                     <div class="card-body pt-0 small">

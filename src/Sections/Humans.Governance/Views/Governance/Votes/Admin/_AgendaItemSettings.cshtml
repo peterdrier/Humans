@@ -39,9 +39,11 @@
                 </div>
             }
         </fieldset>
-        <div style="max-width:12rem;">
-            <label asp-for="AgendaOrder" class="form-label small">Agenda order</label>
-            <input asp-for="AgendaOrder" type="number" min="1" class="form-control form-control-sm" />
+        <div class="row">
+            <div class="col-sm-6 col-md-3">
+                <label asp-for="AgendaOrder" class="form-label small">Agenda order</label>
+                <input asp-for="AgendaOrder" type="number" min="1" class="form-control form-control-sm" />
+            </div>
         </div>
     </div>
 </div>

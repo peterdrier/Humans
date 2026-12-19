@@ -47,9 +47,7 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span>@Model.ConsentCount / @Model.RequiredConsentCount @Localizer["Consent_Queue_Signed"]</span>
-                        <span class="badge @(allSigned ? "bg-success" : "bg-warning")">
-                            @(allSigned ? Localizer["Consent_Queue_DocsComplete"] : Localizer["Consent_Queue_DocsPending"])
-                        </span>
+                        <status-badge value="@(allSigned ? SigningProgress.Complete : SigningProgress.Pending)" text="@((allSigned ? Localizer["Consent_Queue_DocsComplete"] : Localizer["Consent_Queue_DocsPending"]).Value)" />
                     </div>
                     <div class="progress">
                         <div class="progress-bar @(allSigned ? "bg-success" : "bg-warning")"
@@ -76,7 +74,7 @@
                 @if (Model.ConsentCheckStatus == ConsentCheckStatus.Cleared)
                 {
                     <div class="text-success text-center mb-3">
-                        <i class="fa-solid fa-circle-check fa-2x mb-2"></i>
+                        <i class="fa-solid fa-circle-check mb-2"></i>
                         <p class="mb-0">@Localizer["Consent_Queue_AlreadyCleared"]</p>
                     </div>
 

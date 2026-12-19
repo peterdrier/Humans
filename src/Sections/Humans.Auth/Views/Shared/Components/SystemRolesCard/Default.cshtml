@@ -15,11 +15,11 @@
                         <strong>@role.Assignment.RoleName</strong>
                         @if (role.IsActive)
                         {
-                            <span class="badge bg-success ms-2">@SharedLocalizer["AdminHuman_Active"]</span>
+                            <status-badge value="@RoleTerm.Active" text="@(SharedLocalizer["AdminHuman_Active"].Value)" class="ms-2" />
                         }
                         else
                         {
-                            <span class="badge bg-secondary ms-2">@Localizer["Auth_Roles_Ended"]</span>
+                            <status-badge value="@RoleTerm.Ended" text="@(Localizer["Auth_Roles_Ended"].Value)" class="ms-2" />
                         }
                         <br />
                         <small class="text-muted">

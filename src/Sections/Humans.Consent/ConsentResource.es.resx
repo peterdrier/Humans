@@ -67,7 +67,7 @@
     <value>Revisar y consentir</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} documento(s) requieren su consentimiento. Por favor, revíselos y otorgue su consentimiento para mantener su estado de voluntario activo.</value>
+    <value>{0} documento(s) requieren su consentimiento. Revíselos y otorgue su consentimiento para mantener su estado de voluntario activo.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
@@ -126,7 +126,7 @@
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Algo salió mal al registrar su consentimiento. Por favor, inténtelo de nuevo.</value>
+    <value>Algo salió mal al registrar su consentimiento. Inténtelo de nuevo.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
     <value>Añada su nombre legal antes de firmar los consentimientos.</value>

@@ -92,7 +92,7 @@
     <value>Amtszeit endet</value>
   </data>
   <data name="Governance_RejectedMessage" xml:space="preserve">
-    <value>Ihr Antrag wurde nicht genehmigt. Bei Fragen wenden Sie sich bitte an den Vorstand.</value>
+    <value>Ihr Antrag wurde nicht genehmigt. Bei Fragen wenden Sie sich an den Vorstand.</value>
   </data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve">
     <value>Was ist ein Asociado?</value>
@@ -153,7 +153,7 @@
     <value>Colaboradores und Asociados übernehmen Governance-Verantwortung. Wähle die Kategorie, die am besten zu deinem Engagement passt.</value>
   </data>
   <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve">
-    <value>Bitte teilen Sie Ihre Motivation für den Beitritt mit...</value>
+    <value>Teilen Sie Ihre Motivation für den Beitritt mit...</value>
   </data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve">
     <value>Mindestens 50 Zeichen. Erzählen Sie uns von sich und warum Sie Teil des Kollektivs werden möchten.</value>
@@ -425,6 +425,7 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Rang</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Keine Kandidaturen bei dieser Wahl. Der Vorstand fügt sie vor Beginn der Abstimmung hinzu.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Ohne Rang</value>
   </data>
@@ -605,6 +606,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Runden</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Keine Runde gezählt: Niemand hat eine Rangfolge abgegeben.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Runde</value>
   </data>
@@ -793,7 +795,7 @@
     <value>Wenn dir keiner einfällt, du aber wesentlich zu einem anderen Burn beigetragen hast, erzähle uns davon.</value>
   </data>
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
-    <value>Bitte beschreibe deinen bedeutendsten Beitrag für einen Asociado-Antrag.</value>
+    <value>Beschreibe deinen bedeutendsten Beitrag für einen Asociado-Antrag.</value>
   </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Was verstehst du in deinen eigenen Worten unter der Rolle eines Asociado und warum möchtest du diese Verantwortung?</value>
@@ -802,22 +804,22 @@
     <value>Erzähle uns, was diese Rolle für dich bedeutet und warum du bereit dafür bist.</value>
   </data>
   <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve">
-    <value>Bitte beschreibe dein Verständnis der Asociado-Rolle.</value>
+    <value>Beschreibe dein Verständnis der Asociado-Rolle.</value>
   </data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve">
     <value>Sie haben bereits einen ausstehenden Antrag.</value>
   </data>
   <data name="Governance_Application_InvalidTier" xml:space="preserve">
-    <value>Bitte wählen Sie Colaborador oder Asociado für Ihren Antrag.</value>
+    <value>Wählen Sie Colaborador oder Asociado für Ihren Antrag.</value>
   </data>
   <data name="Governance_Application_ConfirmAccuracy" xml:space="preserve">
     <value>Sie müssen die Richtigkeit Ihrer Angaben bestätigen.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>Ihr Antrag wurde erfolgreich eingereicht!</value>
+    <value>Ihr Antrag wurde eingereicht.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
-    <value>Beim Einreichen Ihres Antrags ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.</value>
+    <value>Beim Einreichen Ihres Antrags ist ein Fehler aufgetreten. Versuchen Sie es erneut.</value>
   </data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve">
     <value>Dieser Antrag kann nicht zurückgezogen werden.</value>

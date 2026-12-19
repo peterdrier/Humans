@@ -13,11 +13,11 @@
             @Localizer["Governance_Assembly_Title"]
             @if (assembly.AnnouncedAt is null)
             {
-                <span class="badge bg-warning text-dark ms-1">@Localizer["Governance_Assembly_NotAnnounced"]</span>
+                <status-badge value="@AssemblyFlag.NotAnnounced" text="@(Localizer["Governance_Assembly_NotAnnounced"].Value)" class="ms-1" />
             }
             @if (voting)
             {
-                <span class="badge bg-info text-dark ms-1">@Localizer["Governance_Flow_VotingOpen"]</span>
+                <status-badge value="@AssemblyFlag.VotingOpen" text="@(Localizer["Governance_Flow_VotingOpen"].Value)" class="ms-1" />
             }
         </span>
         <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@assembly.Id" class="small">@Localizer["Governance_Assembly_FullAgenda"]</a>

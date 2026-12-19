@@ -92,7 +92,7 @@
     <value>Le mandat expire</value>
   </data>
   <data name="Governance_RejectedMessage" xml:space="preserve">
-    <value>Votre candidature n'a pas été approuvée. Si vous avez des questions, veuillez contacter le conseil d'administration.</value>
+    <value>Votre candidature n'a pas été approuvée. Si vous avez des questions, contactez le conseil d'administration.</value>
   </data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve">
     <value>Qu'est-ce qu'un asociado ?</value>
@@ -153,7 +153,7 @@
     <value>Les Colaboradores et Asociados assument des responsabilités de gouvernance. Choisissez la catégorie qui correspond le mieux à votre implication.</value>
   </data>
   <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve">
-    <value>Veuillez partager votre motivation pour nous rejoindre...</value>
+    <value>Partagez votre motivation pour nous rejoindre...</value>
   </data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve">
     <value>Minimum 50 caractères. Parlez-nous de vous et expliquez pourquoi vous souhaitez faire partie du collectif.</value>
@@ -425,6 +425,7 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Rang</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Aucune candidature pour cette élection. Le conseil d'administration les ajoute avant l'ouverture du vote.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Non classé</value>
   </data>
@@ -605,6 +606,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Tours</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Aucun tour compté : personne n'a classé de candidature.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Tour</value>
   </data>
@@ -793,7 +795,7 @@
     <value>Si vous n'en trouvez pas, mais avez contribué de manière significative à un autre Burn, parlez-nous-en.</value>
   </data>
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
-    <value>Veuillez décrire votre contribution la plus significative pour une candidature Asociado.</value>
+    <value>Décrivez votre contribution la plus significative pour une candidature Asociado.</value>
   </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Dans vos propres mots, que comprenez-vous du rôle d'un asociado et pourquoi voulez-vous cette responsabilité ?</value>
@@ -802,22 +804,22 @@
     <value>Dites-nous ce que ce rôle signifie pour vous et pourquoi vous êtes prêt(e).</value>
   </data>
   <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve">
-    <value>Veuillez décrire votre compréhension du rôle d'asociado.</value>
+    <value>Décrivez votre compréhension du rôle d'asociado.</value>
   </data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve">
     <value>Vous avez déjà une candidature en attente.</value>
   </data>
   <data name="Governance_Application_InvalidTier" xml:space="preserve">
-    <value>Veuillez sélectionner Colaborador ou Asociado pour votre candidature.</value>
+    <value>Sélectionnez Colaborador ou Asociado pour votre candidature.</value>
   </data>
   <data name="Governance_Application_ConfirmAccuracy" xml:space="preserve">
     <value>Vous devez confirmer l'exactitude de vos informations.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>Votre candidature a été soumise avec succès !</value>
+    <value>Votre candidature a été soumise.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
-    <value>Une erreur s’est produite lors de l’envoi de votre candidature. Veuillez réessayer.</value>
+    <value>Une erreur s’est produite lors de l’envoi de votre candidature. Réessayez.</value>
   </data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve">
     <value>Cette candidature ne peut pas être retirée.</value>

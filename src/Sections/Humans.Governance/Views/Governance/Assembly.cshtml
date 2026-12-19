@@ -16,7 +16,7 @@
 <page-header title="@title">
     @if (agenda.AnnouncedAt is null)
     {
-        <span class="badge bg-warning text-dark">@Localizer["Governance_Assembly_NotAnnounced"]</span>
+        <status-badge value="@AssemblyFlag.NotAnnounced" text="@(Localizer["Governance_Assembly_NotAnnounced"].Value)" />
     }
 </page-header>
 
@@ -98,7 +98,7 @@
                             <p class="small text-muted">@Localizer[AssemblyVotePresentation.AgendaKindKey(item.Kind, item.RequiredMajority)]</p>
                             @if (item.IsTranslation)
                             {
-                                <p class="alert alert-warning small">@Localizer["Governance_Votes_TranslationNotice", item.OfficialCulture]</p>
+                                <p class="alert alert-warning small" role="status">@Localizer["Governance_Votes_TranslationNotice", item.OfficialCulture]</p>
                             }
                             @Html.SanitizedMarkdown(item.OfficialText)
                             @if (!string.IsNullOrEmpty(item.InfoUrl))

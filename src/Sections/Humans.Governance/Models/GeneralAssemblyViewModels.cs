@@ -199,3 +199,18 @@ internal sealed record AssemblyResultsViewModel(AssemblyResults Results, bool Wa
 /// <summary>The cards for the assemblies on /Governance and the home page: upcoming or voting, then recent results.</summary>
 internal sealed record AssemblyCardsViewModel(
     IReadOnlyList<AssemblyVotingViewModel> Upcoming, IReadOnlyList<AssemblyResultsViewModel> Recent);
+
+/// <summary>An assembly state shown as a badge.</summary>
+internal enum AssemblyFlag
+{
+    NotAnnounced,
+    VotingOpen,
+    ResultsIn,
+}
+
+/// <summary>Whether the viewer has voted on an item, shown as a badge.</summary>
+internal enum BallotFlag
+{
+    Voted,
+    NotVoted,
+}

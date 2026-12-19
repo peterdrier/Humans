@@ -3,19 +3,19 @@
 @switch (Model.Outcome)
 {
     case AssemblyItemOutcome.Passed:
-        <span class="badge bg-success"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Governance_Votes_Verdict_Passed"]</span>
+        <status-badge value="@Model.Outcome" text="@(Localizer["Governance_Votes_Verdict_Passed"].Value)" />
         break;
     case AssemblyItemOutcome.NotPassed:
-        <span class="badge bg-danger"><i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>@Localizer["Governance_Results_NotPassed"]</span>
+        <status-badge value="@Model.Outcome" text="@(Localizer["Governance_Results_NotPassed"].Value)" />
         break;
     case AssemblyItemOutcome.Tied:
-        <span class="badge bg-warning"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>@Localizer["Governance_Results_Tied"]</span>
+        <status-badge value="@Model.Outcome" text="@(Localizer["Governance_Results_Tied"].Value)" />
         break;
     case AssemblyItemOutcome.Elected:
-        <span class="badge bg-success text-wrap text-start"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Governance_Results_ElectedNames", string.Join(", ", Model.Elected)]</span>
+        <status-badge value="@Model.Outcome" text="@(Localizer["Governance_Results_ElectedNames", string.Join(", ", Model.Elected)].Value)" class="text-wrap text-start" />
         break;
     case AssemblyItemOutcome.NobodyElected:
-        <span class="badge bg-secondary">@Localizer["Governance_Results_NobodyElected"]</span>
+        <status-badge value="@Model.Outcome" text="@(Localizer["Governance_Results_NobodyElected"].Value)" />
         break;
     default:
         <span class="badge @EnumBadgeMap.For(Model.Item.Status)">@Localizer["Governance_Votes_Status_" + Model.Item.Status]</span>

@@ -32,3 +32,10 @@ internal sealed record SystemRolePermissionsViewModel(
 }
 
 internal sealed record PermissionChoice(string Key, string Title, string Blurb, string AppliesTo);
+
+/// <summary>Whether a role assignment is running, shown as a badge.</summary>
+internal enum RoleTerm
+{
+    Active,
+    Ended,
+}

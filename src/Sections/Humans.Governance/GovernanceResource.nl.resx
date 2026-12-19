@@ -425,6 +425,7 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Rang</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Geen kandidaten bij deze verkiezing. Het bestuur voegt ze toe voordat de stemming opent.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Niet gerangschikt</value>
   </data>
@@ -605,6 +606,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Rondes</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Geen ronde geteld: niemand heeft een kandidaat gerangschikt.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronde</value>
   </data>
@@ -814,7 +816,7 @@
     <value>Je moet bevestigen dat je gegevens kloppen.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>Je aanvraag is ingediend!</value>
+    <value>Je aanvraag is ingediend.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
     <value>Er is iets misgegaan bij het indienen van je aanvraag. Probeer het opnieuw.</value>

@@ -22,7 +22,7 @@
 
                     <dt class="col-sm-4">@SharedLocalizer["AdminHuman_MembershipTier"]</dt>
                     <dd class="col-sm-8">
-                        <span class="badge @(Model.MembershipTier == MembershipTier.Asociado ? "bg-primary" : "bg-info")">
+                        <span class="badge bg-secondary">
                             @Model.MembershipTier
                         </span>
                     </dd>
@@ -130,7 +130,7 @@
         @if (Model.CanFinalize)
         {
             <div class="card border-danger mb-4">
-                <div class="card-header text-bg-danger">@Localizer["Governance_BoardVoting_FinalizeDecision"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
+                <div class="card-header text-danger">@Localizer["Governance_BoardVoting_FinalizeDecision"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
                 <div class="card-body">
                     <form asp-action="Finalize" method="post">
                         @Html.AntiForgeryToken()

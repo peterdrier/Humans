@@ -135,7 +135,7 @@
 
 @if (agenda is not null)
 {
-    <div class="alert @(agenda.AnnouncedAt is null ? "alert-warning" : "alert-info")">
+    <div class="alert @(agenda.AnnouncedAt is null ? "alert-warning" : "alert-info")" role="status">
         @if (agenda.AnnouncedAt is { } announcedAt && agenda.VotingOpenedAt is { } openedAt)
         {
             <text>Announced @announcedAt.ToDateTime(orgZone). Voting opened @openedAt.ToDateTime(orgZone): items that opened can no longer be edited.</text>
@@ -151,7 +151,7 @@
     </div>
 }
 
-<div asp-validation-summary="All" class="alert alert-danger" role="alert" style="@(ViewData.ModelState.IsValid ? "display:none" : "")"></div>
+<div asp-validation-summary="All" class="alert alert-danger" role="alert" hidden="@ViewData.ModelState.IsValid"></div>
 
 <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-assemblyId="@Model.AssemblyId" method="post">
     @Html.AntiForgeryToken()

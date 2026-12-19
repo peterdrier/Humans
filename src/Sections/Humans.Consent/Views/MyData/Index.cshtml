@@ -45,7 +45,7 @@
             <div class="card-body">
                 @if (Model.IsDeletionPending)
                 {
-                    <div class="alert alert-warning">
+                    <div class="alert alert-warning" role="status">
                         <strong>@Localizer["Consent_MyData_DeletionPending"]</strong><br />
                         @Localizer["Consent_MyData_DeletionScheduledFor", Model.DeletionScheduledFor.ToDate() ?? string.Empty]
                     </div>
@@ -122,9 +122,9 @@
     <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title" id="deleteModalLabel">@Localizer["Consent_MyData_ConfirmDeletion"]</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"].Value"></button>
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger" id="deleteModalLabel">@Localizer["Consent_MyData_ConfirmDeletion"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"].Value"></button>
                 </div>
                 <div class="modal-body">
                     <p>@Localizer["Consent_MyData_ConfirmDeletionQuestion"]</p>

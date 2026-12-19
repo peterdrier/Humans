@@ -116,7 +116,7 @@ public sealed class GovernanceViewTests
         var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, users);
 
         html.Should().Contain(Text("Governance_Votes_CandidatesHeading"))
-            .And.MatchRegex(@"badge bg-success"">Ana</span>\s*<span>Sparkle Fox</span>");
+            .And.MatchRegex(@"badge [^""]*"">Ana</span>\s*<span>Sparkle Fox</span>");
     }
 
     [HumansFact]
