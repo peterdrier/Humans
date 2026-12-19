@@ -66,7 +66,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 ### Enums
 
 - `SystemTeamType`: `None`, `Volunteers`, `Coordinators`, `Board`, `Asociados`, `Colaboradors`, `BarrioLeads`.
-- `RolePeriod` (stored as string): `YearRound`, `Build`, `Event`, `Strike`; filters the roster.
+- `RolePeriod` (stored as string): `YearRound`, `Build`, `Event`, `Strike`.
 - `SlotPriority`: `None`, `Critical`, `Important`, `NiceToHave`. Badge colours for both are registered in `Section.Register` through `EnumBadgeMap`.
 
 ### SystemTeamIds (constants)
@@ -94,7 +94,6 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 | `GET /Teams` | `Index` | `TeamController` | `[AllowAnonymous]` — anonymous sees public teams only |
 | `GET /Teams/{slug}` | `Details` | `TeamController` | `[AllowAnonymous]` — anonymous sees public pages; hidden teams 404 for non-admins |
 | `GET /Teams/Tree` | `Tree` | `TeamController` | `[AllowAnonymous]` |
-| `GET /Teams/Roster` | `Roster` | `TeamController` | `[Authorize]` |
 | `GET /Teams/My` | `MyTeams` | `TeamController` | `[Authorize]` |
 | `GET /Teams/{slug}/Join` | `Join` (GET) | `TeamController` | `[Authorize]` — hidden teams 404 for non-admins |
 | `POST /Teams/{slug}/Join` | `Join` (POST) | `TeamController` | `[Authorize]` — hidden teams 404 for non-admins |
@@ -118,14 +117,6 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 | `GET /Teams/{slug}/Roster` | `Roster` | `TeamAdminController` | `BoardOrAdmin` + `ResolveTeamViewAsync` |
 | `POST /Teams/{slug}/Requests/{requestId}/Approve` | `ApproveRequest` | `TeamAdminController` | `ResolveTeamManagementAsync` |
 | `POST /Teams/{slug}/Requests/{requestId}/Reject` | `RejectRequest` | `TeamAdminController` | `ResolveTeamManagementAsync` |
-| `GET /Teams/{slug}/Roles` | `Roles` | `TeamAdminController` | `ResolveTeamManagementAsync` |
-| `POST /Teams/{slug}/Roles/Create` | `CreateRole` | `TeamAdminController` | `ResolveTeamManagementAsync` |
-| `POST /Teams/{slug}/Roles/{roleId}/Edit` | `EditRole` | `TeamAdminController` | `ResolveTeamManagementAsync` |
-| `POST /Teams/{slug}/Roles/{roleId}/Delete` | `DeleteRole` | `TeamAdminController` | `ResolveTeamManagementAsync` |
-| `POST /Teams/{slug}/Roles/{roleId}/ToggleManagement` | `ToggleManagement` | `TeamAdminController` | `ResolveTeamManagementAsync` + `TeamsPolicies.Manage` |
-| `POST /Teams/{slug}/Roles/{roleId}/Assign` | `AssignRole` | `TeamAdminController` | `ResolveTeamManagementAsync` |
-| `POST /Teams/{slug}/Roles/{roleId}/Unassign/{memberId}` | `UnassignRole` | `TeamAdminController` | `ResolveTeamManagementAsync` |
-| `GET /Teams/{slug}/Roles/SearchMembers` | `SearchMembersForRole` | `TeamAdminController` | `ResolveTeamManagementAsync` |
 | `GET /Teams/{slug}/EditPage` | `EditPage` (GET) | `TeamAdminController` | `ResolveTeamManagementAsync` |
 | `POST /Teams/{slug}/EditPage` | `EditPage` (POST) | `TeamAdminController` | `ResolveTeamManagementAsync` |
 | `GET /Teams/{slug}/EarlyEntry` | `EarlyEntry` | `TeamAdminController` | `ResolveEarlyEntryManagementAsync` — only when `EarlyEntryEnabled` |
@@ -134,18 +125,18 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 | `POST /Teams/{slug}/EarlyEntry/Remove` | `RemoveEarlyEntry` | `TeamAdminController` | `ResolveEarlyEntryManagementAsync` |
 | `GET /Teams/{slug}/EarlyEntry/LookupTicket` | `LookupTicket` | `TeamAdminController` | `ResolveEarlyEntryManagementAsync` |
 
-`ResolveTeamManagementAsync` checks the `Teams.Manage` permission on the team; `ResolveTeamViewAsync` admits the same, or a `TeamsPolicies.Read` holder (Board) with every form hidden; `ResolveEarlyEntryManagementAsync` checks `EarlyEntry.Manage`. Both are declared in `Section.cs` and reach sub-teams; Teams Admin holds both everywhere, Early Entry Admin holds only `EarlyEntry.Manage`. Join-request approval, member and role changes, and the team page's manage flag ask the same `Teams.Manage` check. The controller checks are the route gate; `TeamService` enforces the same rules itself: it reads the caller from `ICurrentUserContext`, never from a parameter, and asks Permissions for `Teams.Manage` or `EarlyEntry.Manage` on the team. A caller without the right, an anonymous caller and a system job get `AccessDeniedException`, because every Teams write records the person who made it. The demo story writes through the internal `ITeamDemoWrites`, which takes the actor and checks nothing; the Roles and account-merge cascades use the same unchecked core. The directory, team page, search and My Teams read the caller in `TeamPageService`; a signed-in caller without a profile sees the anonymous view. `tree` and the other route words in `TeamService.ReservedTeamSlugs` can never be team slugs.
+`ResolveTeamManagementAsync` checks the `Teams.Manage` permission on the team; `ResolveTeamViewAsync` admits the same, or a `TeamsPolicies.Read` holder (Board) with every form hidden; `ResolveEarlyEntryManagementAsync` checks `EarlyEntry.Manage`. Both are declared in `Section.cs` and reach sub-teams; Teams Admin holds both everywhere, Early Entry Admin holds only `EarlyEntry.Manage`. Join-request approval, member changes, and the team page's manage flag ask the same `Teams.Manage` check. The controller checks are the route gate; `TeamService` enforces the same rules itself: it reads the caller from `ICurrentUserContext`, never from a parameter, and asks Permissions for `Teams.Manage` or `EarlyEntry.Manage` on the team. A caller without the right, an anonymous caller and a system job get `AccessDeniedException`, because every Teams write records the person who made it. The demo story writes through the internal `ITeamDemoWrites`, which takes the actor and checks nothing; the Roles and account-merge cascades use the same unchecked core. The directory, team page, search and My Teams read the caller in `TeamPageService`; a signed-in caller without a profile sees the anonymous view. `tree` and the other route words in `TeamService.ReservedTeamSlugs` can never be team slugs.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone (including anonymous) | Browse the directory and the tree, view public team pages |
-| Any active human | View team pages, join or request to join, leave, withdraw a pending request, view own teams and the roster |
+| Any active human | View team pages, join or request to join, leave, withdraw a pending request, view own teams |
 | Coordinator | Manage members, join requests, roles, the team page and (when `EarlyEntryEnabled`) early entry for their department and its sub-teams; send as their team |
 | Sub-team Manager | The same, for their sub-team only |
 | EarlyEntryAdmin | Early entry on any team with `EarlyEntryEnabled`, and nothing else in Teams |
-| TeamsAdmin | Every coordinator capability on every team; create teams, edit team settings, toggle the management role |
+| TeamsAdmin | Every coordinator capability on every team; create teams, edit team settings |
 | Board | Read the summary, team settings, every team's Members page and the Board roster; change nothing |
 | Admin | Every TeamsAdmin capability; deactivate teams; erase a retired team's members; set the sensitive flag |
 
@@ -155,13 +146,9 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 
 - Teams pages have a level-one title. Directory sections are level two and their cards level three; public directory cards are level two. Detail/role sections sit directly below the page title, and resource groups nest under their Resource Access heading. Heading levels preserve existing visual sizes; dialog titles and authored Markdown retain their own structure.
 
-- Role create/edit forms require explicit public visibility and period. Team edits require explicit active and early-entry flags (a system team's form posts its stored active flag hidden, which the service ignores); page edits require both publication flags. Missing required values or malformed fields refuse the mutation and log a Warning. Explicit false flags and YearRound remain valid. Conditional settings and unchecked management checkboxes retain their omission semantics.
+- Team edits require explicit active and early-entry flags (a system team's form posts its stored active flag hidden, which the service ignores); page edits require both publication flags. Missing required values or malformed fields refuse the mutation and log a Warning. Explicit false flags and YearRound remain valid. Conditional settings retain their omission semantics.
 
-- A team has at most one role flagged `IsManagement`. Only TeamsAdmin or Admin set or clear the flag; the edit controller omits the field for other editors, and the service throws `AccessDeniedException` when anyone else changes it. A null management value preserves the stored flag. Toggling management on refuses a role that has assignees.
-- Editing a role into or out of management promotes or demotes its assignees' `TeamMemberRole` in the same save, audits the definition change, then reconciles each affected human's Coordinators system-team membership.
-- A role's slot count cannot shrink past an occupied slot; empty trailing slots may go. Undefined slot priorities, priorities whose comma-separated representation exceeds the existing 500-character column, and negative estimated hours are refused before anything is written. Role names use the database's 100-Unicode-character limit. Refused creates and edits leave roles and audit history untouched.
-- Role definitions may exist on any team, system teams included; assigning a role on a system team never adds a non-member.
-- Once a team has any role in Roles, its old roles take no new roles, assignments or `IsManagement` changes (refused in `TeamService`, so direct POSTs too); renames, edits and deletes still work so a waiting role can be unblocked. `GET /Teams/{slug}/Roles` redirects to `/Roles/Team/{slug}` once the team has no old roles left, and the sidebar's Manage Roles link points there; `/Teams/Roster` redirects to `/Roles` once no active team has old roles.
+- Teams has no page or write that creates, edits or fills an old role (`TeamRoleDefinition`); roles are managed in Roles. The team page's Manage Roles link goes to `/Roles/Team/{slug}`, shown to the team's managers on non-system teams (Roles takes no system team). Old rows still in the tables keep their export, erasure and member-leave clean-up until the drop.
 - Members of a sub-team count as members of its department for the roster, legal requirements and Google access.
 - System-team membership is written only by the system-team sync and its bulk-apply members; manual add, remove, join and leave on a system team are refused.
 - A human joins an approval-required team only through an approved request; an open team adds them at once. A coordinator may add someone directly, which approves any pending request they hold. One pending request per human per team; concurrent submissions resolve to one Pending row.
@@ -176,7 +163,6 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - The directory lists active departments and the sub-teams with `IsPromotedToDirectory`; every sub-team stays reachable from its department's page. Anonymous visitors see public-page departments and promoted sub-teams only, coordinators only if `ShowCoordinatorsOnPublicPage`, and never emails.
 - Only departments can have a public page. Calls to action accept relative URLs and absolute `http`, `https` and `mailto` links; anything else is refused on save and left out of the rendered page. Page Markdown renders through the shared sanitizer.
 - `IsSensitive` is written only by a global Admin, checked in `TeamService.UpdateTeamAsync` on a change to the flag; non-Admin editors never see the checkbox.
-- A private role (`IsPublic = false`) shows only to Admin, Board, TeamsAdmin and the team's direct or inherited coordinators; coordinating one team never reveals another team's private roles.
 - Slugs are unique across `Slug` and `CustomSlug` and both resolve. A rename regenerates the slug unless the new one is reserved or taken, in which case the old URL stays.
 - Early-entry grants can be added, edited or revoked only while their team has `EarlyEntryEnabled`; the service refuses mutations for disabled or missing teams before writes. Turning the flag off, or deactivating the team, keeps the grants but drops them from the roster. Every grant mutation is audited (`EarlyEntryGranted`, `EarlyEntryUpdated`, `EarlyEntryRevoked`); removing an absent grant is a no-op.
 - Early-entry add/edit requires an explicit event: empty, unknown or Deleted events are refused before writes; Inactive events remain valid for planning. Add defaults to the active event, while edit uses the stored event. Legacy grants stay visible with a review warning until an operator selects an event and saves; the nullable-column migration performs no backfill. Add/edit audit text names the event, and the `TeamService` GDPR slice includes `EventSettingsId`; erasure and merge cover all events. Reactivated teams contribute kept grants only when their selected event is active.
@@ -224,7 +210,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - **Auth:** `ISystemRoleService` for role holders and the caller's own role checks.
 - **Google:** `IGoogleSyncOutboxService` and `IGoogleSyncWrite` for membership grants, `ITeamResourceService` for a team's linked resources, `IGoogleGroupSync` for the sync's reconciliation pass; Teams implements its `IGoogleGroupMembershipSource` and `IGoogleDriveAccessSource`.
 - **Shifts (through a slot):** Teams declares `ITeamShiftsParts` in `Teams.Contracts`; Shifts fills its `Box` (the team page's shifts card, shown to signed-in members with a profile on non-system teams) and `AdminRowCell` (the admin team list's pending-signups cell). Teams calls no Shifts code.
-- **Roles (roles card):** the team page invokes Roles' `RolesCard.Component` with `RolesCardArgs(TeamOwner.Of(id))` on non-system teams, shown to signed-in members beside the old card until the old roles retire. Teams reads `IRoleService` for the move, the sync, the sub-team lead title, `/Teams/Summary` slot counts and the moved-team refusals, and seeds demo coordinators through `IRoleSeeding`.
+- **Roles (roles card):** the team page invokes Roles' `RolesCard.Component` with `RolesCardArgs(TeamOwner.Of(id))` on non-system teams, shown to signed-in members. Teams reads `IRoleService` for the move, the sync, the sub-team lead title and `/Teams/Summary` slot counts, and seeds demo coordinators through `IRoleSeeding`.
 - **Tasks (through a slot):** Teams declares `ITeamTasksPart` in `Teams.Contracts`; Tasks fills its `Card` (the team's open tasks on the team page, shown to signed-in members who see a task there or manage the team). Teams calls no Tasks code.
 - **Email.Contracts:** `IEmailService`, `IEmailMessageFactory` and `ICommunicationPreferenceService` for send as team and the welcome email; Teams owns its templates (`TeamsEmails`, previewed through `TeamsEmailPreviews`).
 - **EarlyEntry:** Teams implements `IEarlyEntryProvider` for the roster and reads `EarlyEntryRoles`.
@@ -264,7 +250,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - **Repository:** `ITeamRepository` / `TeamRepository` owns every Teams table; only `TeamService` calls it.
 - **Inner service:** `TeamService` holds every Teams workflow: lifecycle, joining, membership administration, role definitions, page content, early entry, GDPR export and Google group membership, plus the team, permission and account reads and the atomic membership-plus-outbox write.
 - **Decorator decision:** caching decorator. `CachingTeamService` is a singleton `TrackedCache` over `ITeamManagementService` holding the Teams-owned graph and a user-to-team index; member display data resolves live through `IUserService` on each read. Every write to the graph clears the cache and the next read re-warms it whole; early-entry grants are read live. Team search is served only from the cache.
-- **Page composer:** `TeamPageService` builds the directory, team detail, My Teams and roster pages from the cached graph and role checks; it owns no tables and calls no repository. Directory views reuse its internal summary record without a copied view model; the controller owns display ordering. Directory role checks and visibility projection live directly in this service; `TeamDirectoryBuilder` only builds the dependency-free navigation tree. Anonymous, hidden-team, parent-metadata and create-team visibility rules are unchanged. Detail reads and page composition reuse one internal result record, enriched with filtered members, resources and subteam rollups. The service projects detail summaries directly from `TeamInfo`, retaining filtered parent metadata and safe call-to-action URLs. Detail-page member projections share one internal shape with ID, role and display name for ordering; names and avatars render through `<vc:human>`. They do not copy unused email, photo URL or join date into the page pipeline. Admin membership projections and My Teams join dates retain their separate live uses.
+- **Page composer:** `TeamPageService` builds the directory, team detail and My Teams pages from the cached graph and role checks; it owns no tables and calls no repository. Directory views reuse its internal summary record without a copied view model; the controller owns display ordering. Directory role checks and visibility projection live directly in this service; `TeamDirectoryBuilder` only builds the dependency-free navigation tree. Anonymous, hidden-team, parent-metadata and create-team visibility rules are unchanged. Detail reads and page composition reuse one internal result record, enriched with filtered members, resources and subteam rollups. The service projects detail summaries directly from `TeamInfo`, retaining filtered parent metadata and safe call-to-action URLs. Detail-page member projections share one internal shape with ID, role and display name for ordering; names and avatars render through `<vc:human>`. They do not copy unused email, photo URL or join date into the page pipeline. Admin membership projections and My Teams join dates retain their separate live uses.
 - **Display stitching:** `IUserService.GetUserInfosAsync`.
 - **Architecture enforcement:** `tests/Humans.Teams.Tests/Architecture/TeamsArchitectureTests.cs` (one singleton behind every face), `TeamPageArchitectureTests.cs`.
 - **System-team sync:** `SystemTeamSyncJob` (internal, registered and scheduled in `Section.cs`) behind `ISystemTeamSync`. Cron keys the job's runs on its id.

@@ -431,21 +431,6 @@
     <value>Billet #{0}</value>
     <comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment>
   </data>
-  <data name="Teams_Roster_All" xml:space="preserve"><value>Tous</value></data>
-  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Assigné à</value></data>
-  <data name="Teams_Roster_ColPeriod" xml:space="preserve"><value>Période</value></data>
-  <data name="Teams_Roster_ColPriority" xml:space="preserve"><value>Priorité</value></data>
-  <data name="Teams_Roster_ColRole" xml:space="preserve"><value>Rôle</value></data>
-  <data name="Teams_Roster_ColSlot" xml:space="preserve"><value>Poste</value></data>
-  <data name="Teams_Roster_ColTeam" xml:space="preserve"><value>Équipe</value></data>
-  <data name="Teams_Roster_NoSlots" xml:space="preserve"><value>Aucun poste défini parmi les équipes.</value></data>
-  <data name="Teams_Roster_PeriodFilter" xml:space="preserve"><value>Période : {0}</value></data>
-  <data name="Teams_Roster_PriorityFilter" xml:space="preserve"><value>Priorité : {0}</value></data>
-  <data name="Teams_Roster_SlotOpen" xml:space="preserve"><value>À pourvoir</value></data>
-  <data name="Teams_Roster_StatusFilled" xml:space="preserve"><value>Pourvu</value></data>
-  <data name="Teams_Roster_StatusFilter" xml:space="preserve"><value>Statut : {0}</value></data>
-  <data name="Teams_Roster_StatusOpen" xml:space="preserve"><value>À pourvoir</value></data>
-  <data name="Teams_Roster_Title" xml:space="preserve"><value>Liste de l'équipe</value></data>
   <data name="Teams_Departments" xml:space="preserve"><value>Départements</value></data>
   <data name="Teams_HiddenTeams" xml:space="preserve"><value>Équipes masquées</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(visibles par les admins uniquement)</value></data>
@@ -490,7 +475,6 @@
   <data name="Teams_EditTeam_SensitiveHelp" xml:space="preserve"><value>Lorsqu'elle est activée, l'ajout ou l'approbation de personnes affiche une confirmation avec l'enregistrement d'audit qui sera créé. Cette option n'est pas visible pour les non-administrateurs.</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Activer l'entrée anticipée</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Lorsqu'elle est activée, les coordinateurs de cette équipe et les administrateurs d'entrée anticipée peuvent accorder une entrée anticipée aux projets de cette équipe.</value></data>
-  <data name="Teams_TeamDetail_Roles" xml:space="preserve"><value>Rôles</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Votre demande pour rejoindre {0} a été approuvée</value></data>
   <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Bienvenue dans {0} !</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Voir l’équipe</value></data>

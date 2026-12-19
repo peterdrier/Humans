@@ -431,21 +431,6 @@
     <value>Ticket #{0}</value>
     <comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment>
   </data>
-  <data name="Teams_Roster_All" xml:space="preserve"><value>Alle</value></data>
-  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Zugewiesen an</value></data>
-  <data name="Teams_Roster_ColPeriod" xml:space="preserve"><value>Zeitraum</value></data>
-  <data name="Teams_Roster_ColPriority" xml:space="preserve"><value>Priorität</value></data>
-  <data name="Teams_Roster_ColRole" xml:space="preserve"><value>Rolle</value></data>
-  <data name="Teams_Roster_ColSlot" xml:space="preserve"><value>Slot</value></data>
-  <data name="Teams_Roster_ColTeam" xml:space="preserve"><value>Team</value></data>
-  <data name="Teams_Roster_NoSlots" xml:space="preserve"><value>Keine Rollen-Slots über die Teams hinweg definiert.</value></data>
-  <data name="Teams_Roster_PeriodFilter" xml:space="preserve"><value>Zeitraum: {0}</value></data>
-  <data name="Teams_Roster_PriorityFilter" xml:space="preserve"><value>Priorität: {0}</value></data>
-  <data name="Teams_Roster_SlotOpen" xml:space="preserve"><value>Offen</value></data>
-  <data name="Teams_Roster_StatusFilled" xml:space="preserve"><value>Besetzt</value></data>
-  <data name="Teams_Roster_StatusFilter" xml:space="preserve"><value>Status: {0}</value></data>
-  <data name="Teams_Roster_StatusOpen" xml:space="preserve"><value>Offen</value></data>
-  <data name="Teams_Roster_Title" xml:space="preserve"><value>Team-Dienstplan</value></data>
   <data name="Teams_Departments" xml:space="preserve"><value>Abteilungen</value></data>
   <data name="Teams_HiddenTeams" xml:space="preserve"><value>Versteckte Teams</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(nur für Admins sichtbar)</value></data>
@@ -490,7 +475,6 @@
   <data name="Teams_EditTeam_SensitiveHelp" xml:space="preserve"><value>Wenn aktiviert, zeigt das Hinzufügen oder Genehmigen von Personen einen Bestätigungsdialog mit dem zu erstellenden Prüfprotokoll. Diese Einstellung ist für Nicht-Administratoren nicht sichtbar.</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Frühen Einlass aktivieren</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Wenn aktiviert, können die Koordinatoren dieses Teams und die Administratoren für frühen Einlass den Projekten dieses Teams frühen Einlass gewähren.</value></data>
-  <data name="Teams_TeamDetail_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Deine Anfrage, {0} beizutreten, wurde genehmigt</value></data>
   <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Willkommen bei {0}!</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Team ansehen</value></data>

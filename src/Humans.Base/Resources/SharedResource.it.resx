@@ -213,9 +213,6 @@
   <data name="Nav_Shifts" xml:space="preserve">
     <value>Volontariato</value>
   </data>
-  <data name="Nav_Roster" xml:space="preserve">
-    <value>Elenco</value>
-  </data>
   <data name="Nav_Consents" xml:space="preserve">
     <value>Accordi</value>
   </data>
@@ -783,9 +780,6 @@
   </data>
   <data name="AdminApp_Review" xml:space="preserve">
     <value>Esamina</value>
-  </data>
-  <data name="GoogleSync_Details" xml:space="preserve">
-    <value>Dettagli</value>
   </data>
   <data name="Nav_City" xml:space="preserve">
     <value>Mappa</value>

@@ -166,21 +166,6 @@
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve"><value>Member added.</value></data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve"><value>Add</value></data>
   <data name="Teams_TeamAdmin_TicketLabel" xml:space="preserve"><value>Ticket #{0}</value><comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment></data>
-  <data name="Teams_Roster_All" xml:space="preserve"><value>All</value></data>
-  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Assigned to</value></data>
-  <data name="Teams_Roster_ColPeriod" xml:space="preserve"><value>Period</value></data>
-  <data name="Teams_Roster_ColPriority" xml:space="preserve"><value>Priority</value></data>
-  <data name="Teams_Roster_ColRole" xml:space="preserve"><value>Role</value></data>
-  <data name="Teams_Roster_ColSlot" xml:space="preserve"><value>Slot</value></data>
-  <data name="Teams_Roster_ColTeam" xml:space="preserve"><value>Team</value></data>
-  <data name="Teams_Roster_NoSlots" xml:space="preserve"><value>No role slots defined across teams.</value></data>
-  <data name="Teams_Roster_PeriodFilter" xml:space="preserve"><value>Period: {0}</value></data>
-  <data name="Teams_Roster_PriorityFilter" xml:space="preserve"><value>Priority: {0}</value></data>
-  <data name="Teams_Roster_SlotOpen" xml:space="preserve"><value>Open</value></data>
-  <data name="Teams_Roster_StatusFilled" xml:space="preserve"><value>Filled</value></data>
-  <data name="Teams_Roster_StatusFilter" xml:space="preserve"><value>Status: {0}</value></data>
-  <data name="Teams_Roster_StatusOpen" xml:space="preserve"><value>Open</value></data>
-  <data name="Teams_Roster_Title" xml:space="preserve"><value>Team roster</value></data>
   <data name="Teams_Departments" xml:space="preserve"><value>Departments</value></data>
   <data name="Teams_HiddenTeams" xml:space="preserve"><value>Hidden teams</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(visible to admins only)</value></data>
@@ -213,7 +198,6 @@
   <data name="Teams_EditTeam_SensitiveHelp" xml:space="preserve"><value>When enabled, adding or approving humans triggers a confirmation modal showing the audit record that will be created. This flag is not visible to non-admin users.</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Enable early entry</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>When enabled, coordinators of this team (and Early-Entry Team Admins) can grant early entry for this team's projects.</value></data>
-  <data name="Teams_TeamDetail_Roles" xml:space="preserve"><value>Roles</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Your request to join {0} has been approved</value></data>
   <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Welcome to {0}!</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>View team</value></data>

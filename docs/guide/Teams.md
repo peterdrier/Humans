@@ -21,11 +21,10 @@ A few teams are **system teams** (Volunteers, Coordinators, Barrio Leads) — th
 - **Team detail** (`/Teams/{slug}`) — description, members, coordinators, sub-teams, join/leave.
 - **Team tree** (`/Teams/Tree`) — public page showing each department with its sub-teams nested underneath, with descriptions and member counts. Anonymous visitors see only departments with a public page (and their sub-teams); hidden, system and inactive teams never appear.
 - **My teams** (`/Teams/My`) — your teams with Leave / Manage buttons.
-- **Roster** (`/Teams/Roster`) — cross-team view of named role slots.
 - **Team roster** (`/Teams/{slug}/Roster`) — Board/Admin-only legal-name roster for one team.
-- **Members admin** (`/Teams/{slug}/Members`) — members, join requests, role assignments.
+- **Members admin** (`/Teams/{slug}/Members`) — members and join requests.
 - **Edit team page** (`/Teams/{slug}/EditPage`) — markdown and calls-to-action for a department's public page.
-- **Roles** (`/Teams/{slug}/Roles`) — define named role slots.
+- **Roles** (`/Roles/Team/{slug}`) — define named role slots and fill them.
 - **Early Entry** (`/Teams/{slug}/EarlyEntry`) — grant festival early-entry access for a team (only shown when the team has Early Entry enabled).
 - **Summary**, **Create**, **Edit** — admin pages at `/Teams/Summary`, `/Teams/Create`, `/Teams/{id}/Edit`.
 - **Sync** — system-team and Google sync admin pages live under the Google controller: `/Google/SyncResults`, `/Google/SyncSystemTeams` (POST), plus the sync-mode tab at `/Settings#google-sync` (all Admin only).
@@ -100,7 +99,7 @@ For departments, go to `/Teams/{slug}/EditPage`. Write the body in markdown, tog
 
 ### Manage role slots
 
-At `/Teams/{slug}/Roles` you define named roles (e.g., "Social Media Lead"), set slot counts and priority, and mark one role per team as the management role. Assigning a human to a role auto-adds them to the team.
+Open **Manage Roles** on the team page (`/Roles/Team/{slug}`) to define named roles (e.g., "Social Media Lead"), set slot counts and priority, and fill them. Assigning a human to a role auto-adds them to the team. Only Admin and RolesAdmin fill a team's coordinator role. The cross-team list of roles and open slots is `/Roles`.
 
 ### Manage Google Group and Drive (departments only)
 

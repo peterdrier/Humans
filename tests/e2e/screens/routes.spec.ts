@@ -49,7 +49,6 @@ const signals: Record<string, Signal> = {
   'TeamAdmin/EditPage': control('#IsPublicPage'),
   'TeamAdmin/EarlyEntry': heading('Early Entry'),
   'TeamResources/Index': heading('Resources'),
-  'TeamAdmin/Roles': heading('Screen helper'),
   'TeamAdmin/Roster': shows('Dev Coordinator'),
   'Roles/Owner': heading('Dev Test Department roles'),
   'Roles/Role': shows('Dev Coordinator'),

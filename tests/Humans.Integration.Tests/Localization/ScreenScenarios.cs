@@ -30,8 +30,6 @@ internal sealed record ScreenScenarios(
     Guid TicketingId, Guid PurchaseId, Guid TicketId, Guid AssemblyId, Guid MotionId,
     string FakeSession, ScreenRecords Records, ScreenStates States)
 {
-    internal const string SubTeam = "dev-test-subteam";
-
     public static void Configure(IServiceCollection services)
     {
         ScreenProviders.Configure(services);
@@ -72,11 +70,6 @@ internal sealed record ScreenScenarios(
         await coordinator.PostAsync($"/Teams/{fixture.Team}/EditPage",
             ("TeamId", fixture.TeamId.ToString()), ("TeamName", "Dev Test Department"),
             ("PageContent", "Screen team page"), ("IsPublicPage", "true"), ("ShowCoordinatorsOnPublicPage", "true"));
-        // The parent already uses Roles and redirects. A role on the member-only sub-team
-        // exercises the still-supported legacy editor through its own creation form.
-        await admin.PostAsync($"/Teams/{SubTeam}/Roles/Create", ("Name", "Screen helper"),
-            ("SlotCount", "1"), ("SortOrder", "10"), ("IsPublic", "true"), ("Period", "YearRound"),
-            ("Priorities[0]", "None"));
         var task = await coordinator.PostAsync($"/Tasks/Team/{fixture.Team}/Add",
             ("TeamId", fixture.TeamId.ToString()), ("Title", "Screen task"), ("Priority", "Important"),
             ("StartRelative", "false"), ("DueRelative", "false"), ("SlotCount", "1"),

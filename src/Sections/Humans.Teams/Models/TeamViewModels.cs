@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 using Humans.Teams.Contracts;
@@ -37,7 +36,6 @@ internal sealed class TeamDetailViewModel
 
     public List<TeamMemberViewModel> Members { get; set; } = [];
     public List<TeamResourceLinkViewModel> Resources { get; set; } = [];
-    public List<TeamRoleDefinitionViewModel> RoleDefinitions { get; set; } = [];
 
     public bool ShowCoordinatorsOnPublicPage { get; set; }
     public string? PageContentHtml { get; set; }
@@ -223,161 +221,6 @@ internal sealed class ApproveRejectRequestModel
 internal sealed class AddMemberModel
 {
     public Guid UserId { get; set; }
-}
-
-internal sealed class TeamRoleDefinitionViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? Description { get; set; }
-    public int SlotCount { get; set; }
-    public int? EstimatedHours { get; set; }
-    public List<TeamRoleSlotViewModel> Slots { get; set; } = [];
-    public int SortOrder { get; set; }
-    public bool IsPublic { get; set; } = true;
-    public bool IsManagement { get; set; }
-    public RolePeriod Period { get; set; }
-
-    public HashSet<Guid> AssignedUserIds { get; set; } = [];
-
-    public static TeamRoleDefinitionViewModel FromSnapshot(TeamRoleDefinitionSnapshot d)
-    {
-        var slots = new List<TeamRoleSlotViewModel>();
-        var assignedUserIds = new HashSet<Guid>();
-
-        for (var i = 0; i < d.SlotCount; i++)
-        {
-            var assignment = d.Assignments.FirstOrDefault(a => a.SlotIndex == i);
-            var priority = i < d.Priorities.Count ? d.Priorities[i] : SlotPriority.None;
-            if (assignment?.AssignedUserId is { } assignedUserId)
-            {
-                assignedUserIds.Add(assignedUserId);
-            }
-
-            slots.Add(new TeamRoleSlotViewModel
-            {
-                SlotIndex = i,
-                Priority = priority,
-                IsFilled = assignment is not null,
-                AssignedUserId = assignment?.AssignedUserId,
-                TeamMemberId = assignment?.TeamMemberId,
-            });
-        }
-
-        return new TeamRoleDefinitionViewModel
-        {
-            Id = d.Id,
-            Name = d.Name,
-            Description = d.Description,
-            SlotCount = d.SlotCount,
-            EstimatedHours = d.EstimatedHours,
-            Slots = slots,
-            SortOrder = d.SortOrder,
-            IsPublic = d.IsPublic,
-            IsManagement = d.IsManagement,
-            Period = d.Period,
-            AssignedUserIds = assignedUserIds,
-        };
-    }
-}
-
-internal sealed class TeamRoleSlotViewModel
-{
-    public int SlotIndex { get; set; }
-    public SlotPriority Priority { get; set; }
-    public bool IsFilled { get; set; }
-    public Guid? AssignedUserId { get; set; }
-    public Guid? TeamMemberId { get; set; }
-}
-
-internal sealed class RoleManagementViewModel
-{
-    public Guid TeamId { get; set; }
-    public string TeamName { get; set; } = string.Empty;
-    public string Slug { get; set; } = string.Empty;
-    public bool IsSystemTeam { get; set; }
-    public bool IsChildTeam { get; set; }
-    public bool CanManage { get; set; }
-    public bool CanToggleManagement { get; set; }
-    public List<TeamRoleDefinitionViewModel> RoleDefinitions { get; set; } = [];
-
-    /// <summary>
-    /// Burner names resolved by the controller: an exception to the no-copied-display-name rule, because option text
-    /// can't host a view component.
-    /// </summary>
-    public List<TeamMemberDropdownItem> MemberOptions { get; set; } = [];
-}
-
-internal sealed class TeamMemberDropdownItem
-{
-    public Guid UserId { get; set; }
-    public string BurnerName { get; set; } = string.Empty;
-}
-
-[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
-internal sealed class CreateRoleDefinitionModel
-{
-    public string Name { get; set; } = string.Empty;
-
-    [MaxLength(2000)]
-    public string? Description { get; set; }
-    [BindRequired]
-    public int SlotCount { get; set; } = 1;
-    public int? EstimatedHours { get; set; }
-    public List<string> Priorities { get; set; } = ["None"];
-    [BindRequired]
-    public int SortOrder { get; set; }
-    [BindRequired]
-    public bool IsPublic { get; set; } = true;
-    [BindRequired]
-    public RolePeriod Period { get; set; } = RolePeriod.YearRound;
-}
-
-[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
-internal sealed class EditRoleDefinitionModel
-{
-    public string Name { get; set; } = string.Empty;
-
-    [MaxLength(2000)]
-    public string? Description { get; set; }
-    [BindRequired]
-    public int SlotCount { get; set; }
-    public int? EstimatedHours { get; set; }
-    public List<string> Priorities { get; set; } = [];
-    [BindRequired]
-    public int SortOrder { get; set; }
-    [BindRequired]
-    public bool IsPublic { get; set; } = true;
-    public bool IsManagement { get; set; }
-    [BindRequired]
-    public RolePeriod Period { get; set; } = RolePeriod.YearRound;
-}
-
-internal sealed class AssignRoleModel
-{
-    public Guid UserId { get; set; }
-}
-
-internal sealed class RosterSummaryViewModel
-{
-    public List<RosterSlotViewModel> Slots { get; set; } = [];
-    public string? PriorityFilter { get; set; }
-    public string? StatusFilter { get; set; }
-    public string? PeriodFilter { get; set; }
-}
-
-internal sealed class RosterSlotViewModel
-{
-    public string TeamName { get; set; } = string.Empty;
-    public string TeamSlug { get; set; } = string.Empty;
-    public string RoleName { get; set; } = string.Empty;
-    public string? RoleDescription { get; set; }
-    public Guid RoleDefinitionId { get; set; }
-    public int SlotNumber { get; set; }
-    public SlotPriority Priority { get; set; }
-    public RolePeriod Period { get; set; }
-    public bool IsFilled { get; set; }
-    public Guid? AssignedUserId { get; set; }
 }
 
 internal sealed class AdminTeamListViewModel

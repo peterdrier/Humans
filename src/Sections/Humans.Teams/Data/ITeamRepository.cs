@@ -116,29 +116,6 @@ internal interface ITeamRepository : IRepository
     Task<bool> RejectRequestAsync(
         Guid requestId, Guid reviewerUserId, string reason, Instant now, CancellationToken ct = default);
 
-    /// <summary>
-    /// A non-null <paramref name="autoAddMember"/> adds the user to the team (with an outbox event). Also approves any
-    /// pending join request.
-    /// </summary>
-    Task<TeamRoleAssignmentMutationResult> AssignToRoleAsync(
-        Guid roleDefinitionId,
-        Guid targetUserId,
-        Guid actorUserId,
-        TeamMember? autoAddMember,
-        bool promoteToCoordinator,
-        Instant now,
-        CancellationToken ct = default);
-
-    /// <summary>Demotes from Coordinator when this was the member's last management assignment.</summary>
-    Task<TeamRoleAssignmentMutationResult> UnassignFromRoleAsync(
-        Guid roleDefinitionId, Guid teamMemberId, CancellationToken ct = default);
-
-    /// <summary>Persists the definition and reconciles assigned members' roles when management changes.</summary>
-    Task PersistRoleDefinitionUpdateAsync(
-        TeamRoleDefinition definition,
-        bool managementChanged,
-        CancellationToken ct = default);
-
     Task<TeamJoinRequest?> FindUserPendingRequestAsync(
         Guid teamId, Guid userId, CancellationToken ct = default);
 
@@ -163,22 +140,9 @@ internal interface ITeamRepository : IRepository
     Task ReassignActiveJoinRequestsAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
 
-    /// <summary>With assignments and their members. Detached.</summary>
-    Task<IReadOnlyList<TeamRoleDefinition>> GetRoleDefinitionsAsync(
-        Guid teamId, CancellationToken ct = default);
-
     /// <summary>With Team, Assignments and Assignments.TeamMember; detached when the context is disposed.</summary>
     Task<TeamRoleDefinition?> FindRoleDefinitionForMutationAsync(
         Guid roleDefinitionId, CancellationToken ct = default);
-
-    /// <summary>Matches on the lowercased name.</summary>
-    Task<bool> RoleDefinitionNameExistsAsync(
-        Guid teamId, string lowerName, Guid? excludingId, CancellationToken ct = default);
-
-    Task<bool> OtherRoleHasIsManagementAsync(
-        Guid teamId, Guid excludingRoleDefinitionId, CancellationToken ct = default);
-
-    Task AddRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default);
 
     Task RemoveRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default);
 

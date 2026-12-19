@@ -122,11 +122,6 @@
 
         @if (Model.IsAuthenticated)
         {
-            @await Html.PartialAsync("_RosterSection", Model.RoleDefinitions,
-                new ViewDataDictionary(ViewData) {
-                    { "CanManage", Model.CanCurrentUserManage },
-                    { "Slug", Model.Slug }
-                })
             @* Roles takes no system team as an owner. *@
             @if (!Model.IsSystemTeam)
             {
@@ -394,9 +389,10 @@
                                 <span class="badge bg-warning">@Model.PendingRequestCount</span>
                             }
                         </a>
-                        @if (Model.CanCurrentUserManage)
+                        @* Roles takes no system team as an owner. *@
+                        @if (Model.CanCurrentUserManage && !Model.IsSystemTeam)
                         {
-                            <a href="@(Model.RoleDefinitions.Count == 0 ? $"/Roles/{TeamOwner.Kind}/{Model.Slug}" : Url.Action("Roles", "TeamAdmin", new { slug = Model.Slug }))"
+                            <a href="/Roles/@TeamOwner.Kind/@Model.Slug"
                                class="list-group-item list-group-item-action">
                                 @Localizer["Teams_TeamDetail_ManageRoles"]
                             </a>

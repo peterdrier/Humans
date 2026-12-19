@@ -237,7 +237,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | Controller | Action | Guard |
 |---|---|---|
 | `ShiftAdminController` | All non-public actions | Coordinator-of-department check via `ResolveDepartmentManagementAsync` → `HumansTeamControllerBase.ResolveDepartmentAccessAsync` (resource-based) |
-| `TeamAdminController` | Most non-public actions | Team-management check via `HumansTeamControllerBase.ResolveTeamManagementAsync` (`TeamPermissionRequirements.Manage` on `TeamOwner.Of(team.Id)`, Permissions' `PermissionRequirement`); `AuthorizationService.AuthorizeAsync(User, TeamsPolicies.Manage)` gates the role-management toggle (`Roles`, `EditRole`, `ToggleManagement`) |
+| `TeamAdminController` | Most non-public actions | Team-management check via `HumansTeamControllerBase.ResolveTeamManagementAsync` (`TeamPermissionRequirements.Manage` on `TeamOwner.Of(team.Id)`, Permissions' `PermissionRequirement`) |
 | `TeamAdminController` | `EarlyEntry` / `EarlyEntry/Add` / `EarlyEntry/Edit` / `EarlyEntry/Remove` / `EarlyEntry/LookupTicket` | EE-management check via `ResolveEarlyEntryManagementAsync` → `AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` (Admin, TeamsAdmin and EarlyEntryAdmin on any team; `EarlyEntry.Manage` holders on the team or its department) |
 | `BudgetController` | `Index`, `Summary`, `CategoryDetail`, line-item CRUD | `authService.AuthorizeAsync(User, FinancePolicies.Manage)` and `authService.AuthorizeAsync(User, category, BudgetOperationRequirement.{View, Edit})` |
 | `CampController` | All management actions | `_authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.Manage)` via `HumansCampControllerBase` |
@@ -426,7 +426,6 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 | `src/Sections/Humans.Teams/Contracts/HumansTeamControllerBase.cs` | 59 | `AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` (`ResolveEarlyEntryManagementAsync`) |
 | `src/Sections/Humans.Teams/Controllers/TeamController.cs` | 153 | `AuthorizeAsync(User, TeamOwner.Of(teamInfo.Id), TeamPermissionRequirements.EarlyEntry)` (drives the `CanManageEarlyEntry` flag on team details) |
 | `src/Sections/Humans.Teams/Controllers/TeamController.cs` | 589 | `AuthorizeAsync(User, PolicyNames.AdminOnly)` (`EditTeam` POST: `IsSensitive` leave-unchanged guard for non-Admin editors) |
-| `src/Sections/Humans.Teams/Controllers/TeamAdminController.cs` | 285, 387, 451 | `AuthorizeAsync(User, TeamsPolicies.Manage)` (role-management toggle: `Roles`, `EditRole`, `ToggleManagement`) |
 | `src/Sections/Humans.Tickets/ViewComponents/OnsiteChipViewComponent.cs` | 24 | `AuthorizeAsync(UserClaimsPrincipal, TicketsPolicies.Read)` (onsite-chip visibility gate for a non-self viewer) |
 | `src/Sections/Humans.Users/Controllers/ProfileEmailsController.cs` | 92, 109, 143, 170, 202, 227, 272, 308, 339, 357, 477, 495, 526 | `AuthorizeAsync(User, userId, UserEmailOperations.Edit)` (the email-edit endpoints) |
 | `src/Sections/Humans.Users/Controllers/ProfileEmailsController.cs` | 286 | `AuthorizeAsync(User, id, UserEmailOperations.View)` (`AdminEmails`; admits Board read-only) |

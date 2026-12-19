@@ -99,7 +99,6 @@ internal sealed class TeamController(
             PageContentUpdatedByUserId = team.PageContentUpdatedByUserId,
             IsAuthenticated = teamPage.IsAuthenticated,
             CanEditPageContent = teamPage.CanCurrentUserManage,
-            RoleDefinitions = [.. teamPage.RoleDefinitions.Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role))],
             Resources = [.. teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(resource => new TeamResourceLinkViewModel
             {
                 Name = resource.Name,
@@ -136,50 +135,6 @@ internal sealed class TeamController(
         viewModel.ChildTeamMembers = teamPage.SubteamMembers;
 
         return View(viewModel);
-    }
-
-    [HttpGet("Roster")]
-    public async Task<IActionResult> Roster(string? priority, string? status, string? period)
-    {
-        if ((await teamPageService.GetRosterAsync(null, null, null)).Count == 0)
-            return Redirect("/Roles");
-        var roster = await teamPageService.GetRosterAsync(priority, status, period);
-        var canSeeHiddenTeams = TeamsRoles.IsTeamsAdminBoardOrAdmin(User);
-        var teamsById = await teamService.GetTeamsAsync();
-        var teamsBySlug = teamsById.Values.ToDictionary(team => team.Slug, StringComparer.OrdinalIgnoreCase);
-        var viewerId = canSeeHiddenTeams ? null : (await GetCurrentUserInfoAsync())?.Id;
-
-        var slots = roster
-            .Where(slot => canSeeHiddenTeams
-                || (teamsBySlug.TryGetValue(slot.TeamSlug, out var team) && !team.IsHidden))
-            .Where(slot => slot.IsPublic || canSeeHiddenTeams
-                || (viewerId is { } userId && teamsBySlug.TryGetValue(slot.TeamSlug, out var team)
-                    && TeamCoordinatorAccess.IsCoordinatorOfActiveTeam(teamsById, team.Id, userId)))
-            .OrderBy(slot => slot.Priority switch
-            {
-                nameof(SlotPriority.Critical) => 0,
-                nameof(SlotPriority.Important) => 1,
-                nameof(SlotPriority.NiceToHave) => 2,
-                _ => 3,
-            })
-            .ThenBy(slot => slot.TeamName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(slot => slot.RoleName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(slot => slot.SlotNumber)
-            .Select(slot => new RosterSlotViewModel
-            {
-                TeamName = slot.TeamName,
-                TeamSlug = slot.TeamSlug,
-                RoleName = slot.RoleName,
-                RoleDescription = slot.RoleDescription,
-                RoleDefinitionId = slot.RoleDefinitionId,
-                SlotNumber = slot.SlotNumber,
-                Priority = Enum.TryParse<SlotPriority>(slot.Priority, out var sp) ? sp : SlotPriority.None,
-                Period = Enum.TryParse<RolePeriod>(slot.Period, out var rp) ? rp : RolePeriod.Event,
-                IsFilled = slot.IsFilled,
-                AssignedUserId = slot.AssignedUserId,
-            }).ToList();
-
-        return View(new RosterSummaryViewModel { Slots = slots, PriorityFilter = priority, StatusFilter = status, PeriodFilter = period });
     }
 
     [HttpGet("My")]

@@ -31,19 +31,6 @@ internal sealed record TeamDirectoryResult(
     IReadOnlyList<TeamDirectorySummary> SystemTeams,
     IReadOnlyList<TeamDirectorySummary> HiddenTeams);
 
-internal sealed record TeamRosterSlotSummary(
-    string TeamName,
-    string TeamSlug,
-    string RoleName,
-    string? RoleDescription,
-    Guid RoleDefinitionId,
-    int SlotNumber,
-    string Priority,
-    string Period,
-    bool IsFilled,
-    Guid? AssignedUserId,
-    bool IsPublic);
-
 internal sealed record MyTeamMembershipSummary(
     string TeamName,
     string TeamSlug,
@@ -96,7 +83,6 @@ internal sealed record TeamPageDetailResult(
     TeamPageTeamSummary Team,
     IReadOnlyList<TeamPageMemberSummary> Members,
     IReadOnlyList<TeamPageTeamLink> ChildTeams,
-    IReadOnlyList<TeamRoleDefinitionSnapshot> RoleDefinitions,
     IReadOnlyList<TeamPageResourceSummary> Resources,
     bool IsAuthenticated,
     bool IsCurrentUserMember,
@@ -119,12 +105,6 @@ internal interface ITeamPageService : IApplicationService
     /// Global team search. A pasted id of a hidden team resolves only for Admin, Board and TeamsAdmin.
     /// </summary>
     Task<IReadOnlyList<TeamSearchHit>> SearchAsync(string query, CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyList<TeamRosterSlotSummary>> GetRosterAsync(
-        string? priority,
-        string? status,
-        string? period,
-        CancellationToken cancellationToken = default);
 
     /// <summary>The caller's teams, with the pending requests they may act on.</summary>
     Task<IReadOnlyList<MyTeamMembershipSummary>> GetMyTeamMembershipsAsync(CancellationToken cancellationToken = default);

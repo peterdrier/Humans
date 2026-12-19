@@ -28,18 +28,6 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         ("/Teams/Create", "Create team"),          // AdminCreateTeam_Title
     ];
 
-    [HumansFact(Timeout = 120000)]
-    public async Task Roster_NoOldRoles_RedirectsToRoles()
-    {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-
-        var response = await Client.GetAsync("/Teams/Roster", ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location?.OriginalString.Should().Be("/Roles");
-    }
-
     [HumansFact(Timeout = 180000)]
     public async Task TeamsPages_Render_NoRawKeys()
     {

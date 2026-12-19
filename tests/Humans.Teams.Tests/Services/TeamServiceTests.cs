@@ -33,8 +33,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using SlotPriority = Humans.Teams.Contracts.SlotPriority;
-using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 using SystemRoleService = Humans.Auth.Services.SystemRoleService;
 using TeamService = Humans.Teams.Services.TeamService;
 
@@ -2208,352 +2206,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task CreateRoleDefinitionAsync_TeamNotFound_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
-            Guid.NewGuid(), "Lead", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*Team*not found*");
-    }
-
-    [HumansFact]
-    public async Task CreateRoleDefinitionAsync_DuplicateName_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        SeedTeamRoleDefinition(team.Id, isManagement: false);
-        var existingName = "Member Role";
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
-            team.Id, existingName, null, 1, [SlotPriority.None], 0, RolePeriod.YearRound);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*already exists*");
-    }
-
-    [HumansFact]
-    public async Task CreateRoleDefinitionAsync_ActorLacksPermission_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        var team = SeedTeam("Alpha");
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
-            team.Id, "Lead", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*permission*");
-    }
-
-    [HumansTheory]
-    [InlineData(false, -1)]
-    [InlineData(false, 99)]
-    [InlineData(true, -1)]
-    [InlineData(true, 99)]
-    public async Task RoleDefinitionWrites_UndefinedPriority_RejectWithoutChangingDefinition(bool update, int priority)
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var definition = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        definition.Name = "Original";
-        definition.Priorities = [SlotPriority.None];
-        await SaveAllAsync();
-
-        Func<Task<TeamRoleDefinitionMutationResult>> act = update
-            ? () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
-                definition.Id, "Changed", null, 1, [(SlotPriority)priority], 0, false,
-                RolePeriod.Event)
-            : () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
-                team.Id, "Changed", null, 1, [(SlotPriority)priority], 0,
-                RolePeriod.Event);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*priority*");
-        ClearAllTrackers();
-        var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking()
-            .SingleAsync();
-        stored.Name.Should().Be("Original");
-        stored.Priorities.Should().Equal(SlotPriority.None);
-        AuditLog.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task CreateRoleDefinitionAsync_HappyPath_PersistsDefinition()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        await SaveAllAsync();
-
-        var result = await _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
-            team.Id, "Lead", "Lead description", 2,
-            [SlotPriority.Critical, SlotPriority.Important], 5, RolePeriod.Event,
-            isPublic: false);
-
-        result.Definition!.TeamId.Should().Be(team.Id);
-        result.Definition!.Name.Should().Be("Lead");
-        result.Definition!.SlotCount.Should().Be(2);
-        result.Definition!.SortOrder.Should().Be(5);
-        result.Definition!.IsPublic.Should().BeFalse();
-        result.Definition!.Period.Should().Be(RolePeriod.Event);
-        result.Definition!.CreatedAt.Should().Be(Clock.GetCurrentInstant());
-    }
-
-    [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_DefinitionNotFound_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
-            Guid.NewGuid(), "Lead", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*Role definition*not found*");
-    }
-
-    [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_ActorLacksPermission_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
-            def.Id, "Lead", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*permission*");
-    }
-
-    [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_RenamingToExistingName_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var first = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        first.Name = "Original";
-        var second = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        second.Name = "Other";
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
-            second.Id, "Original", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*already exists*");
-    }
-
-    [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_OmittedManagementChange_PreservesExistingValue()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: true);
-        await SaveAllAsync();
-
-        await _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
-            def.Id, def.Name, null, 1, [SlotPriority.None], 0,
-            isManagement: null, RolePeriod.YearRound);
-
-        ClearAllTrackers();
-        var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking().SingleAsync(d => d.Id == def.Id);
-        stored.IsManagement.Should().BeTrue();
-    }
-
-    [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_HappyPath_UpdatesAllEditableFields()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        def.Name = "Original";
-        def.SortOrder = 0;
-        await SaveAllAsync();
-
-        await _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
-            def.Id, "Renamed", "new desc", slotCount: 2,
-            [SlotPriority.Critical, SlotPriority.None], sortOrder: 7,
-            isManagement: false, RolePeriod.Event, isPublic: false);
-
-        ClearAllTrackers();
-        var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking().SingleAsync(d => d.Id == def.Id);
-        stored.Name.Should().Be("Renamed");
-        stored.Description.Should().Be("new desc");
-        stored.SlotCount.Should().Be(2);
-        stored.SortOrder.Should().Be(7);
-        stored.IsPublic.Should().BeFalse();
-        stored.Period.Should().Be(RolePeriod.Event);
-        stored.UpdatedAt.Should().Be(Clock.GetCurrentInstant());
-    }
-
-    [HumansFact]
-    public async Task DeleteRoleDefinitionAsync_NotFound_ReturnsRefusal()
-    {
-        var actor = SeedUser();
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).DeleteRoleDefinitionAsync(Guid.NewGuid());
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*Role definition*not found*");
-    }
-
-    [HumansFact]
-    public async Task DeleteRoleDefinitionAsync_ActorLacksPermission_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).DeleteRoleDefinitionAsync(def.Id);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*permission*");
-    }
-
-    [HumansFact]
-    public async Task DeleteRoleDefinitionAsync_HappyPath_RemovesDefinition()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-
-        await _service.As(_caller, actor.Id).DeleteRoleDefinitionAsync(def.Id);
-
-        ClearAllTrackers();
-        var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking().FirstOrDefaultAsync(d => d.Id == def.Id);
-        stored.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task ToggleRoleIsManagementAsync_DefinitionNotFound_ReturnsRefusal()
-    {
-        var actor = SeedUser();
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, SeedAdminId()).ToggleRoleIsManagementAsync(Guid.NewGuid());
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*Role definition*not found*");
-    }
-
-    [HumansFact]
-    public async Task ToggleRoleIsManagementAsync_NotTeamsAdmin_Throws()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
-
-        await act.Should().ThrowAsync<AccessDeniedException>();
-    }
-
-    [HumansFact]
-    public async Task ToggleRoleIsManagementAsync_PromotingWithAssignments_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        var holder = SeedUser(displayName: "Holder");
-        var member = SeedTeamMember(team.Id, holder.Id);
-        SeedTeamRoleAssignment(def.Id, member.Id);
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*members are assigned*");
-    }
-
-    [HumansFact]
-    public async Task ToggleRoleIsManagementAsync_PromotingWhenAnotherManagementExists_ReturnsRefusal()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        SeedTeamRoleDefinition(team.Id, isManagement: true);
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
-
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*already marked as the management role*");
-    }
-
-    [HumansFact]
-    public async Task ToggleRoleIsManagementAsync_HappyPathPromote_FlipsIsManagement()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-
-        var result = await _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
-
-        result.Definition!.IsManagement.Should().BeTrue();
-        ClearAllTrackers();
-        var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking().SingleAsync(d => d.Id == def.Id);
-        stored.IsManagement.Should().BeTrue();
-    }
-
-    [HumansFact]
-    public async Task ToggleRoleIsManagementAsync_HappyPathDemote_FlipsIsManagement()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin,
-            Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var team = SeedTeam("Alpha");
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: true);
-        await SaveAllAsync();
-
-        var result = await _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
-
-        result.Definition!.IsManagement.Should().BeFalse();
-    }
-
-    [HumansFact]
     public async Task GetTeamBySlugAsync_ExistingSlug_ReturnsTeamWithActiveMembers()
     {
         var user = SeedUser();
@@ -2727,7 +2379,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
             ["Public Child"],
             cfg => cfg.WithStrictOrdering());
         result.CanCurrentUserManage.Should().BeFalse();
-        result.RoleDefinitions.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2740,7 +2391,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, coordinator.Id, TeamMemberRole.Coordinator);
         SeedTeamMember(team.Id, member.Id);
         var pendingRequest = SeedJoinRequest(team.Id, requester.Id);
-        var roleDefinition = SeedTeamRoleDefinition(team.Id, isManagement: true);
 
         await SaveAllAsync();
 
@@ -2758,7 +2408,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         result.CurrentUserPendingRequestId.Should().BeNull();
         result.Members.Select(m => (m.DisplayName, m.Role)).Should().BeEquivalentTo(
             [("Member", TeamMemberRole.Member), ("Coordinator", TeamMemberRole.Coordinator)]);
-        result.RoleDefinitions.Select(d => d.Id).Should().ContainSingle().Which.Should().Be(roleDefinition.Id);
         pendingRequest.Status.Should().Be(TeamJoinRequestStatus.Pending);
     }
 
@@ -3141,19 +2790,14 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansTheory]
-    [InlineData(false, null, "does not exist")]
-    [InlineData(true, null, "does not exist")]
-    [InlineData(false, UserState.Deleted, "deleted account")]
-    [InlineData(true, UserState.Deleted, "deleted account")]
-    [InlineData(false, UserState.Merged, "merged into another")]
-    [InlineData(true, UserState.Merged, "merged into another")]
-    public async Task MembershipGrant_InvalidPerson_DoesNotCreateFootprint(
-        bool assignRole, UserState? terminalState, string expected)
+    [InlineData(null, "does not exist")]
+    [InlineData(UserState.Deleted, "deleted account")]
+    [InlineData(UserState.Merged, "merged into another")]
+    public async Task MembershipGrant_InvalidPerson_DoesNotCreateFootprint(UserState? terminalState, string expected)
     {
         var actor = SeedUser(displayName: "Actor");
         SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var team = SeedTeam("Alpha");
-        var definition = SeedTeamRoleDefinition(team.Id, isManagement: true);
         var targetId = Guid.NewGuid();
         if (terminalState is { } state)
         {
@@ -3165,15 +2809,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         await SaveAllAsync();
 
-        if (assignRole)
-            (await _service.As(_caller, actor.Id).AssignToRoleAsync(definition.Id, targetId))
-                .Refusal.Should().Contain(expected);
-        else
-            (await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, targetId))
-                .Refusal.Should().Contain(expected);
+        (await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, targetId))
+            .Refusal.Should().Contain(expected);
         (await TeamsDb.TeamMembers.CountAsync()).Should().Be(0);
         (await GoogleDb.GoogleSyncOutboxEvents.CountAsync()).Should().Be(0);
-        (await TeamsDb.TeamRoleAssignments.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -3211,28 +2850,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var outbox = await GoogleDb.GoogleSyncOutboxEvents.AsNoTracking().ToListAsync();
         if (alreadyMember) outbox.Should().BeEmpty();
         else outbox.Should().ContainSingle().Which.UserId.Should().Be(target.Id);
-    }
-
-    [HumansFact]
-    public async Task AssignToRoleAsync_MergeAlias_UsesExistingSurvivorMembership()
-    {
-        var actor = SeedUser(displayName: "Actor");
-        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
-        var target = SeedUser(displayName: "Survivor");
-        var team = SeedTeam("Alpha");
-        var member = SeedTeamMember(team.Id, target.Id);
-        var definition = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-        var sourceId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(sourceId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            UserInfo.Create(target, [], [], null)));
-
-        var result = await _service.As(_caller, actor.Id).AssignToRoleAsync(definition.Id, sourceId);
-
-        result.Succeeded.Should().BeTrue();
-        result.Assignment!.TeamMemberId.Should().Be(member.Id);
-        (await TeamsDb.TeamMembers.CountAsync()).Should().Be(1);
-        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -3277,21 +2894,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         else
             await act.Should().ThrowAsync<AccessDeniedException>();
         (await TeamsDb.TeamMembers.AnyAsync(m => m.TeamId == team.Id && m.UserId == target.Id)).Should().Be(allowed);
-    }
-
-    [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_CoordinatorChangesManagement_Throws()
-    {
-        var coordinator = SeedUser(displayName: "Coordinator");
-        var team = SeedTeam("Alpha");
-        SeedTeamMember(team.Id, coordinator.Id, TeamMemberRole.Coordinator);
-        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
-        await SaveAllAsync();
-
-        var act = () => _service.As(_caller, coordinator.Id).UpdateRoleDefinitionAsync(
-            def.Id, def.Name, null, 1, [SlotPriority.None], 0, isManagement: true, RolePeriod.YearRound);
-
-        await act.Should().ThrowAsync<AccessDeniedException>();
     }
 
     [HumansFact]
@@ -3419,128 +3021,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         result.Succeeded.Should().BeTrue();
         (await _service.GetUserCoordinatedTeamIdsAsync(user.Id, TestContext.Current.CancellationToken))
             .Should().NotContain(team.Id);
-    }
-
-    [HumansFact]
-    public async Task GetRosterAsync_ExpandsSlotsWithPrioritiesAndAssignments()
-    {
-        var alphaTeam = SeedTeam("Alpha");
-        var betaTeam = SeedTeam("Beta");
-        var alphaMember = SeedUser(displayName: "Assigned Human");
-        var alphaTeamMember = SeedTeamMember(alphaTeam.Id, alphaMember.Id);
-
-        var alphaDefinition = new TeamRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            TeamId = alphaTeam.Id,
-            Team = alphaTeam,
-            Name = "Lead",
-            IsPublic = false,
-            SlotCount = 2,
-            Priorities = [SlotPriority.Important, SlotPriority.None],
-            SortOrder = 0,
-            Period = RolePeriod.YearRound,
-            CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant(),
-        };
-        alphaDefinition.Assignments.Add(new TeamRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            TeamRoleDefinitionId = alphaDefinition.Id,
-            TeamMemberId = alphaTeamMember.Id,
-            TeamMember = alphaTeamMember,
-            SlotIndex = 0,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = Guid.NewGuid(),
-        });
-
-        var betaDefinition = new TeamRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            TeamId = betaTeam.Id,
-            Team = betaTeam,
-            Name = "Greeter",
-            SlotCount = 1,
-            Priorities = [SlotPriority.Critical],
-            SortOrder = 0,
-            Period = RolePeriod.Event,
-            CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant(),
-        };
-
-        var inactiveTeam = SeedTeam("Inactive");
-        inactiveTeam.IsActive = false;
-        var systemTeam = SeedTeam("System");
-        systemTeam.SystemTeamType = SystemTeamType.Volunteers;
-        await TeamsDb.TeamRoleDefinitions.AddRangeAsync(alphaDefinition, betaDefinition,
-            new TeamRoleDefinition { Id = Guid.NewGuid(), TeamId = inactiveTeam.Id, Name = "Excluded inactive" },
-            new TeamRoleDefinition { Id = Guid.NewGuid(), TeamId = systemTeam.Id, Name = "Excluded system" });
-        await SaveAllAsync();
-
-        var result = await _pages.GetRosterAsync(priority: null, status: null, period: null);
-
-        result.Select(slot => (slot.TeamName, slot.RoleName, slot.SlotNumber))
-            .Should().BeEquivalentTo(
-            [
-                ("Beta", "Greeter", 1),
-                ("Alpha", "Lead", 1),
-                ("Alpha", "Lead", 2),
-            ]);
-
-        var critical = result.Single(slot => string.Equals(slot.TeamName, "Beta", StringComparison.Ordinal));
-        critical.IsPublic.Should().BeTrue();
-        result.Where(slot => slot.RoleDefinitionId == alphaDefinition.Id).Should().OnlyContain(slot => !slot.IsPublic);
-        critical.Priority.Should().Be(nameof(SlotPriority.Critical));
-        result.Single(slot => string.Equals(slot.TeamName, "Alpha", StringComparison.Ordinal) && slot.SlotNumber == 1)
-            .AssignedUserId.Should().Be(alphaMember.Id);
-        var unprioritized = result.Single(slot => string.Equals(slot.TeamName, "Alpha", StringComparison.Ordinal) && slot.SlotNumber == 2);
-        unprioritized.Priority.Should().Be(nameof(SlotPriority.None));
-    }
-
-    [HumansFact]
-    public async Task GetRosterAsync_AppliesPriorityStatusAndPeriodFilters()
-    {
-        var team = SeedTeam("Alpha");
-        var assignedUser = SeedUser(displayName: "Assigned Human");
-        var assignedTeamMember = SeedTeamMember(team.Id, assignedUser.Id);
-
-        var definition = new TeamRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            TeamId = team.Id,
-            Team = team,
-            Name = "Lead",
-            SlotCount = 3,
-            Priorities = [SlotPriority.Critical, SlotPriority.Important, SlotPriority.Important],
-            SortOrder = 0,
-            Period = RolePeriod.Event,
-            CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant(),
-        };
-        definition.Assignments.Add(new TeamRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            TeamRoleDefinitionId = definition.Id,
-            TeamMemberId = assignedTeamMember.Id,
-            TeamMember = assignedTeamMember,
-            SlotIndex = 1,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = Guid.NewGuid(),
-        });
-
-        TeamsDb.TeamRoleDefinitions.Add(definition);
-        await SaveAllAsync();
-
-        var result = await _pages.GetRosterAsync(
-            priority: nameof(SlotPriority.Important),
-            status: "open",
-            period: nameof(RolePeriod.Event));
-
-        result.Should().ContainSingle();
-        result[0].SlotNumber.Should().Be(3);
-        result[0].Priority.Should().Be(nameof(SlotPriority.Important));
-        result[0].Period.Should().Be(nameof(RolePeriod.Event));
-        result[0].IsFilled.Should().BeFalse();
     }
 
     [HumansTheory]

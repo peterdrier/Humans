@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
 using Humans.Auth.Data;
-using Humans.Auth.Domain;
 using Humans.Auth.Services;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
@@ -204,29 +203,6 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         await SaveAllAsync(Ct);
 
         (await _service.GetRoleMoveRowsAsync(Ct)).Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task CreateRoleDefinitionAsync_MovedTeam_Refuses()
-    {
-        var team = SeedTeam("Kitchen");
-        var admin = SeedUser("Admin");
-        AuthDb.SystemRoles.Add(new SystemRole
-        {
-            Id = Guid.NewGuid(),
-            UserId = admin.Id,
-            RoleName = RoleNames.Admin,
-            ValidFrom = Clock.GetCurrentInstant() - Duration.FromDays(1),
-            CreatedAt = Clock.GetCurrentInstant(),
-        });
-        await SaveAllAsync(Ct);
-        _roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([RolesRole(team.Id, "Coordinator")]);
-
-        var result = await _service.As(_caller, admin.Id).CreateRoleDefinitionAsync(
-            team.Id, "Dishwasher", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound, cancellationToken: Ct);
-
-        result.Refusal.Should().Contain("moved");
-        (await TeamsDb.TeamRoleDefinitions.AnyAsync(Ct)).Should().BeFalse();
     }
 
     private TeamRoleDefinition SeedRole(

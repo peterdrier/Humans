@@ -160,7 +160,6 @@
   <data name="Nav_MyProfile" xml:space="preserve"><value>My Profile</value></data>
   <data name="Nav_Teams" xml:space="preserve"><value>Teams</value></data>
   <data name="Nav_Shifts" xml:space="preserve"><value>Volunteer</value></data>
-  <data name="Nav_Roster" xml:space="preserve"><value>Roster</value></data>
   <data name="Nav_Consents" xml:space="preserve"><value>Agreements</value></data>
   <data name="Nav_Governance" xml:space="preserve"><value>Governance</value></data>
   <data name="Nav_Privacy" xml:space="preserve"><value>Privacy</value></data>
@@ -480,7 +479,6 @@
   <!-- ======================== -->
   <!-- Google Sync View         -->
   <!-- ======================== -->
-  <data name="GoogleSync_Details" xml:space="preserve"><value>Details</value></data>
 
   <!-- ======================== -->
   <!-- Team Admin Views         -->

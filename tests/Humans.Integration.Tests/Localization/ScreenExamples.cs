@@ -71,7 +71,6 @@ internal sealed class ScreenExamples(ScreenFixture f, ScreenScenarios s)
         "Team/EditTeam" => Operator("teams-admin", f.TeamId),
         "TeamAdmin/Members" or "TeamAdmin/EditPage" or "TeamAdmin/EarlyEntry" =>
             Operator("coordinator", f.Team),
-        "TeamAdmin/Roles" => Operator("admin", ScreenScenarios.SubTeam),
         "TeamAdmin/Roster" => Operator("board", f.Team),
         "Roles/Owner" => Operator("coordinator", TeamOwner.Kind, f.Team),
         "Roles/Role" => Member(TeamOwner.Kind, f.Team, s.CoordinatorRole),

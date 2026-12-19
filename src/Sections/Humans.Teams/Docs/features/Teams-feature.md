@@ -38,7 +38,7 @@ A coordinator, manager or team administrator reviews requesters and their messag
 Leave a manually managed team while retaining membership history. System-team membership follows its owning facts instead of self-service leave; Google removals follow reconciliation.
 
 ### US-6.7: Manage Team Members
-Authorized managers inspect members, remove membership and assign team-role slots, including the management role where permitted. System-team membership remains automatic.
+Authorized managers inspect members and remove membership; role slots are assigned in Roles. System-team membership remains automatic.
 
 ### US-6.8: Create Team (Admin)
 TeamsAdmin or Admin creates an initiative, chooses approval and department settings, and obtains a usable team URL.

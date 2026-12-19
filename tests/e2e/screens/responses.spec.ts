@@ -41,9 +41,6 @@ const checks: Check[] = [
     path: department + '/Shifts/SearchVolunteers?shiftId=' + shiftId + '&query=Volunteer', verify: matchesVolunteer },
   { slug: 'shifts-admin', action: 'ShiftAdmin/SearchTags', kind: 'lookup',
     path: department + '/Shifts/Tags/Search?q=screen-no-tags', verify: body => expect(JSON.parse(body)).toEqual([]) },
-  { slug: 'admin', action: 'TeamAdmin/SearchMembersForRole', kind: 'lookup',
-    path: pathFor('TeamAdmin/Roles') + '/SearchMembers?q=Volunteer',
-    verify: body => expect(JSON.parse(body)).toContainEqual(expect.objectContaining({ id: people.volunteer })) },
   ...['AnnouncePreview', 'VotingOpenedPreview'].map(name => ({
     slug: 'admin', action: 'GovernanceAssemblyAdmin/' + name, path: preview + name, kind: 'preview' as const,
     // These GETs render to a local JSON response without a delivery step.

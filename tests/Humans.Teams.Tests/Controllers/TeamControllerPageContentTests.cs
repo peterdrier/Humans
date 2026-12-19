@@ -29,16 +29,6 @@ namespace Humans.Teams.Tests.Controllers;
 
 public class TeamControllerPageContentTests
 {
-    public enum RosterViewer
-    {
-        Member,
-        ChildCoordinator,
-        ParentCoordinator,
-        Admin,
-        Board,
-        TeamsAdmin,
-    }
-
     public enum MutationAction
     {
         Join,
@@ -77,66 +67,6 @@ public class TeamControllerPageContentTests
         model.Hidden.Select(t => t.Name).Should().Equal("Hidden", "Visible child");
         model.System.Should().ContainSingle().Which.Name.Should().Be("Volunteers");
         model.Departments.Skip(2).Should().OnlyContain(t => t.IsChildTeam);
-    }
-
-    [HumansFact]
-    public async Task Roster_OrdersUnsortedOwnerDataByPriorityTeamRoleAndSlot()
-    {
-        using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
-        var teams = Substitute.For<ITeamManagementService>();
-        var pages = Substitute.For<ITeamPageService>();
-        TeamRosterSlotSummary Slot(string team, string role, int number, SlotPriority priority) =>
-            new(team, team.ToLowerInvariant(), role, null, Guid.NewGuid(), number,
-                priority.ToString(), nameof(RolePeriod.Event), false, null, IsPublic: true);
-        pages.GetRosterAsync("Important", "Open", "Event", Arg.Any<CancellationToken>()).Returns(
-        [
-            Slot("Beta", "Lead", 1, SlotPriority.Important),
-            Slot("Alpha", "Zulu", 1, SlotPriority.Important),
-            Slot("Alpha", "Lead", 2, SlotPriority.Important),
-            Slot("Zulu", "Lead", 1, SlotPriority.Critical),
-            Slot("alpha", "Lead", 1, SlotPriority.Important),
-            Slot("Alpha", "Lead", 3, SlotPriority.None),
-        ]);
-        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns([Slot("Alpha", "Lead", 1, SlotPriority.None)]);
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new[] { "Alpha", "Beta", "Zulu" }
-            .Select(name => new TeamInfo(Guid.NewGuid(), name, null, name.ToLowerInvariant(), true, false,
-                SystemTeamType.None, false, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), []))
-            .ToDictionary(team => team.Id));
-        var controller = new TeamController(
-            teams, pages, Substitute.For<IUserService>(),
-            Substitute.For<ITeamResourceService>(), services.GetRequiredService<IStringLocalizer<TeamsResource>>(),
-            services.GetRequiredService<IStringLocalizer<SharedResource>>(), Substitute.For<IAuthorizationService>(),
-            NullLogger<TeamController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
-        };
-
-        var result = await controller.Roster("Important", "Open", "Event");
-
-        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which;
-        model.Slots.Select(slot => (slot.TeamName, slot.RoleName, slot.SlotNumber)).Should().Equal(
-            ("Zulu", "Lead", 1), ("alpha", "Lead", 1), ("Alpha", "Lead", 2),
-            ("Alpha", "Zulu", 1), ("Beta", "Lead", 1), ("Alpha", "Lead", 3));
-        model.PriorityFilter.Should().Be("Important");
-        model.StatusFilter.Should().Be("Open");
-        model.PeriodFilter.Should().Be("Event");
-    }
-
-    [HumansFact]
-    public async Task Roster_NoOldRolesLeft_RedirectsToRoles()
-    {
-        using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
-        var pages = Substitute.For<ITeamPageService>();
-        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns([]);
-        var controller = new TeamController(
-            Substitute.For<ITeamManagementService>(), pages, Substitute.For<IUserService>(),
-            Substitute.For<ITeamResourceService>(), services.GetRequiredService<IStringLocalizer<TeamsResource>>(),
-            services.GetRequiredService<IStringLocalizer<SharedResource>>(), Substitute.For<IAuthorizationService>(),
-            NullLogger<TeamController>.Instance);
-
-        var result = await controller.Roster("Critical", null, null);
-
-        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Roles");
     }
 
     public sealed class TeamMutationCase
@@ -302,93 +232,11 @@ public class TeamControllerPageContentTests
     }
 
     [HumansTheory]
-    [InlineData(RosterViewer.Member, AccountScenario.Current)]
-    [InlineData(RosterViewer.ChildCoordinator, AccountScenario.Current)]
-    [InlineData(RosterViewer.ParentCoordinator, AccountScenario.Current)]
-    [InlineData(RosterViewer.Admin, AccountScenario.Current)]
-    [InlineData(RosterViewer.Board, AccountScenario.Current)]
-    [InlineData(RosterViewer.TeamsAdmin, AccountScenario.Current)]
-    [InlineData(RosterViewer.ChildCoordinator, AccountScenario.Merged)]
-    [InlineData(RosterViewer.ParentCoordinator, AccountScenario.Merged)]
-    [InlineData(RosterViewer.ChildCoordinator, AccountScenario.Missing)]
-    [InlineData(RosterViewer.ParentCoordinator, AccountScenario.Missing)]
-    [InlineData(RosterViewer.Admin, AccountScenario.Missing)]
-    [InlineData(RosterViewer.Member, AccountScenario.Merged)]
-    public async Task Roster_PrivateRoles_RequireTeamManagementAccess(RosterViewer viewerKind, AccountScenario account)
-    {
-        var viewer = Guid.NewGuid();
-        var role = viewerKind switch
-        {
-            RosterViewer.Admin => RoleNames.Admin,
-            RosterViewer.Board => RoleNames.Board,
-            RosterViewer.TeamsAdmin => TeamsRoles.TeamsAdmin,
-            _ => null,
-        };
-        var cookieId = account == AccountScenario.Merged ? Guid.NewGuid() : viewer;
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = viewer }, [], [], profile: null));
-        });
-        var now = Instant.FromUtc(2026, 1, 1, 0, 0);
-        var coordinator = new TeamMemberInfo(Guid.NewGuid(), viewer, "Coordinator", null, TeamMemberRole.Coordinator, now);
-        var parent = new TeamInfo(Guid.NewGuid(), "Parent", null, "parent", true, false,
-            SystemTeamType.None, false, false, false, false, now,
-            viewerKind == RosterViewer.ParentCoordinator ? [coordinator] : []);
-        var child = parent with
-        {
-            Id = Guid.NewGuid(),
-            Name = "Child",
-            Slug = "child",
-            ParentTeamId = parent.Id,
-            Members = viewerKind == RosterViewer.ChildCoordinator ? [coordinator] : [],
-        };
-        var other = child with { Id = Guid.NewGuid(), Name = "Other", Slug = "other", ParentTeamId = null, Members = [] };
-        var teams = Substitute.For<ITeamManagementService>();
-        var pages = Substitute.For<ITeamPageService>();
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
-        {
-            [parent.Id] = parent,
-            [child.Id] = child,
-            [other.Id] = other,
-        });
-        var publicSlot = new TeamRosterSlotSummary(child.Name, child.Slug, "Public role", null,
-            Guid.NewGuid(), 1, nameof(SlotPriority.Important), nameof(RolePeriod.Event), false, null, IsPublic: true);
-        var privateSlot = publicSlot with { RoleDefinitionId = Guid.NewGuid(), RoleName = "Private role", IsPublic = false };
-        var otherPrivate = privateSlot with { RoleDefinitionId = Guid.NewGuid(), TeamName = other.Name, TeamSlug = other.Slug };
-        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns([publicSlot, privateSlot, otherPrivate]);
-        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, cookieId.ToString()) };
-        if (role is not null) claims.Add(new Claim(ClaimTypes.Role, role));
-        var controller = new TeamController(
-            teams, pages, users, Substitute.For<ITeamResourceService>(),
-            Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(), Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting(),
-            Substitute.For<IAuthorizationService>(), NullLogger<TeamController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) },
-            },
-        };
-
-        var result = await controller.Roster(null, null, null);
-
-        var slots = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which.Slots;
-        var expected = role is RoleNames.Admin or RoleNames.Board or TeamsRoles.TeamsAdmin
-            ? new[] { publicSlot.RoleDefinitionId, privateSlot.RoleDefinitionId, otherPrivate.RoleDefinitionId }
-            : (viewerKind is RosterViewer.ChildCoordinator or RosterViewer.ParentCoordinator) && account != AccountScenario.Missing
-                ? [publicSlot.RoleDefinitionId, privateSlot.RoleDefinitionId]
-                : [publicSlot.RoleDefinitionId];
-        slots.Select(slot => slot.RoleDefinitionId).Should().BeEquivalentTo(expected);
-    }
-
-    [HumansTheory]
     [InlineData(null)]
     [InlineData(RoleNames.Admin)]
     [InlineData(RoleNames.Board)]
     [InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task MemberLists_HiddenPendingRequestsAndRoster_RequirePrivilegedRole(string? role)
+    public async Task MemberLists_HiddenPendingRequests_RequirePrivilegedRole(string? role)
     {
         var userId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -416,10 +264,6 @@ public class TeamControllerPageContentTests
         };
         teams.GetPendingRequestsForUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns([hiddenRequest, visibleRequest]);
-        var hiddenSlot = new TeamRosterSlotSummary(hidden.Name, hidden.Slug, "Lead", null,
-            Guid.NewGuid(), 1, nameof(SlotPriority.Important), nameof(RolePeriod.Event), false, null, IsPublic: true);
-        var visibleSlot = hiddenSlot with { TeamName = visible.Name, TeamSlug = visible.Slug };
-        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns([hiddenSlot, visibleSlot]);
         pages.GetMyTeamMembershipsAsync(Arg.Any<CancellationToken>()).Returns([]);
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
         if (role is not null) claims.Add(new Claim(ClaimTypes.Role, role));
@@ -439,10 +283,6 @@ public class TeamControllerPageContentTests
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MyTeamsViewModel>().Which;
         model.PendingRequests.Select(request => request.Id).Should().Equal(role is null
             ? [visibleRequest.Id] : [hiddenRequest.Id, visibleRequest.Id]);
-        var rosterResult = await controller.Roster(null, null, null);
-        var roster = rosterResult.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which;
-        roster.Slots.Select(slot => slot.TeamSlug).Should().Equal(role is null
-            ? [visible.Slug] : [hidden.Slug, visible.Slug]);
     }
 
     [HumansTheory]
@@ -812,7 +652,7 @@ public class TeamControllerPageContentTests
             new TeamPageTeamLink(Guid.NewGuid(), "Alpha", "alpha-upper"),
         };
         var page = new TeamPageDetailResult(
-            team, [coordinator, zeta, alpha], children, [], [], false, false, false, false, false, false, false,
+            team, [coordinator, zeta, alpha], children, [], false, false, false, false, false, false, false,
             null, 0, [], []);
         var pages = Substitute.For<ITeamPageService>();
         pages.GetTeamPageDetailAsync("test", Arg.Any<CancellationToken>()).Returns(page);
@@ -848,7 +688,7 @@ public class TeamControllerPageContentTests
             SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
             markdown, [], Instant.FromUtc(2026, 1, 1, 0, 0), Guid.NewGuid(), null);
         var page = new TeamPageDetailResult(
-            team, [], [], [], [], false, false, false, false, false, false, false,
+            team, [], [], [], false, false, false, false, false, false, false,
             null, 0, [], []);
         var pages = Substitute.For<ITeamPageService>();
         pages.GetTeamPageDetailAsync("test", Arg.Any<CancellationToken>()).Returns(page);

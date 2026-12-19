@@ -13,8 +13,6 @@ using NodaTime;
 using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
-using SlotPriority = Humans.Teams.Contracts.SlotPriority;
-using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams.Services;
 
@@ -369,70 +367,6 @@ internal sealed class CachingTeamService(
         MutateAsync(inner => inner.UpdateTeamPageContentAsync(
             teamId, pageContent, callsToAction, isPublicPage,
             showCoordinatorsOnPublicPage, cancellationToken));
-
-    public Task<TeamRoleDefinitionMutationResult> CreateRoleDefinitionAsync(
-        Guid teamId,
-        string name,
-        string? description,
-        int slotCount,
-        List<SlotPriority> priorities,
-        int sortOrder,
-        RolePeriod period,
-        bool isPublic = true,
-        int? estimatedHours = null,
-        CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.CreateRoleDefinitionAsync(
-            teamId, name, description, slotCount, priorities, sortOrder,
-            period, isPublic, estimatedHours, cancellationToken), static result => result.Succeeded);
-
-    public Task<TeamRoleDefinitionMutationResult> UpdateRoleDefinitionAsync(
-        Guid roleDefinitionId,
-        string name,
-        string? description,
-        int slotCount,
-        List<SlotPriority> priorities,
-        int sortOrder,
-        bool? isManagement,
-        RolePeriod period,
-        bool isPublic = true,
-        int? estimatedHours = null,
-        CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.UpdateRoleDefinitionAsync(
-            roleDefinitionId, name, description, slotCount, priorities, sortOrder,
-            isManagement, period, isPublic, estimatedHours, cancellationToken), static result => result.Succeeded);
-
-    public Task<TeamRoleDefinitionMutationResult> DeleteRoleDefinitionAsync(
-        Guid roleDefinitionId,
-        CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.DeleteRoleDefinitionAsync(roleDefinitionId, cancellationToken), static result => result.Succeeded);
-
-    public Task<TeamRoleDefinitionMutationResult> ToggleRoleIsManagementAsync(
-        Guid roleDefinitionId,
-        CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.ToggleRoleIsManagementAsync(roleDefinitionId, cancellationToken), static result => result.Succeeded);
-
-    public async Task<IReadOnlyList<TeamRoleDefinitionSnapshot>> GetRoleDefinitionsAsync(
-        Guid teamId,
-        CancellationToken cancellationToken = default)
-    {
-        // Role administration includes inactive and system teams.
-        var teamsById = await GetTeamsByIdAsync(cancellationToken);
-        if (!teamsById.TryGetValue(teamId, out var team) || team.RoleDefinitions is null)
-            return [];
-        return team.RoleDefinitions;
-    }
-
-    public Task<TeamRoleAssignmentMutationResult> AssignToRoleAsync(
-        Guid roleDefinitionId,
-        Guid targetUserId,
-        CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.AssignToRoleAsync(roleDefinitionId, targetUserId, cancellationToken), result => result.Succeeded);
-
-    public Task<TeamRoleAssignmentMutationResult> UnassignFromRoleAsync(
-        Guid roleDefinitionId,
-        Guid teamMemberId,
-        CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.UnassignFromRoleAsync(roleDefinitionId, teamMemberId, cancellationToken), result => result.Succeeded);
 
     public async Task<IReadOnlyList<Guid>> GetUserCoordinatedTeamIdsAsync(
         Guid userId,

@@ -431,21 +431,6 @@
     <value>Ticket #{0}</value>
     <comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment>
   </data>
-  <data name="Teams_Roster_All" xml:space="preserve"><value>Alle</value></data>
-  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Toegewezen aan</value></data>
-  <data name="Teams_Roster_ColPeriod" xml:space="preserve"><value>Periode</value></data>
-  <data name="Teams_Roster_ColPriority" xml:space="preserve"><value>Prioriteit</value></data>
-  <data name="Teams_Roster_ColRole" xml:space="preserve"><value>Rol</value></data>
-  <data name="Teams_Roster_ColSlot" xml:space="preserve"><value>Plek</value></data>
-  <data name="Teams_Roster_ColTeam" xml:space="preserve"><value>Team</value></data>
-  <data name="Teams_Roster_NoSlots" xml:space="preserve"><value>Er zijn bij geen enkel team rolplekken gedefinieerd.</value></data>
-  <data name="Teams_Roster_PeriodFilter" xml:space="preserve"><value>Periode: {0}</value></data>
-  <data name="Teams_Roster_PriorityFilter" xml:space="preserve"><value>Prioriteit: {0}</value></data>
-  <data name="Teams_Roster_SlotOpen" xml:space="preserve"><value>Open</value></data>
-  <data name="Teams_Roster_StatusFilled" xml:space="preserve"><value>Bezet</value></data>
-  <data name="Teams_Roster_StatusFilter" xml:space="preserve"><value>Status: {0}</value></data>
-  <data name="Teams_Roster_StatusOpen" xml:space="preserve"><value>Open</value></data>
-  <data name="Teams_Roster_Title" xml:space="preserve"><value>Teamrooster</value></data>
   <data name="Teams_Departments" xml:space="preserve"><value>Afdelingen</value></data>
   <data name="Teams_HiddenTeams" xml:space="preserve"><value>Verborgen teams</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(alleen zichtbaar voor beheerders)</value></data>
@@ -490,7 +475,6 @@
   <data name="Teams_EditTeam_SensitiveHelp" xml:space="preserve"><value>Als dit is ingeschakeld, verschijnt bij het toevoegen of goedkeuren van Humans een bevestigingsvenster met de auditlogvermelding die wordt aangemaakt. Deze instelling is alleen zichtbaar voor beheerders.</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Vroege toegang inschakelen</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Als dit is ingeschakeld, kunnen coördinatoren van dit team (en teambeheerders voor vroege toegang) vroege toegang verlenen voor de projecten van dit team.</value></data>
-  <data name="Teams_TeamDetail_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Je verzoek om lid te worden van {0} is goedgekeurd</value></data>
   <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Welkom bij {0}!</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Team bekijken</value></data>

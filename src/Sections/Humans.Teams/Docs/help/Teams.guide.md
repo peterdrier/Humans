@@ -22,4 +22,4 @@ Teams are how Nobodies Collective organises humans around shared interests and r
 
 ### Searching for Humans
 
-Use the **Search** button to find humans by name. The **Roster** view shows every team's role slots and which are still open.
+Use the **Search** button to find humans by name. **Roles** in the menu shows every team's role slots and which are still open.

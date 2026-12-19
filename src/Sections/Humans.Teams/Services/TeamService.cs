@@ -23,8 +23,6 @@ using System.Globalization;
 using System.Resources;
 using Humans.Email.Contracts;
 using System.Transactions;
-using SlotPriority = Humans.Teams.Contracts.SlotPriority;
-using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams.Services;
 
@@ -1764,47 +1762,6 @@ internal sealed class TeamService(
         return removedAssignments;
     }
 
-    private async Task<TeamRoleAssignmentMutationResult> AssignToRoleWithOutboxAsync(
-        Guid roleDefinitionId,
-        Guid targetUserId,
-        Guid actorUserId,
-        TeamMember? autoAddMember,
-        GoogleSyncOutboxEvent? outboxEvent,
-        bool promoteToCoordinator,
-        Instant now,
-        CancellationToken ct)
-    {
-        if (outboxEvent is null)
-        {
-            return await repo.AssignToRoleAsync(
-                roleDefinitionId,
-                targetUserId,
-                actorUserId,
-                autoAddMember,
-                promoteToCoordinator,
-                now,
-                ct);
-        }
-
-        using var scope = CreateTransactionScope();
-        var result = await repo.AssignToRoleAsync(
-            roleDefinitionId,
-            targetUserId,
-            actorUserId,
-            autoAddMember,
-            promoteToCoordinator,
-            now,
-            ct);
-
-        if (!result.Succeeded)
-            return result;
-        if (autoAddMember is not null)
-            await GoogleSyncOutboxService.AddAsync(outboxEvent, ct);
-
-        scope.Complete();
-        return result;
-    }
-
     private static TransactionScope CreateTransactionScope() =>
         new(
             TransactionScopeOption.Required,
@@ -1904,362 +1861,6 @@ internal sealed class TeamService(
         && !url.Any(char.IsControl)
         && Uri.TryCreate(url, UriKind.RelativeOrAbsolute, out var uri)
         && (!uri.IsAbsoluteUri || uri.Scheme is "http" or "https" or "mailto");
-
-    public async Task<TeamRoleDefinitionMutationResult> CreateRoleDefinitionAsync(
-        Guid teamId, string name, string? description, int slotCount,
-        List<SlotPriority> priorities, int sortOrder, RolePeriod period,
-        bool isPublic = true,
-        int? estimatedHours = null,
-        CancellationToken cancellationToken = default)
-    {
-        var actorUserId = caller.RequireUserId();
-        var team = await repo.GetByIdAsync(teamId, cancellationToken);
-        if (team is null)
-            return new(Refusal: $"Team {teamId} not found");
-        if (await HasMovedRolesAsync(teamId, cancellationToken))
-            return new(Refusal: MovedRolesRefusal(team));
-
-        if (RoleCapacityRefusal(slotCount, priorities, estimatedHours) is { } prioritiesRefusal)
-            return new(Refusal: prioritiesRefusal);
-        if (RoleNameRefusal(name) is { } nameRefusal)
-            return new(Refusal: nameRefusal);
-
-        var lowerName = name.ToLowerInvariant();
-        var nameExists = await repo.RoleDefinitionNameExistsAsync(teamId, lowerName, excludingId: null, cancellationToken);
-        if (nameExists)
-            return new(Refusal: $"A role definition with name '{name}' already exists for this team");
-
-        var canManage = await CanManageAsync(teamId, cancellationToken);
-        if (!canManage)
-            return new(Refusal: "User does not have permission to manage role definitions for this team");
-
-        var now = clock.GetCurrentInstant();
-        var definition = new TeamRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            TeamId = teamId,
-            Name = name,
-            Description = description,
-            SlotCount = slotCount,
-            EstimatedHours = estimatedHours,
-            Priorities = priorities,
-            SortOrder = sortOrder,
-            IsPublic = isPublic,
-            Period = period,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-
-        await repo.AddRoleDefinitionAsync(definition, cancellationToken);
-
-        await auditLogService.LogAsync(
-            TeamsAuditActions.TeamRoleDefinitionCreated, nameof(TeamRoleDefinition), definition.Id,
-            $"Role definition '{name}' created for team {team.Name}",
-            actorUserId,
-            targetId: teamId, targetType: nameof(Team));
-
-        return new(Definition: definition);
-    }
-
-    public async Task<TeamRoleDefinitionMutationResult> UpdateRoleDefinitionAsync(
-        Guid roleDefinitionId, string name, string? description, int slotCount,
-        List<SlotPriority> priorities, int sortOrder, bool? isManagement, RolePeriod period,
-        bool isPublic = true,
-        int? estimatedHours = null,
-        CancellationToken cancellationToken = default)
-    {
-        var actorUserId = caller.RequireUserId();
-        var definition = await repo.FindRoleDefinitionForMutationAsync(roleDefinitionId, cancellationToken);
-        if (definition is null)
-            return new(Refusal: $"Role definition {roleDefinitionId} not found");
-        if (isManagement is { } requested && requested != definition.IsManagement)
-            await RequireTeamsManagerAsync(cancellationToken);
-        var team = await GetRoleDefinitionTeamAsync(definition, cancellationToken);
-
-        var canManage = await CanManageAsync(definition.TeamId, cancellationToken);
-        if (!canManage)
-            return new(Refusal: "User does not have permission to manage role definitions for this team");
-
-        if (RoleCapacityRefusal(slotCount, priorities, estimatedHours) is { } prioritiesRefusal)
-            return new(Refusal: prioritiesRefusal);
-
-        var managementValue = isManagement ?? definition.IsManagement;
-        if (managementValue != definition.IsManagement && await HasMovedRolesAsync(definition.TeamId, cancellationToken))
-            return new(Refusal: MovedRolesRefusal(team));
-
-        if (slotCount < definition.Assignments.Count
-            || definition.Assignments.Any(assignment => assignment.SlotIndex >= slotCount))
-            return new(Refusal: $"Cannot reduce slot count to {slotCount} — unassign humans from the slots being removed first");
-
-        if (!string.Equals(definition.Name, name, StringComparison.Ordinal))
-        {
-            if (RoleNameRefusal(name) is { } nameRefusal)
-                return new(Refusal: nameRefusal);
-            var lowerName = name.ToLowerInvariant();
-            var nameExists = await repo.RoleDefinitionNameExistsAsync(definition.TeamId, lowerName, excludingId: roleDefinitionId, cancellationToken);
-            if (nameExists)
-                return new(Refusal: $"A role definition with name '{name}' already exists for this team");
-        }
-
-        if (managementValue && !definition.IsManagement)
-        {
-            var existingManagement = await repo.OtherRoleHasIsManagementAsync(
-                definition.TeamId, roleDefinitionId, cancellationToken);
-            if (existingManagement)
-                return new(Refusal: "Another role in this team is already marked as the management role");
-        }
-
-        definition.Name = name;
-        definition.Description = description;
-        definition.SlotCount = slotCount;
-        definition.EstimatedHours = estimatedHours;
-        definition.Priorities = priorities;
-        definition.SortOrder = sortOrder;
-
-        var managementChanged = definition.IsManagement != managementValue;
-
-        definition.IsPublic = isPublic;
-        definition.IsManagement = managementValue;
-        definition.Period = period;
-        definition.UpdatedAt = clock.GetCurrentInstant();
-
-        await repo.PersistRoleDefinitionUpdateAsync(
-            definition, managementChanged, cancellationToken);
-
-        await auditLogService.LogAsync(
-            TeamsAuditActions.TeamRoleDefinitionUpdated, nameof(TeamRoleDefinition), definition.Id,
-            $"Role definition '{name}' updated for team {team.Name}",
-            actorUserId,
-            targetId: definition.TeamId, targetType: nameof(Team));
-
-        if (managementChanged)
-            await SyncRoleAssigneesAsync(definition, cancellationToken);
-
-        return new(Definition: definition);
-    }
-
-    public async Task<TeamRoleDefinitionMutationResult> DeleteRoleDefinitionAsync(
-        Guid roleDefinitionId,
-        CancellationToken cancellationToken = default)
-    {
-        var actorUserId = caller.RequireUserId();
-        var definition = await repo.FindRoleDefinitionForMutationAsync(roleDefinitionId, cancellationToken);
-        if (definition is null)
-            return new(Refusal: $"Role definition {roleDefinitionId} not found");
-        var team = await GetRoleDefinitionTeamAsync(definition, cancellationToken);
-
-        if (definition.IsManagement && definition.Assignments.Count > 0)
-            return new(Refusal: "Cannot delete the management role while members are assigned to it. Unassign all members first.");
-
-        var canManage = await CanManageAsync(definition.TeamId, cancellationToken);
-        if (!canManage)
-            return new(Refusal: "User does not have permission to manage role definitions for this team");
-
-        await repo.RemoveRoleDefinitionAsync(definition, cancellationToken);
-
-        await auditLogService.LogAsync(
-            TeamsAuditActions.TeamRoleDefinitionDeleted, nameof(TeamRoleDefinition), definition.Id,
-            $"Role definition '{definition.Name}' deleted from team {team.Name}",
-            actorUserId,
-            targetId: definition.TeamId, targetType: nameof(Team));
-
-        return new();
-    }
-
-    public async Task<TeamRoleDefinitionMutationResult> ToggleRoleIsManagementAsync(
-        Guid roleDefinitionId,
-        CancellationToken cancellationToken = default)
-    {
-        var actorUserId = caller.RequireUserId();
-        await RequireTeamsManagerAsync(cancellationToken);
-        var definition = await repo.FindRoleDefinitionForMutationAsync(roleDefinitionId, cancellationToken);
-        if (definition is null)
-            return new(Refusal: $"Role definition {roleDefinitionId} not found");
-        var team = await GetRoleDefinitionTeamAsync(definition, cancellationToken);
-
-        var canManage = await CanManageAsync(definition.TeamId, cancellationToken);
-        if (!canManage)
-            return new(Refusal: "User does not have permission to manage role definitions for this team");
-
-        if (await HasMovedRolesAsync(definition.TeamId, cancellationToken))
-            return new(Refusal: MovedRolesRefusal(team));
-
-        var isManagement = !definition.IsManagement;
-        if (isManagement)
-        {
-            if (definition.Assignments.Count > 0)
-                return new(Refusal: "Cannot set IsManagement while members are assigned to the role");
-
-            var existingManagement = await repo.OtherRoleHasIsManagementAsync(
-                definition.TeamId, roleDefinitionId, cancellationToken);
-            if (existingManagement)
-                return new(Refusal: "Another role in this team is already marked as the management role");
-        }
-
-        definition.IsManagement = isManagement;
-        definition.UpdatedAt = clock.GetCurrentInstant();
-
-        await repo.PersistRoleDefinitionUpdateAsync(
-            definition, managementChanged: true, cancellationToken);
-
-        await auditLogService.LogAsync(
-            TeamsAuditActions.TeamRoleDefinitionUpdated, nameof(TeamRoleDefinition), definition.Id,
-            $"IsManagement set to {isManagement} on role '{definition.Name}' in {team.Name}",
-            actorUserId,
-            targetId: definition.TeamId, targetType: nameof(Team));
-
-        await SyncRoleAssigneesAsync(definition, cancellationToken);
-
-        return new(Definition: definition);
-    }
-
-    private async Task SyncRoleAssigneesAsync(TeamRoleDefinition definition, CancellationToken cancellationToken)
-    {
-        foreach (var userId in definition.Assignments.Select(a => a.TeamMember.UserId).Distinct())
-            await SystemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Coordinators, cancellationToken);
-    }
-
-    private static string? RoleNameRefusal(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return "Role name cannot be empty";
-
-        if (name.EnumerateRunes().Count() > 100)
-            return "Role name cannot exceed 100 characters";
-        return null;
-    }
-
-    private static string? RoleCapacityRefusal(int slotCount, List<SlotPriority> priorities, int? estimatedHours)
-    {
-        if (slotCount < 1)
-            return "Slot count must be at least 1";
-
-        if (priorities.Count != slotCount)
-            return $"Priorities count ({priorities.Count}) must match slot count ({slotCount})";
-
-        if (priorities.Any(priority => !Enum.IsDefined(priority)))
-            return "Each slot priority must be a defined priority value";
-        if (string.Join(',', priorities).Length > 500)
-            return "There are too many slots with these priorities. Reduce the number of slots.";
-        if (estimatedHours is < 0)
-            return "Estimated hours cannot be negative";
-        return null;
-    }
-
-    private async Task<(TeamRoleDefinition? Definition, Team? Team, string? Refusal)> ResolveRoleAssignmentManagementAsync(
-        Guid roleDefinitionId, CancellationToken cancellationToken)
-    {
-        var definition = await repo.FindRoleDefinitionForMutationAsync(roleDefinitionId, cancellationToken);
-        if (definition is null)
-            return (null, null, $"Role definition {roleDefinitionId} not found");
-        var team = await GetRoleDefinitionTeamAsync(definition, cancellationToken);
-
-        var canManage = await CanManageAsync(definition.TeamId, cancellationToken);
-        if (!canManage)
-            return (null, null, "User does not have permission to manage role assignments for this team");
-
-        return (definition, team, null);
-    }
-
-    public async Task<TeamRoleAssignmentMutationResult> AssignToRoleAsync(
-        Guid roleDefinitionId, Guid targetUserId,
-        CancellationToken cancellationToken = default)
-    {
-        var actorUserId = caller.RequireUserId();
-        var (definition, team, refusal) = await ResolveRoleAssignmentManagementAsync(
-            roleDefinitionId, cancellationToken);
-        if (definition is null || team is null)
-            return new(Refusal: refusal);
-        if (await HasMovedRolesAsync(definition.TeamId, cancellationToken))
-            return new(Refusal: MovedRolesRefusal(team));
-
-        var (resolvedUserId, membershipRefusal) = await ResolveMembershipTargetAsync(targetUserId, cancellationToken);
-        if (resolvedUserId is null)
-            return new(Refusal: membershipRefusal);
-        targetUserId = resolvedUserId.Value;
-        var existingMember = await repo.FindActiveMemberForMutationAsync(definition.TeamId, targetUserId, cancellationToken);
-        var now = clock.GetCurrentInstant();
-
-        TeamMember? autoAddMember = null;
-        GoogleSyncOutboxEvent? outboxEvent = null;
-        if (existingMember is null)
-        {
-            if (team.IsSystemTeam)
-                return new(Refusal: "Cannot add members to system teams via role assignment; only existing members can be assigned to roles on system teams.");
-
-            autoAddMember = new TeamMember
-            {
-                Id = Guid.NewGuid(),
-                TeamId = definition.TeamId,
-                UserId = targetUserId,
-                Role = TeamMemberRole.Member,
-                JoinedAt = now,
-            };
-            outboxEvent = BuildOutboxEvent(
-                autoAddMember.Id, definition.TeamId, targetUserId,
-                GoogleSyncOutboxEventTypes.AddUserToTeamResources);
-        }
-
-        var result = await AssignToRoleWithOutboxAsync(
-            roleDefinitionId,
-            targetUserId,
-            actorUserId,
-            autoAddMember,
-            outboxEvent,
-            promoteToCoordinator: definition.IsManagement,
-            now,
-            cancellationToken);
-
-        if (!result.Succeeded)
-            return result;
-
-        if (autoAddMember is not null)
-        {
-            await auditLogService.LogAsync(
-                TeamsAuditActions.TeamMemberAdded, nameof(Team), definition.TeamId,
-                $"Auto-added to {team.Name} via role assignment",
-                actorUserId,
-                targetId: targetUserId, targetType: AuditSubjectTypes.User);
-        }
-
-        await auditLogService.LogAsync(
-            TeamsAuditActions.TeamRoleAssigned, nameof(TeamRoleDefinition), roleDefinitionId,
-            $"Assigned to role '{definition.Name}' in {team.Name}",
-            actorUserId,
-            targetId: targetUserId, targetType: AuditSubjectTypes.User);
-
-        // Management roles promote: reconcile Coordinators in the mutation.
-        await SystemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.Coordinators, cancellationToken);
-
-        return result;
-    }
-
-    public async Task<TeamRoleAssignmentMutationResult> UnassignFromRoleAsync(
-        Guid roleDefinitionId, Guid teamMemberId,
-        CancellationToken cancellationToken = default)
-    {
-        var actorUserId = caller.RequireUserId();
-        var (definition, team, refusal) = await ResolveRoleAssignmentManagementAsync(
-            roleDefinitionId, cancellationToken);
-        if (definition is null || team is null)
-            return new(Refusal: refusal);
-
-        var result = await repo.UnassignFromRoleAsync(
-            roleDefinitionId, teamMemberId, cancellationToken);
-        if (!result.Succeeded)
-            return result;
-        var targetUserId = result.Assignment!.TeamMember.UserId;
-
-        await auditLogService.LogAsync(
-            TeamsAuditActions.TeamRoleUnassigned, nameof(TeamRoleDefinition), roleDefinitionId,
-            $"Unassigned from role '{definition.Name}' in {team.Name}",
-            actorUserId,
-            targetId: targetUserId, targetType: AuditSubjectTypes.User);
-
-        // Losing a management role can demote: reconcile Coordinators in the mutation.
-        await SystemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.Coordinators, cancellationToken);
-        return result;
-    }
 
     private IRoleWrite RoleWrite => serviceProvider.GetRequiredService<IRoleWrite>();
 
@@ -2400,7 +2001,7 @@ internal sealed class TeamService(
 
     private static TeamRoleDefinitionSnapshot ToRoleDefinitionSnapshot(
         TeamRoleDefinition definition,
-        Team? fallbackTeam = null) =>
+        Team? fallbackTeam) =>
         new(
             definition.Id,
             definition.TeamId,
@@ -2440,15 +2041,6 @@ internal sealed class TeamService(
         return userId;
     }
 
-    /// <summary>Which roles count as management is a Teams Admin decision, not a coordinator's.</summary>
-    private async Task RequireTeamsManagerAsync(CancellationToken cancellationToken)
-    {
-        var userId = caller.RequireUserId();
-        if (!await systemRoles.IsUserTeamsAdminAsync(userId, cancellationToken)
-            && !await systemRoles.IsUserAdminAsync(userId, cancellationToken))
-            throw new AccessDeniedException("Only Teams Admin or Admin changes which roles are management.");
-    }
-
     public async Task<bool> IsUserCoordinatorOfTeamAsync(
         Guid teamId,
         Guid userId,
@@ -2460,21 +2052,6 @@ internal sealed class TeamService(
 
     private async Task<IReadOnlyDictionary<Guid, TeamInfo>> LoadTeamsByIdAsync(CancellationToken ct = default) =>
         await ResolveTeamMembersAsync(await GetTeamSnapshotsAsync(ct), ct);
-
-    private async Task<Team> GetRoleDefinitionTeamAsync(TeamRoleDefinition definition, CancellationToken ct)
-    {
-        var teamsById = await repo.GetByIdsWithParentsAsync([definition.TeamId], ct);
-        return teamsById.TryGetValue(definition.TeamId, out var team)
-            ? team
-            : throw new InvalidOperationException($"Team {definition.TeamId} not found");
-    }
-
-    public async Task<IReadOnlyList<TeamRoleDefinitionSnapshot>> GetRoleDefinitionsAsync(
-        Guid teamId, CancellationToken cancellationToken = default)
-    {
-        var definitions = await repo.GetRoleDefinitionsAsync(teamId, cancellationToken);
-        return [.. definitions.Select(definition => ToRoleDefinitionSnapshot(definition))];
-    }
 
     public async Task<TeamInfo?> GetTeamAsync(
         Guid teamId,
@@ -2565,13 +2142,6 @@ internal sealed class TeamService(
 
         return moved;
     }
-
-    /// <summary>Once a team has roles in Roles, its old roles take no new roles, holders or coordinator flag.</summary>
-    private async Task<bool> HasMovedRolesAsync(Guid teamId, CancellationToken ct) =>
-        (await RoleReads.GetRolesAsync(ct)).Any(r => r.Owner == TeamOwner.Of(teamId));
-
-    private static string MovedRolesRefusal(Team team) =>
-        $"{team.Name}'s roles have moved: manage them at /Roles/{TeamOwner.Kind}/{team.Slug}";
 
     private sealed record RoleMove(
         Guid TeamId, string TeamName, RoleImport Import, bool Landed, string? Blocker, IReadOnlyList<RoleMoveRow> Rows);
