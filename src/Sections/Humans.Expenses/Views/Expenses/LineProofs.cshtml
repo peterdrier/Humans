@@ -34,7 +34,7 @@
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <strong>@Localizer["Expenses_ReceiptsBehindIt"]</strong>
-                <span class="badge @(covered ? "bg-success" : "bg-secondary")">@Localizer["Expenses_ProofAmountOf", Model.ProofTotal.ToEuro(), invoice.Amount.ToEuro()]</span>
+                <status-badge value="@(covered ? ProofCoverage.Covered : ProofCoverage.Short)" text="@Localizer["Expenses_ProofAmountOf", Model.ProofTotal.ToEuro(), invoice.Amount.ToEuro()]" />
             </div>
             @if (Model.Proofs.Count == 0)
             {
@@ -92,17 +92,21 @@
                         <input type="hidden" name="ParentLineId" value="@invoice.Id" />
 
                         <div class="mb-3">
-                            <label for="newProofDescription" class="form-label">@Localizer["Expenses_ReceiptPurposePast"] <span class="text-danger">*</span></label>
+                            <label for="newProofDescription" class="form-label">@Localizer["Expenses_ReceiptPurposePast"]</label>
                             <input id="newProofDescription" type="text" name="Description" class="form-control" maxlength="500" required
                                    placeholder="@Localizer["Expenses_ProofPlaceholder"]" />
                         </div>
                         <div class="mb-3">
-                            <label for="newProofAmount" class="form-label">@Localizer["Expenses_AmountEur"] <span class="text-danger">*</span></label>
+                            <label for="newProofAmount" class="form-label">@Localizer["Expenses_AmountEur"]</label>
                             <input type="hidden" name="__Invariant" value="Amount" />
-                            <input id="newProofAmount" type="number" name="Amount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required style="max-width:200px;" />
+                            <div class="row">
+                                <div class="col-sm-6 col-md-3">
+                                    <input id="newProofAmount" type="number" name="Amount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required />
+                                </div>
+                            </div>
                         </div>
                         <div class="mb-3">
-                            <label for="newProofFile" class="form-label">@Localizer["Expenses_ReceiptFile"] <span class="text-danger">*</span></label>
+                            <label for="newProofFile" class="form-label">@Localizer["Expenses_ReceiptFile"]</label>
                             <input id="newProofFile" type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.heic" required />
                         </div>
                         <button type="submit" class="btn btn-outline-primary">

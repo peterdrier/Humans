@@ -55,7 +55,7 @@
                 <status-badge value="@budgetYear.Status" class="ms-2" />
                 @if (budgetYear.IsArchived)
                 {
-                    <span class="badge bg-dark ms-1">Archived</span>
+                    <span class="badge bg-secondary ms-1">Archived</span>
                 }
             </div>
             <div class="d-flex gap-1">
@@ -124,7 +124,7 @@
             @if (!budgetYear.IsArchived && budgetYear.Status != BudgetYearStatus.Closed)
             {
                 <div id="@yearEditId" class="collapse mb-3">
-                    <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateYear" asp-route-id="@budgetYear.Id" method="post" class="row g-2 align-items-end p-3 bg-light rounded">
+                    <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateYear" asp-route-id="@budgetYear.Id" method="post" class="row g-2 align-items-end p-3 rounded">
                         @Html.AntiForgeryToken()
                         <div class="col-md-3">
                             <label for="budgetadmin-year-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Year Identifier</label>
@@ -161,27 +161,27 @@
                             <span class="text-muted small">(order: @group.SortOrder)</span>
                             @if (group.IsRestricted)
                             {
-                                <span class="badge bg-danger">Restricted</span>
+                                <span class="badge bg-secondary">Restricted</span>
                             }
                             @if (group.IsDepartmentGroup)
                             {
-                                <span class="badge bg-info">Department</span>
+                                <span class="badge bg-secondary">Department</span>
                             }
-                            <button class="btn btn-outline-secondary btn-sm py-0" type="button" data-bs-toggle="collapse" data-bs-target="#@groupEditId">
-                                <i class="fa-solid fa-pen"></i>
+                            <button class="btn btn-outline-secondary btn-sm py-0" type="button" data-bs-toggle="collapse" data-bs-target="#@groupEditId" aria-label="Edit group">
+                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
                             </button>
                             @if (!group.IsDepartmentGroup)
                             {
                                 <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="DeleteGroup" asp-route-id="@group.Id" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0" data-confirm="Delete this group and all its categories?">
-                                        <i class="fa-solid fa-trash"></i>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0" data-confirm="Delete this group and all its categories?" aria-label="Delete group">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             }
                         </div>
                         <div id="@groupEditId" class="collapse mb-2 ps-3">
-                            <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateGroup" asp-route-id="@group.Id" method="post" class="row g-2 align-items-end p-2 bg-light rounded">
+                            <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateGroup" asp-route-id="@group.Id" method="post" class="row g-2 align-items-end p-2 rounded">
                                 @Html.AntiForgeryToken()
                                 <div class="col-md-4">
                                     <label for="budgetadmin-name-@group.Id.ToString("N")" class="form-label form-label-sm">Name</label>

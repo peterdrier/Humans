@@ -51,18 +51,22 @@
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="LineId" value="@line.Id" />
                         <div class="mb-3">
-                            <label for="lineDescription-@line.Id" class="form-label">@Localizer["Expenses_Description"] <span class="text-danger">*</span></label>
+                            <label for="lineDescription-@line.Id" class="form-label">@Localizer["Expenses_Description"]</label>
                             <input id="lineDescription-@line.Id" type="text" name="Description" value="@line.Description" class="form-control" maxlength="500" required />
                         </div>
                         <div class="mb-3">
-                            <label for="lineAmount-@line.Id" class="form-label">@Localizer["Expenses_AmountEur"] <span class="text-danger">*</span></label>
+                            <label for="lineAmount-@line.Id" class="form-label">@Localizer["Expenses_AmountEur"]</label>
                             <input type="hidden" name="__Invariant" value="Amount" />
-                            <input id="lineAmount-@line.Id" type="number" name="Amount" value="@line.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" step="0.01" min="0.01" required style="max-width:200px;" />
+                            <div class="row">
+                                <div class="col-sm-6 col-md-3">
+                                    <input id="lineAmount-@line.Id" type="number" name="Amount" value="@line.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" step="0.01" min="0.01" required />
+                                </div>
+                            </div>
                         </div>
                         @if (isNoReceipt)
                         {
                             <div class="mb-3">
-                                <label for="lineReason-@line.Id" class="form-label">@Localizer["Expenses_NoReceiptReason"] <span class="text-danger">*</span></label>
+                                <label for="lineReason-@line.Id" class="form-label">@Localizer["Expenses_NoReceiptReason"]</label>
                                 <textarea id="lineReason-@line.Id" name="Reason" class="form-control" rows="4" maxlength="1000" required>@line.NoReceiptReason</textarea>
                             </div>
                         }
@@ -93,8 +97,8 @@
                             {
                                 <a href="@Url.Action("AttachmentView", new { attachmentId = line.Attachment.Id })" target="_blank">
                                     <img src="@Url.Action("AttachmentView", new { attachmentId = line.Attachment.Id })"
-                                         alt="@line.Attachment.OriginalFileName" class="rounded border"
-                                         style="max-height:120px; max-width:200px; object-fit:cover;" loading="lazy" />
+                                         alt="@line.Attachment.OriginalFileName" class="rounded border object-fit-cover"
+                                         width="200" height="120" loading="lazy" />
                                 </a>
                             }
                             <div>
@@ -120,7 +124,7 @@
                         <form asp-action="AttachFile" asp-route-id="@r.Id" asp-route-lineId="@line.Id"
                               method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center flex-wrap">
                             @Html.AntiForgeryToken()
-                            <input type="file" name="file" class="form-control" style="max-width:320px;"
+                            <input type="file" name="file" class="form-control mw-280"
                                    accept=".pdf,.jpg,.jpeg,.png,.heic" required />
                             <button type="submit" class="btn btn-outline-primary">@Localizer["Expenses_Upload"]</button>
                         </form>

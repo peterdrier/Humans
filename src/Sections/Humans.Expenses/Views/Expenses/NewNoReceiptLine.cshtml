@@ -20,18 +20,22 @@
                     @Html.AntiForgeryToken()
 
                     <div class="mb-3">
-                        <label for="noReceiptDescription" class="form-label">@Localizer["Expenses_Description"] <span class="text-danger">*</span></label>
+                        <label for="noReceiptDescription" class="form-label">@Localizer["Expenses_Description"]</label>
                         <input id="noReceiptDescription" type="text" name="Description" value="@Model.NoReceipt?.Description" class="form-control" maxlength="500" required />
                     </div>
 
                     <div class="mb-3">
-                        <label for="noReceiptAmount" class="form-label">@Localizer["Expenses_AmountEur"] <span class="text-danger">*</span></label>
+                        <label for="noReceiptAmount" class="form-label">@Localizer["Expenses_AmountEur"]</label>
                         <input type="hidden" name="__Invariant" value="Amount" />
-                        <input id="noReceiptAmount" type="number" name="Amount" value="@(Model.NoReceipt is { Amount: > 0 } typed ? typed.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" class="form-control" step="0.01" min="0.01" placeholder="0.00" required style="max-width:200px;" />
+                        <div class="row">
+                            <div class="col-sm-6 col-md-3">
+                                <input id="noReceiptAmount" type="number" name="Amount" value="@(Model.NoReceipt is { Amount: > 0 } typed ? typed.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" class="form-control" step="0.01" min="0.01" placeholder="0.00" required />
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-4">
-                        <label for="noReceiptReason" class="form-label">@Localizer["Expenses_NoReceiptReason"] <span class="text-danger">*</span></label>
+                        <label for="noReceiptReason" class="form-label">@Localizer["Expenses_NoReceiptReason"]</label>
                         <textarea id="noReceiptReason" name="Reason" class="form-control" rows="4" maxlength="1000" required>@Model.NoReceipt?.Reason</textarea>
                         <div class="form-text">@Localizer["Expenses_NoReceiptReasonHelp"]</div>
                     </div>

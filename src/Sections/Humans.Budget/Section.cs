@@ -7,6 +7,7 @@ using Humans.Budget.Authorization;
 using Humans.Budget.Contracts;
 using Humans.Budget.Data;
 using Humans.Budget.Jobs;
+using Humans.Budget.Models;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
 using Humans.Gdpr.Contracts;
@@ -37,6 +38,8 @@ public sealed class Section :
             [BudgetYearStatus.Draft] = "bg-warning text-dark",
             [BudgetYearStatus.Active] = "bg-success",
             [BudgetYearStatus.Closed] = "bg-secondary",
+            [CategoryAccess.Editable] = "bg-success",
+            [CategoryAccess.ReadOnly] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, BudgetAuditActions>();

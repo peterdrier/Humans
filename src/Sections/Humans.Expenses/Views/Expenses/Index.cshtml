@@ -29,7 +29,7 @@
 {
     @* Pre-approvals the member may file against today; each row leads to a pre-filled new form. *@
     <div class="card mb-4 border-primary">
-        <div class="card-header bg-primary-subtle"><strong><i class="fa-solid fa-stamp me-1"></i>@Localizer["Expenses_Preapprovals_OpenTitle"]</strong></div>
+        <div class="card-header"><strong><i class="fa-solid fa-stamp me-1"></i>@Localizer["Expenses_Preapprovals_OpenTitle"]</strong></div>
         @{
             Func<GrantOption, IHtmlContent> grantProgramCell = @<text>
                 @item.ProgramName
@@ -62,11 +62,11 @@
 @if (Model.AccountLedger is { } acct)
 {
     <div class="card mb-4 border-info">
-        <div class="card-header bg-info-subtle d-flex justify-content-between align-items-center">
+        <div class="card-header d-flex justify-content-between align-items-center">
             <strong><i class="fa-solid fa-building-columns me-1"></i>@Localizer["Expenses_IouHeader"] · @acct.SupplierAccountNum</strong>
             <span>
                 <span class="text-muted small me-1">@Localizer["Expenses_IouOwed"]</span>
-                <span class="fs-5 fw-semibold @(acct.OwedToMember > 0 ? "text-danger" : "")">@acct.OwedToMember.ToEuro()</span>
+                <span class="h5 mb-0 @(acct.OwedToMember > 0 ? "text-danger" : "")">@acct.OwedToMember.ToEuro()</span>
             </span>
         </div>
         @if (acct.Lines.Count > 0)
@@ -124,9 +124,8 @@ else if (!Model.HasIban)
 @if (Model.Reports.Count == 0)
 {
     <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            <i class="fa-solid fa-receipt fa-2x mb-3 d-block"></i>
-            <p class="mb-0">@Localizer["Expenses_NoReports"]</p>
+        <div class="card-body text-center py-5">
+            <empty-state class="mb-0">@Localizer["Expenses_NoReports"]</empty-state>
             @if (Model.HasActiveYear)
             {
                 <a asp-action="New" class="btn btn-outline-primary mt-3">@Localizer["Expenses_FileFirst"]</a>
@@ -149,6 +148,7 @@ else
         .Template(SharedLocalizer["Common_Status"].Value, reportStatusCell)
         .Column(SharedLocalizer["Common_Total"].Value, r => r.Total, c => c.Currency().End())
         .Template("", reportActionCell, c => c.NoSort().End())
+        .Empty(Localizer["Expenses_NoReports"].Value)
         .Build();
     <partial name="_Table" model="reportsTable" />
 }

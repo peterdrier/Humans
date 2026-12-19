@@ -11,6 +11,7 @@
         .Column("Expires", p => p.GrantsExpireOn, o => o.Date())
         .Column("Status", p => p.Status, o => o.EnumBadge())
         .Css("align-middle")
+        .Empty("No programs yet. A Grants Admin creates them.")
         .Build();
 }
 
@@ -22,11 +23,4 @@
     }
 </page-header>
 
-@if (Model.Programs.Count == 0)
-{
-    <empty-state>No programs yet.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="table" />
-}
+<partial name="_Table" model="table" />

@@ -1,12 +1,15 @@
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.Finance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
+using Humans.Store.Domain;
 using Humans.Store.Mcp;
+using Humans.Store.Models;
 using Humans.Store.Services;
 using Humans.Store.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
@@ -39,6 +42,17 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [ProductState.Active] = "bg-success",
+            [ProductState.Inactive] = "bg-secondary",
+            [InvoiceBookingState.NotBooked] = "bg-warning text-dark",
+            [InvoiceBookingState.WaitingForFeed] = "bg-warning text-dark",
+            [InvoiceBookingState.Booked] = "bg-success",
+            [InvoiceBookingState.Stopped] = "bg-danger",
+            [InvoiceBookingState.NeedsReview] = "bg-danger",
+        });
+
         services.AddSingleton<IAuditActionContributor, StoreAuditActions>();
 
         services.AddSectionDbContext<StoreDbContext>(sentinelTable: "store_orders");

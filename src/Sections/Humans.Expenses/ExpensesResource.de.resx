@@ -112,7 +112,7 @@
 &lt;p&gt;&lt;a href="{3}"&gt;Deine Spesenabrechnung ansehen&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Expenses_Email_Approved_Subject" xml:space="preserve"><value>Deine Spesenabrechnung wurde genehmigt</value></data>
   <data name="Expenses_Flash_LoadIndexFailed" xml:space="preserve"><value>Ausgabenberichte konnten nicht geladen werden.</value></data>
-  <data name="Expenses_Flash_NoActiveYearCategories" xml:space="preserve"><value>Es gibt kein aktives Haushaltsjahr mit Kategorien. Bitte wende dich an einen Finanzadministrator.</value></data>
+  <data name="Expenses_Flash_NoActiveYearCategories" xml:space="preserve"><value>Es gibt kein aktives Haushaltsjahr mit Kategorien. Wende dich an einen Finanzadministrator.</value></data>
   <data name="Expenses_Flash_LoadFormFailed" xml:space="preserve"><value>Das Formular konnte nicht geladen werden.</value></data>
   <data name="Expenses_Flash_DraftCreated" xml:space="preserve"><value>Entwurf erstellt.</value></data>
   <data name="Expenses_Flash_CreateFailed" xml:space="preserve"><value>Entwurf konnte nicht erstellt werden.</value></data>
@@ -139,7 +139,7 @@
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Beleg hinzugefügt.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Rechnung hinzugefügt. Füge nun die dazugehörigen Belege hinzu.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Position hinzugefügt.</value></data>
-  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Bitte wähle eine Datei aus.</value></data>
+  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Wähle eine Datei aus.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Anhang entfernt.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>IBAN-Formular konnte nicht geladen werden.</value></data>
   <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Gib das Maximum als Betrag von 0.01 bis 1000000 ein, mit Punkt für Dezimalstellen, z. B. 250.00.</value></data>

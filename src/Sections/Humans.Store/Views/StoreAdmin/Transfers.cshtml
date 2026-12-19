@@ -24,13 +24,13 @@
 
 @if (Model.Unavailable is { } reason)
 {
-    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@reason</div>
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@reason</div>
 }
 
 <div class="card mb-4">
     <div class="card-body d-flex flex-wrap align-items-center gap-3">
         <div>
-            <span class="badge bg-success">@Model.Ready.Count ready · @Model.ReadyAmount.ToEuro()</span>
+            <span class="badge bg-secondary">@Model.Ready.Count ready · @Model.ReadyAmount.ToEuro()</span>
             @if (Model.BlockedCount > 0)
             {
                 <span class="badge bg-warning text-dark">@Model.BlockedCount blocked · @Model.BlockedAmount.ToEuro()</span>

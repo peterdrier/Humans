@@ -93,3 +93,10 @@ internal sealed class VatProjection
             })
             .OrderBy(v => v.SettlementDate)];
 }
+
+/// <summary>Whether the viewer may change a category, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum CategoryAccess
+{
+    Editable,
+    ReadOnly,
+}

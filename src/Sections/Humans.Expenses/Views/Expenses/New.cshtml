@@ -43,7 +43,7 @@
                     @* Budget-category accounts route through the team coordinator; other accounts go
                        straight to Finance. The service derives the category from the account. *@
                     <div class="mb-3">
-                        <label asp-for="HoldedAccountNumber" class="form-label">@Localizer["Expenses_HoldedAccount"] <span class="text-danger">*</span></label>
+                        <label asp-for="HoldedAccountNumber" class="form-label">@Localizer["Expenses_HoldedAccount"]</label>
                         <select asp-for="HoldedAccountNumber" class="form-select" required>
                             <option value="">@Localizer["Expenses_SelectAccount"]</option>
                             <optgroup label="@Localizer["Expenses_AccountGroupBudgetCategories"]">
@@ -78,7 +78,7 @@
         </div>
     </div>
     <div class="col-md-5">
-        <div class="card bg-light">
+        <div class="card">
             <div class="card-body">
                 <h6 class="card-title">@Localizer["Expenses_HowItWorks"]</h6>
                 <ol class="small text-muted mb-0">

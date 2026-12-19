@@ -11,3 +11,10 @@ internal sealed class CatalogAdminViewModel
     public IReadOnlyList<EventSettingsInfo> Events { get; init; } = [];
     public IReadOnlyList<ProductDto> Products { get; init; } = [];
 }
+
+/// <summary>Whether a product can be ordered, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum ProductState
+{
+    Active,
+    Inactive,
+}

@@ -23,7 +23,7 @@
             </form>
             <form method="post" asp-action="Revoke" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center ms-1"
                   data-confirm="Revoke this grant? The person is told.">
-                <input type="text" name="reason" class="form-control form-control-sm" style="width: 180px;" placeholder="Reason (optional, they see it)" maxlength="500" />
+                <input type="text" name="reason" class="form-control form-control-sm w-auto" size="24" placeholder="Reason (optional, they see it)" maxlength="500" />
                 <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
             </form>
         }
@@ -37,6 +37,7 @@
         .Template("Revoked", revokedCell, o => o.Css("small text-muted"), sortBy: g => g.RevokedAt)
         .Template("", actionsCell, o => o.NoSort().Css("text-end text-nowrap"))
         .Css("align-middle")
+        .Empty(byHand ? "No grants yet. A manager issues them from this page." : "No grants yet. Another section issues them.")
         .Build();
 }
 
@@ -89,11 +90,11 @@
 
 @if (p.Status == GrantProgramStatus.Closed)
 {
-    <div class="alert alert-secondary">Closed: nothing more can be issued. Existing grants stay as they are.</div>
+    <div class="alert alert-secondary" role="status">Closed: nothing more can be issued. Existing grants stay as they are.</div>
 }
 else if (!byHand)
 {
-    <div class="alert alert-info">Filled by another section (@p.SourceKey). Managers can revoke or resend, not issue.</div>
+    <div class="alert alert-info" role="status">Filled by another section (@p.SourceKey). Managers can revoke or resend, not issue.</div>
 }
 else if (Model.CanManage)
 {
@@ -119,14 +120,7 @@ else if (Model.CanManage)
 }
 
 <h2 class="h4 mt-4">Grants</h2>
-@if (p.Grants.Count == 0)
-{
-    <empty-state>No grants yet.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="grantsTable" />
-}
+<partial name="_Table" model="grantsTable" />
 
 @section Scripts {
 <script>

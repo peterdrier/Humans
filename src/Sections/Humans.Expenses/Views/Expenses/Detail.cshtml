@@ -1,4 +1,5 @@
 @model Humans.Expenses.Models.ExpenseDetailViewModel
+@using Microsoft.AspNetCore.Html
 @{
     ViewData["Title"] = Localizer["Expenses_ReportTitle"].Value;
     var r = Model.Report;
@@ -91,180 +92,168 @@
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>@Localizer["Expenses_Description"]</th>
-                                <th class="text-end">@SharedLocalizer["Common_Amount"]</th>
-                                <th>@Localizer["Expenses_Attachment"]</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @{
-                                // Per-line cap allocation — the same greedy-in-order split the Holded push
-                                // books, so what the reviewer authorizes here is exactly what pushes later.
-                                var cappedAllocations = r.Payable < r.Total
-                                    ? PayableAllocation.Allocate(r).ToDictionary(a => a.Line.Id)
-                                    : null;
-                                var proofsByParent = r.Lines.Where(l => l.ParentLineId is not null)
-                                    .GroupBy(l => l.ParentLineId!.Value)
-                                    .ToDictionary(g => g.Key, g => g.OrderBy(l => l.SortOrder).ToList());
-                                var topLevelLines = r.Lines.Where(l => l.ParentLineId is null).OrderBy(l => l.SortOrder).ToList();
+                // Per-line cap allocation — the same greedy-in-order split the Holded push
+                // books, so what the reviewer authorizes here is exactly what pushes later.
+                var cappedAllocations = r.Payable < r.Total
+                    ? PayableAllocation.Allocate(r).ToDictionary(a => a.Line.Id)
+                    : null;
+                var proofsByParent = r.Lines.Where(l => l.ParentLineId is not null)
+                    .GroupBy(l => l.ParentLineId!.Value)
+                    .ToDictionary(g => g.Key, g => g.OrderBy(l => l.SortOrder).ToList());
+                List<ExpenseLineRow> lineRows = r.Lines.Where(l => l.ParentLineId is null).OrderBy(l => l.SortOrder)
+                    .SelectMany((line, i) => new[] { new ExpenseLineRow(line, line, i + 1) }.Concat(
+                        line.LineType == ExpenseLineType.Invoice && proofsByParent.TryGetValue(line.Id, out var under)
+                            ? under.Select(proof => new ExpenseLineRow(proof, line, null))
+                            : []))
+                    .ToList();
 
-                                async Task AttachmentCell(ExpenseLineDto line)
-                                {
-                                    if (line.LineType is ExpenseLineType.Mileage or ExpenseLineType.PerDiem)
-                                    {
-                                        <span class="badge bg-info text-dark">@Localizer[line.LineType == ExpenseLineType.Mileage ? "Expenses_Mileage" : "Expenses_PerDiem"]</span>
-                                    }
-                                    else if (line.LineType == ExpenseLineType.NoReceipt)
-                                    {
-                                        <span class="badge bg-secondary">@Localizer["Expenses_NoReceipt"]</span>
-                                    }
-                                    else if (line.Attachment is not null)
-                                    {
-                                        if (line.Attachment.IsImage)
-                                        {
-                                            <a href="@Url.Action("AttachmentView", new { attachmentId = line.Attachment.Id })" target="_blank" class="me-2">
-                                                <img src="@Url.Action("AttachmentView", new { attachmentId = line.Attachment.Id })"
-                                                     alt="@line.Attachment.OriginalFileName" class="rounded border"
-                                                     style="max-height:48px; max-width:80px; object-fit:cover;" loading="lazy" />
-                                            </a>
-                                        }
-                                        <a href="@Url.Action(line.Attachment.IsInlineViewable ? "AttachmentView" : "Attachment", new { attachmentId = line.Attachment.Id })"
-                                           class="text-decoration-none" target="_blank">
-                                            <i class="fa-solid fa-paperclip me-1"></i>@line.Attachment.OriginalFileName
-                                        </a>
-                                        if (line.Attachment.IsInlineViewable)
-                                        {
-                                            <a href="@Url.Action("Attachment", new { attachmentId = line.Attachment.Id })"
-                                               class="text-decoration-none small text-muted ms-1" title="@Localizer["Expenses_Download"].Value">
-                                                <i class="fa-solid fa-download"></i>
-                                            </a>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span class="text-warning small"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Localizer["Expenses_NoFileAttached"]</span>
-                                    }
-                                }
-                            }
-                            @foreach (var line in topLevelLines)
+                Func<ExpenseLineDto, IHtmlContent> attachmentCell = @<text>
+                    @if (item.LineType is ExpenseLineType.Mileage or ExpenseLineType.PerDiem)
+                    {
+                        <span class="badge bg-secondary">@Localizer[item.LineType == ExpenseLineType.Mileage ? "Expenses_Mileage" : "Expenses_PerDiem"]</span>
+                    }
+                    else if (item.LineType == ExpenseLineType.NoReceipt)
+                    {
+                        <span class="badge bg-secondary">@Localizer["Expenses_NoReceipt"]</span>
+                    }
+                    else if (item.Attachment is not null)
+                    {
+                        if (item.Attachment.IsImage)
+                        {
+                            <a href="@Url.Action("AttachmentView", new { attachmentId = item.Attachment.Id })" target="_blank" class="me-2">
+                                <img src="@Url.Action("AttachmentView", new { attachmentId = item.Attachment.Id })"
+                                     alt="@item.Attachment.OriginalFileName" class="rounded border object-fit-cover"
+                                     width="80" height="48" loading="lazy" />
+                            </a>
+                        }
+                        <a href="@Url.Action(item.Attachment.IsInlineViewable ? "AttachmentView" : "Attachment", new { attachmentId = item.Attachment.Id })"
+                           class="text-decoration-none" target="_blank">
+                            <i class="fa-solid fa-paperclip me-1"></i>@item.Attachment.OriginalFileName
+                        </a>
+                        if (item.Attachment.IsInlineViewable)
+                        {
+                            <a href="@Url.Action("Attachment", new { attachmentId = item.Attachment.Id })"
+                               class="text-decoration-none small text-muted ms-1" title="@Localizer["Expenses_Download"].Value">
+                                <i class="fa-solid fa-download"></i>
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-warning small"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Localizer["Expenses_NoFileAttached"]</span>
+                    }
+                </text>;
+
+                Func<ExpenseLineRow, IHtmlContent> numberCell = @<text>@item.Number</text>;
+                Func<ExpenseLineRow, IHtmlContent> descriptionCell = @<text>
+                    @if (item.Number is null)
+                    {
+                        <div class="ps-4">
+                            <i class="fa-solid fa-turn-up fa-rotate-90 me-1 small"></i>@item.Line.Description
+                            @* Declining an invoice declines its proofs along with it, for display only. *@
+                            @if (item.Invoice.Declined)
                             {
-                                <tr>
-                                    <td>@(topLevelLines.IndexOf(line) + 1)</td>
-                                    <td>
-                                        @if (line.LineType == ExpenseLineType.Invoice)
-                                        {
-                                            <span class="badge bg-primary me-1">@Localizer["Expenses_Invoice"]</span>
-                                        }
-                                        @line.Description
-                                        @if (line.NoReceiptReason is not null)
-                                        {
-                                            <div class="small text-muted">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason]</div>
-                                        }
-                                        @if (line.Declined)
-                                        {
-                                            <div>
-                                                <span class="badge bg-danger">@Localizer["Expenses_Line_Declined"]</span>
-                                                <span class="small text-muted">@Localizer["Expenses_Line_DeclinedReason", line.DeclinedReason ?? ""]</span>
-                                            </div>
-                                        }
-                                        @if (Model.CanDeclineLines)
-                                        {
-                                            @* Reviewer-only controls (operator-exempt: English). *@
-                                            @if (line.Declined)
-                                            {
-                                                <form asp-action="UndoDeclineLine" asp-route-id="@r.Id" asp-route-lineId="@line.Id" method="post" class="mt-1">
-                                                    @Html.AntiForgeryToken()
-                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Undo decline</button>
-                                                </form>
-                                            }
-                                            else
-                                            {
-                                                <details class="mt-1">
-                                                    <summary class="small text-danger">Decline this line</summary>
-                                                    <form asp-action="DeclineLine" asp-route-id="@r.Id" asp-route-lineId="@line.Id" method="post" class="mt-1">
-                                                        @Html.AntiForgeryToken()
-                                                        <div class="input-group input-group-sm">
-                                                            <input type="text" name="Reason" class="form-control" maxlength="1000" required placeholder="Reason (shown to the submitter)" />
-                                                            <button type="submit" class="btn btn-outline-danger">Decline</button>
-                                                        </div>
-                                                    </form>
-                                                </details>
-                                            }
-                                        }
-                                    </td>
-                                    <td class="text-end">
-                                        @if (line.Declined)
-                                        {
-                                            <s class="text-muted">@line.Amount.ToEuro()</s>
-                                        }
-                                        else
-                                        {
-                                            @line.Amount.ToEuro()
-                                        }
-                                        @if (cappedAllocations is not null
-                                             && cappedAllocations.TryGetValue(line.Id, out var alloc))
-                                        {
-                                            @if (alloc.Trimmed)
-                                            {
-                                                <div><span class="badge bg-warning text-dark">@Localizer["Expenses_LineBooksOf", alloc.Booked.ToEuro(), line.Amount.ToEuro()]</span></div>
-                                            }
-                                            else if (alloc.Skipped)
-                                            {
-                                                <div><span class="badge bg-secondary">@Localizer["Expenses_LineNotBooked"]</span></div>
-                                            }
-                                        }
-                                    </td>
-                                    <td>@{ await AttachmentCell(line); }</td>
-                                </tr>
-                                @if (line.LineType == ExpenseLineType.Invoice)
-                                {
-                                    var proofs = proofsByParent.TryGetValue(line.Id, out var p) ? p : [];
-                                    foreach (var proof in proofs)
-                                    {
-                                        <tr class="text-muted">
-                                            <td></td>
-                                            <td class="ps-4">
-                                                <i class="fa-solid fa-turn-up fa-rotate-90 me-1 small"></i>@proof.Description
-                                                @* Declining an invoice declines its proofs along with it, for display only. *@
-                                                @if (line.Declined)
-                                                {
-                                                    <span class="badge bg-danger">@Localizer["Expenses_Line_Declined"]</span>
-                                                }
-                                            </td>
-                                            <td class="text-end">(@proof.Amount.ToEuro())</td>
-                                            <td>@{ await AttachmentCell(proof); }</td>
-                                        </tr>
-                                    }
-                                    var proofTotal = proofs.Sum(x => x.Amount);
-                                    <tr class="small">
-                                        <td></td>
-                                        <td class="ps-4 text-muted" colspan="2">
-                                            @* Display-only for the approvers: VAT and fees mean the proofs need not match. *@
-                                            @Localizer["Expenses_Detail_ProofOfExpenses"]
-                                            <span class="badge @(proofTotal >= line.Amount ? "bg-success" : "bg-warning text-dark")">
-                                                @Localizer["Expenses_Detail_InvoicedProofAmount", proofTotal.ToEuro(), line.Amount.ToEuro()]
-                                            </span>
-                                            — @Localizer["Expenses_Detail_ProofsReviewedOnly"]
-                                        </td>
-                                        <td></td>
-                                    </tr>
-                                }
+                                <status-badge value="LineFlag.Declined" text="@Localizer["Expenses_Line_Declined"]" />
                             }
-                        </tbody>
-                        <tfoot>
-                            <tr class="fw-semibold">
-                                <td colspan="2" class="text-end">@Localizer["Expenses_Total"]</td>
-                                <td class="text-end">@r.Total.ToEuro()</td>
-                                <td></td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (item.Line.LineType == ExpenseLineType.Invoice)
+                        {
+                            <span class="badge bg-secondary me-1">@Localizer["Expenses_Invoice"]</span>
+                        }
+                        @item.Line.Description
+                        @if (item.Line.NoReceiptReason is not null)
+                        {
+                            <div class="small text-muted">@Localizer["Expenses_NoReceiptReasonShown", item.Line.NoReceiptReason]</div>
+                        }
+                        @if (item.Line.Declined)
+                        {
+                            <div>
+                                <status-badge value="LineFlag.Declined" text="@Localizer["Expenses_Line_Declined"]" />
+                                <span class="small text-muted">@Localizer["Expenses_Line_DeclinedReason", item.Line.DeclinedReason ?? ""]</span>
+                            </div>
+                        }
+                        @if (item.Line.LineType == ExpenseLineType.Invoice)
+                        {
+                            var proofTotal = proofsByParent.TryGetValue(item.Line.Id, out var behind) ? behind.Sum(x => x.Amount) : 0m;
+                            @* Display-only for the approvers: VAT and fees mean the proofs need not match. *@
+                            <div class="small text-muted">
+                                @Localizer["Expenses_Detail_ProofOfExpenses"]
+                                <status-badge value="@(proofTotal >= item.Line.Amount ? ProofCoverage.Covered : ProofCoverage.Short)"
+                                              text="@Localizer["Expenses_Detail_InvoicedProofAmount", proofTotal.ToEuro(), item.Line.Amount.ToEuro()]" />
+                                — @Localizer["Expenses_Detail_ProofsReviewedOnly"]
+                            </div>
+                        }
+                        @if (Model.CanDeclineLines)
+                        {
+                            @* Reviewer-only controls (operator-exempt: English). *@
+                            @if (item.Line.Declined)
+                            {
+                                <form asp-action="UndoDeclineLine" asp-route-id="@r.Id" asp-route-lineId="@item.Line.Id" method="post" class="mt-1">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Undo decline</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <details class="mt-1">
+                                    <summary class="small text-danger">Decline this line</summary>
+                                    <form asp-action="DeclineLine" asp-route-id="@r.Id" asp-route-lineId="@item.Line.Id" method="post" class="mt-1">
+                                        @Html.AntiForgeryToken()
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" name="Reason" class="form-control" maxlength="1000" required placeholder="Reason (shown to the submitter)" />
+                                            <button type="submit" class="btn btn-outline-danger">Decline</button>
+                                        </div>
+                                    </form>
+                                </details>
+                            }
+                        }
+                    }
+                </text>;
+                Func<ExpenseLineRow, IHtmlContent> amountCell = @<text>
+                    @if (item.Number is null)
+                    {
+                        <text>(@item.Line.Amount.ToEuro())</text>
+                    }
+                    else
+                    {
+                        if (item.Line.Declined)
+                        {
+                            <s class="text-muted">@item.Line.Amount.ToEuro()</s>
+                        }
+                        else
+                        {
+                            @item.Line.Amount.ToEuro()
+                        }
+                        if (cappedAllocations is not null && cappedAllocations.TryGetValue(item.Line.Id, out var alloc))
+                        {
+                            if (alloc.Trimmed)
+                            {
+                                <div><status-badge value="LineFlag.PartlyBooked" text="@Localizer["Expenses_LineBooksOf", alloc.Booked.ToEuro(), item.Line.Amount.ToEuro()]" /></div>
+                            }
+                            else if (alloc.Skipped)
+                            {
+                                <div><span class="badge bg-secondary">@Localizer["Expenses_LineNotBooked"]</span></div>
+                            }
+                        }
+                    }
+                </text>;
+                Func<ExpenseLineRow, IHtmlContent> rowAttachmentCell = @<text>@attachmentCell(item.Line)</text>;
+
+                // Proofs sit under their invoice, so no column sorts.
+                var linesTable = TableModel.For(lineRows)
+                    .Template("#", numberCell, c => c.NoSort().Css("d-none d-md-table-cell").HeaderCss("d-none d-md-table-cell"))
+                    .Template(Localizer["Expenses_Description"].Value, descriptionCell, c => c.NoSort().Phone(PhonePriority.Primary))
+                    .Template(SharedLocalizer["Common_Amount"].Value, amountCell, c => c.NoSort().End())
+                    .Template(Localizer["Expenses_Attachment"].Value, rowAttachmentCell, c => c.NoSort().HeaderCss("w-25"))
+                    .RowCss(row => row.Number is null ? "text-muted" : null)
+                    .Footer(new TableFooterCell(""), new TableFooterCell(Localizer["Expenses_Total"].Value, "text-end"),
+                        new TableFooterCell(r.Total.ToEuro(), "text-end"), new TableFooterCell(""))
+                    .Empty(Localizer["Expenses_Detail_NoLines"].Value)
+                    .Build();
+                <partial name="_Table" model="linesTable" />
             }
         </div>
     </div>
@@ -276,7 +265,7 @@
         @if (Model.CanEndorse || Model.CanCoordinatorReject)
         {
             <div class="card mb-3 border-primary">
-                <div class="card-header bg-primary-subtle"><strong><i class="fa-solid fa-gavel me-1"></i>@Localizer["Expenses_CoordinatorDecision"]</strong></div>
+                <div class="card-header"><strong><i class="fa-solid fa-gavel me-1"></i>@Localizer["Expenses_CoordinatorDecision"]</strong></div>
                 <div class="card-body">
                     @if (Model.CanEndorse)
                     {
@@ -312,7 +301,7 @@
         @if (Model.CanApprove || Model.CanFinanceReject)
         {
             <div class="card mb-3 border-primary">
-                <div class="card-header bg-primary-subtle"><strong><i class="fa-solid fa-gavel me-1"></i>@Localizer["Expenses_FinanceAdminDecision"]</strong></div>
+                <div class="card-header"><strong><i class="fa-solid fa-gavel me-1"></i>@Localizer["Expenses_FinanceAdminDecision"]</strong></div>
                 <div class="card-body">
                     @if (Model.CanApprove)
                     {
@@ -487,15 +476,15 @@
                         @switch (sync.SyncState)
                         {
                             case ExpenseHoldedSyncState.NotQueued:
-                                <span class="badge text-bg-secondary">@Localizer["Expenses_HoldedSync_NotQueued"]</span>
+                                <status-badge value="ExpenseHoldedSyncState.NotQueued" text="@Localizer["Expenses_HoldedSync_NotQueued"]" />
                                 <span class="small text-muted ms-1">@Localizer["Expenses_HoldedSync_NotQueuedHint"]</span>
                                 break;
                             case ExpenseHoldedSyncState.Queued:
-                                <span class="badge text-bg-info">@Localizer["Expenses_HoldedSync_Queued"]</span>
+                                <status-badge value="ExpenseHoldedSyncState.Queued" text="@Localizer["Expenses_HoldedSync_Queued"]" />
                                 <span class="small text-muted ms-1">@Localizer["Expenses_HoldedSync_QueuedHint"]</span>
                                 break;
                             case ExpenseHoldedSyncState.Retrying:
-                                <span class="badge text-bg-warning">@Localizer["Expenses_HoldedSync_Retrying"]</span>
+                                <status-badge value="ExpenseHoldedSyncState.Retrying" text="@Localizer["Expenses_HoldedSync_Retrying"]" />
                                 <span class="small text-muted ms-1">
                                     @Localizer["Expenses_HoldedSync_RetryingHint", sync.RetryCount, sync.MaxRetries]
                                     @if (sync.NextRetryAt is { } next)
@@ -505,7 +494,7 @@
                                 </span>
                                 break;
                             case ExpenseHoldedSyncState.Failed:
-                                <span class="badge text-bg-danger">@Localizer["Expenses_HoldedSync_Failed"]</span>
+                                <status-badge value="ExpenseHoldedSyncState.Failed" text="@Localizer["Expenses_HoldedSync_Failed"]" />
                                 @* The doc is created before the attachments upload, so a write-off
                                    partway through leaves a real payable in Holded. Saying "not in
                                    Holded" there invites a duplicate. *@
@@ -517,7 +506,7 @@
                                 </span>
                                 break;
                             case ExpenseHoldedSyncState.Pushed:
-                                <span class="badge text-bg-success">@Localizer["Expenses_HoldedSync_Pushed"]</span>
+                                <status-badge value="ExpenseHoldedSyncState.Pushed" text="@Localizer["Expenses_HoldedSync_Pushed"]" />
                                 <span class="small text-muted ms-1">
                                     @(sync.SettledAt is { } at ? at.ToDateTime() : "")
                                     @if (r.HoldedDocIds.Count > 0)
@@ -527,7 +516,7 @@
                                 </span>
                                 break;
                             case ExpenseHoldedSyncState.NotConfigured:
-                                <span class="badge text-bg-secondary">@Localizer["Expenses_HoldedSync_NotConfigured"]</span>
+                                <status-badge value="ExpenseHoldedSyncState.NotConfigured" text="@Localizer["Expenses_HoldedSync_NotConfigured"]" />
                                 <span class="small text-muted ms-1">@Localizer["Expenses_HoldedSync_NotConfiguredHint"]</span>
                                 break;
                         }
@@ -563,7 +552,7 @@
         @if (Model.CanBindCreditor)
         {
             <div class="card mb-3 border-danger">
-                <div class="card-header bg-danger-subtle"><strong><i class="fa-solid fa-link me-1"></i>Holded creditor account</strong> <small class="text-muted">(Finance admin only)</small></div>
+                <div class="card-header"><strong><i class="fa-solid fa-link me-1"></i>Holded creditor account</strong> <small class="text-muted">(Finance admin only)</small></div>
                 <div class="card-body">
                     @if (Model.CreditorAccountsUnavailable is { } creditorUnavailable)
                     {
@@ -687,7 +676,7 @@
                         <p class="text-muted">@Localizer["Expenses_RejectModalBody"]</p>
                         <div class="mb-3">
                             <label for="rejectReason" class="form-label fw-semibold">
-                                @Localizer["Expenses_RejectReasonLabel"] <span class="text-danger">*</span>
+                                @Localizer["Expenses_RejectReasonLabel"]
                             </label>
                             <textarea class="form-control" id="rejectReason" name="Reason"
                                       rows="3" maxlength="1000" required

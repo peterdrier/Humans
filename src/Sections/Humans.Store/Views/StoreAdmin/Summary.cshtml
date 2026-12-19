@@ -9,7 +9,7 @@
 <page-header title="Store summary" variant="compact">
     <form method="get" class="d-flex gap-2 align-items-center mb-0">
         <label for="eventSettingsId" class="form-label mb-0">Event</label>
-        <select name="eventSettingsId" id="eventSettingsId" class="form-select form-select-sm" style="width: auto;">
+        <select name="eventSettingsId" id="eventSettingsId" class="form-select form-select-sm w-auto">
             @foreach (var evt in Model.Events)
             {
                 if (evt.Id == s.EventSettingsId)
@@ -71,6 +71,7 @@
                 .Column("Paid (€)", r => IsTeam(r) ? null : r.PaymentsTotalEur, c => c.Currency().End())
                 .Column("Balance (€)", r => IsTeam(r) ? null : r.BalanceEur, c => c.Currency().End())
                 .Id("by-camp-table")
+                .Empty($"No orders for {label}. Camps and teams place them from the Store.")
                 // Camps only: teams never pay, so including their due would break Total due = Paid + Balance.
                 .Footer(new TableFooterCell("Total"),
                         new TableFooterCell($"{s.CampOrders.Count} camps"),

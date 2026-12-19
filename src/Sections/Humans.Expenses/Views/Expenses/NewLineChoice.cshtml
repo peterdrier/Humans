@@ -16,9 +16,9 @@
         <a asp-action="NewLine" asp-route-id="@Model.ReportId" asp-route-type="@ExpenseLineType.Invoice"
            class="card mb-3 text-decoration-none text-body">
             <div class="card-body d-flex gap-3">
-                <div class="fs-2 text-primary"><i class="fa-solid fa-file-invoice"></i></div>
+                <div class="text-primary"><i class="fa-solid fa-file-invoice"></i></div>
                 <div>
-                    <h2 class="h6 mb-1">@Localizer["Expenses_Invoice"] <span class="badge bg-success ms-1">@Localizer["Expenses_Preferred"]</span></h2>
+                    <h2 class="h6 mb-1">@Localizer["Expenses_Invoice"] <span class="badge bg-secondary ms-1">@Localizer["Expenses_Preferred"]</span></h2>
                     <p class="mb-0 text-muted small">
                         @Localizer["Expenses_InvoiceChoiceDescription"]
                     </p>
@@ -29,7 +29,7 @@
         <a asp-action="NewLine" asp-route-id="@Model.ReportId" asp-route-type="@ExpenseLineType.Receipt"
            class="card mb-3 text-decoration-none text-body">
             <div class="card-body d-flex gap-3">
-                <div class="fs-2 text-secondary"><i class="fa-solid fa-receipt"></i></div>
+                <div class="text-secondary"><i class="fa-solid fa-receipt"></i></div>
                 <div>
                     <h2 class="h6 mb-1">@Localizer["Expenses_Receipt"]</h2>
                     <p class="mb-0 text-muted small">
@@ -44,7 +44,7 @@
             <a asp-action="NewLine" asp-route-id="@Model.ReportId" asp-route-type="@ExpenseLineType.NoReceipt"
                class="card mb-3 text-decoration-none text-body">
                 <div class="card-body d-flex gap-3">
-                    <div class="fs-2 text-secondary"><i class="fa-solid fa-file-circle-question"></i></div>
+                    <div class="text-secondary"><i class="fa-solid fa-file-circle-question"></i></div>
                     <div>
                         <h2 class="h6 mb-1">@Localizer["Expenses_NoReceipt"]</h2>
                         <p class="mb-0 text-muted small">

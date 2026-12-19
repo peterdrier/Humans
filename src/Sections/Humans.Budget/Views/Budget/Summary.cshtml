@@ -45,10 +45,7 @@
                     }
                     else
                     {
-                        <div class="text-center text-muted py-4">
-                            <i class="fa-solid fa-chart-pie fa-2x mb-2"></i>
-                            <p class="mb-0">@Localizer["Budget_NoIncomeItems"]</p>
-                        </div>
+                        <empty-state class="py-4 mb-0">@Localizer["Budget_NoIncomeItems"]</empty-state>
                     }
                 </div>
             </div>
@@ -66,10 +63,7 @@
                     }
                     else
                     {
-                        <div class="text-center text-muted py-4">
-                            <i class="fa-solid fa-chart-pie fa-2x mb-2"></i>
-                            <p class="mb-0">@Localizer["Budget_NoExpenseItems"]</p>
-                        </div>
+                        <empty-state class="py-4 mb-0">@Localizer["Budget_NoExpenseItems"]</empty-state>
                     }
                 </div>
             </div>
@@ -188,7 +182,6 @@ else
 {
     <div class="card">
         <div class="card-body text-center py-5">
-            <i class="fa-solid fa-chart-pie fa-3x text-muted mb-3"></i>
             <empty-state>@Localizer["Budget_NoDataYet"]</empty-state>
             <p class="text-muted mb-0">@Localizer["Budget_NoDataSubtitle"]</p>
         </div>

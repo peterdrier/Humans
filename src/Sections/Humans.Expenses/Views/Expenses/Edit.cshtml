@@ -1,4 +1,5 @@
 @model Humans.Expenses.Models.ExpenseEditViewModel
+@using Microsoft.AspNetCore.Html
 @{
     ViewData["Title"] = Localizer["Expenses_EditReport"].Value;
     var r = Model.Report!;
@@ -37,7 +38,7 @@
             }
 
             <div class="mb-3">
-                <label asp-for="HoldedAccountNumber" class="form-label">@Localizer["Expenses_HoldedAccount"] <span class="text-danger">*</span></label>
+                <label asp-for="HoldedAccountNumber" class="form-label">@Localizer["Expenses_HoldedAccount"]</label>
                 <select asp-for="HoldedAccountNumber" class="form-select" required>
                     <option value="">@Localizer["Expenses_SelectAccount"]</option>
                     <optgroup label="@Localizer["Expenses_AccountGroupBudgetCategories"]">
@@ -90,87 +91,79 @@
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-                <tbody>
-                    @foreach (var line in topLevelLines)
+        Func<ExpenseLineDto, IHtmlContent> descriptionCell = @<text>
+            @item.Description
+            @if (item.NoReceiptReason is not null)
+            {
+                <div class="small text-muted">@Localizer["Expenses_NoReceiptReasonShown", item.NoReceiptReason]</div>
+            }
+            @if (item.Declined)
+            {
+                <div>
+                    <status-badge value="LineFlag.Declined" text="@Localizer["Expenses_Line_Declined"]" />
+                    <span class="small text-muted">@Localizer["Expenses_Line_DeclinedReason", item.DeclinedReason ?? ""]</span>
+                </div>
+            }
+        </text>;
+        Func<ExpenseLineDto, IHtmlContent> amountCell = @<text>
+            @if (item.Declined)
+            {
+                <s class="text-muted">@item.Amount.ToEuro()</s>
+            }
+            else
+            {
+                @item.Amount.ToEuro()
+            }
+        </text>;
+        Func<ExpenseLineDto, IHtmlContent> kindCell = @<text>
+            @switch (item.LineType)
+            {
+                case ExpenseLineType.Mileage:
+                    <span class="badge bg-secondary">@Localizer["Expenses_Mileage"]</span>
+                    break;
+                case ExpenseLineType.PerDiem:
+                    <span class="badge bg-secondary">@Localizer["Expenses_PerDiem"]</span>
+                    break;
+                case ExpenseLineType.NoReceipt:
+                    <span class="badge bg-secondary">@Localizer["Expenses_NoReceipt"]</span>
+                    break;
+                case ExpenseLineType.Invoice:
+                    var proofs = proofsByParent.TryGetValue(item.Id, out var behind) ? behind : [];
+                    <span class="badge bg-secondary">@Localizer["Expenses_Invoice"]</span>
+                    <a asp-action="LineProofs" asp-route-id="@r.Id" asp-route-lineId="@item.Id" class="ms-1 text-decoration-none">
+                        <status-badge value="@(proofs.Sum(x => x.Amount) >= item.Amount ? ProofCoverage.Covered : ProofCoverage.Short)"
+                                      text="@(proofs.Count == 1 ? Localizer["Expenses_ProofCountSingular"] : Localizer["Expenses_ProofCountPlural", proofs.Count])" />
+                    </a>
+                    break;
+                default:
+                    @if (item.Attachment is not null)
                     {
-                        var proofs = proofsByParent.TryGetValue(line.Id, out var p) ? p : [];
-                        <tr>
-                            <td>
-                                @line.Description
-                                @if (line.NoReceiptReason is not null)
-                                {
-                                    <div class="small text-muted">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason]</div>
-                                }
-                                @if (line.Declined)
-                                {
-                                    <div>
-                                        <span class="badge bg-danger">@Localizer["Expenses_Line_Declined"]</span>
-                                        <span class="small text-muted">@Localizer["Expenses_Line_DeclinedReason", line.DeclinedReason ?? ""]</span>
-                                    </div>
-                                }
-                            </td>
-                            <td class="text-end text-nowrap">
-                                @if (line.Declined)
-                                {
-                                    <s class="text-muted">@line.Amount.ToEuro()</s>
-                                }
-                                else
-                                {
-                                    @line.Amount.ToEuro()
-                                }
-                            </td>
-                            <td>
-                                @switch (line.LineType)
-                                {
-                                    case ExpenseLineType.Mileage:
-                                        <span class="badge bg-info text-dark">@Localizer["Expenses_Mileage"]</span>
-                                        break;
-                                    case ExpenseLineType.PerDiem:
-                                        <span class="badge bg-info text-dark">@Localizer["Expenses_PerDiem"]</span>
-                                        break;
-                                    case ExpenseLineType.NoReceipt:
-                                        <span class="badge bg-secondary">@Localizer["Expenses_NoReceipt"]</span>
-                                        break;
-                                    case ExpenseLineType.Invoice:
-                                        <span class="badge bg-primary">@Localizer["Expenses_Invoice"]</span>
-                                        <a asp-action="LineProofs" asp-route-id="@r.Id" asp-route-lineId="@line.Id"
-                                           class="badge rounded-pill text-decoration-none @(proofs.Sum(x => x.Amount) >= line.Amount ? "bg-success" : "bg-secondary")">
-                                            @(proofs.Count == 1
-                                                ? Localizer["Expenses_ProofCountSingular"]
-                                                : Localizer["Expenses_ProofCountPlural", proofs.Count])
-                                        </a>
-                                        break;
-                                    default:
-                                        @if (line.Attachment is not null)
-                                        {
-                                            <span class="badge bg-success">@Localizer["Expenses_ReceiptAttached"]</span>
-                                        }
-                                        else
-                                        {
-                                            <a asp-action="LineEdit" asp-route-id="@r.Id" asp-route-lineId="@line.Id"
-                                               class="badge bg-warning text-dark text-decoration-none">@Localizer["Expenses_NeedsReceipt"]</a>
-                                        }
-                                        break;
-                                }
-                            </td>
-                            <td class="text-end text-nowrap">
-                                <a asp-action="LineEdit" asp-route-id="@r.Id" asp-route-lineId="@line.Id"
-                                   class="btn btn-sm btn-outline-secondary">@Localizer["Expenses_Edit"]</a>
-                            </td>
-                        </tr>
+                        <status-badge value="ReceiptState.Attached" text="@Localizer["Expenses_ReceiptAttached"]" />
                     }
-                </tbody>
-                <tfoot>
-                    <tr class="fw-semibold">
-                        <td class="text-end">@Localizer["Expenses_Total"]</td>
-                        <td class="text-end">@r.Total.ToEuro()</td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+                    else
+                    {
+                        <a asp-action="LineEdit" asp-route-id="@r.Id" asp-route-lineId="@item.Id" class="text-decoration-none">
+                            <status-badge value="ReceiptState.Missing" text="@Localizer["Expenses_NeedsReceipt"]" />
+                        </a>
+                    }
+                    break;
+            }
+        </text>;
+        Func<ExpenseLineDto, IHtmlContent> editCell =
+            @<text><a asp-action="LineEdit" asp-route-id="@r.Id" asp-route-lineId="@item.Id"
+                      class="btn btn-sm btn-outline-secondary">@Localizer["Expenses_Edit"]</a></text>;
+        var linesTable = TableModel.For(topLevelLines)
+            .Template(Localizer["Expenses_Description"].Value, descriptionCell, c => c.Phone(PhonePriority.Primary))
+            .Template(SharedLocalizer["Common_Amount"].Value, amountCell, c => c.Css("text-nowrap").End())
+            .Template(Localizer["Expenses_Attachment"].Value, kindCell)
+            .Template("", editCell, c => c.Css("text-nowrap").End().Phone(PhonePriority.Action))
+            .NoHeader()
+            .Css("align-middle")
+            .Footer(new TableFooterCell(Localizer["Expenses_Total"].Value, "text-end"),
+                new TableFooterCell(r.Total.ToEuro(), "text-end"), new TableFooterCell(""), new TableFooterCell(""))
+            .Empty(Localizer["Expenses_NoLinesYet"].Value)
+            .Build();
+        <partial name="_Table" model="linesTable" />
     }
 
     <div class="card-footer">

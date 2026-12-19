@@ -814,7 +814,7 @@ public sealed class ExpenseReportServiceTests
         };
         await controller.AddLine(reportId, new AddLineInputModel { Description = "Receipt", Amount = 10m }, file);
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be(
-            $"{_localizer["Expenses_Flash_AddLineFailed"]} Please select a file.");
+            $"{_localizer["Expenses_Flash_AddLineFailed"]} Select a file.");
         (await _expenseRepo.GetAllAsync())
             .Should().BeEmpty();
     }

@@ -139,7 +139,7 @@
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Reçu ajouté.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Facture ajoutée. Ajoute maintenant les reçus qui la justifient.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Ligne ajoutée.</value></data>
-  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Veuillez sélectionner un fichier.</value></data>
+  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Sélectionne un fichier.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Pièce jointe supprimée.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>Impossible de charger le formulaire IBAN.</value></data>
   <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Saisissez le maximum comme un montant de 0.01 à 1000000, avec un point pour les décimales, par exemple 250.00.</value></data>

@@ -15,15 +15,15 @@
             Func<VatProjection, IHtmlContent> amountCell =
                 @<text><span class="@(item.IsExpense ? "text-danger" : "text-success")">@(item.IsExpense ? "-" : "+")@item.VatAmount.ToEuro()</span></text>;
             Func<VatProjection, IHtmlContent> rateCell =
-                @<text><span class="badge bg-warning text-dark">@item.VatRate%</span></text>;
+                @<text><span class="badge bg-secondary">@item.VatRate%</span></text>;
             Func<VatProjection, IHtmlContent> directionCell =
                 @<text>@if (item.IsExpense)
                 {
-                    <span class="badge bg-danger">@(Model.Localize ? Localizer["Budget_VatLiability"].Value : "VAT Liability")</span>
+                    <span class="badge bg-secondary">@(Model.Localize ? Localizer["Budget_VatLiability"].Value : "VAT Liability")</span>
                 }
                 else
                 {
-                    <span class="badge bg-success">@(Model.Localize ? Localizer["Budget_VatCredit"].Value : "VAT Credit")</span>
+                    <span class="badge bg-secondary">@(Model.Localize ? Localizer["Budget_VatCredit"].Value : "VAT Credit")</span>
                 }</text>;
             var vatTable = TableModel.For(Model.Projections)
                 .Template(Model.Localize ? Localizer["Budget_Source"].Value : "Source", sourceCell, c => c.Phone(PhonePriority.Primary), sortBy: v => v.SourceDescription)

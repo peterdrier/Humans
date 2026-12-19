@@ -19,7 +19,7 @@
 
 @if (Model.Rows.Count == 0)
 {
-    <div class="alert alert-success">No legacy order years need repair.</div>
+    <div class="alert alert-success" role="status">No legacy order years need repair.</div>
 }
 else
 {
@@ -59,6 +59,7 @@ else
         .Link("Order", r => r.OrderId, r => Url.Action("Order", "Store", new { id = r.OrderId }), o => o.Code())
         .Template("Camp season", seasonCell)
         .Template("Resolution", resolutionCell)
+        .Empty("No legacy order years need repair.")
         .Build();
     <partial name="_Table" model="table" />
 }

@@ -65,7 +65,7 @@
   <data name="Store_OpenOrder" xml:space="preserve"><value>Öffnen</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Bestellung starten</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Store</value></data>
-  <data name="Store_CheckoutFailed" xml:space="preserve"><value>Stripe Checkout konnte nicht gestartet werden. Bitte versuche es erneut oder kontaktiere eine Administration.</value></data>
+  <data name="Store_CheckoutFailed" xml:space="preserve"><value>Stripe Checkout konnte nicht gestartet werden. Versuche es erneut oder kontaktiere eine Administration.</value></data>
   <data name="Store_InvoiceIssued" xml:space="preserve"><value>Rechnung in Holded ausgestellt. Die Bestellung ist jetzt gesperrt.</value></data>
   <data name="Store_InvoiceFailed" xml:space="preserve"><value>Die Rechnung konnte in Holded nicht ausgestellt werden. Prüfe die Logs und versuche es erneut.</value></data>
   <data name="Store_OrderCreated" xml:space="preserve"><value>Bestellung erstellt.</value></data>

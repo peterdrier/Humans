@@ -112,7 +112,7 @@
 &lt;p&gt;&lt;a href="{3}"&gt;View your expense report&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Expenses_Email_Approved_Subject" xml:space="preserve"><value>Your expense report has been approved</value></data>
   <data name="Expenses_Flash_LoadIndexFailed" xml:space="preserve"><value>Failed to load expense reports.</value></data>
-  <data name="Expenses_Flash_NoActiveYearCategories" xml:space="preserve"><value>No active budget year with categories exists. Please contact a FinanceAdmin.</value></data>
+  <data name="Expenses_Flash_NoActiveYearCategories" xml:space="preserve"><value>No active budget year with categories exists. Contact a FinanceAdmin.</value></data>
   <data name="Expenses_Flash_LoadFormFailed" xml:space="preserve"><value>Failed to load the form.</value></data>
   <data name="Expenses_Flash_DraftCreated" xml:space="preserve"><value>Draft created.</value></data>
   <data name="Expenses_Flash_CreateFailed" xml:space="preserve"><value>Failed to create draft.</value></data>
@@ -139,7 +139,7 @@
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Receipt added.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Invoice added. Now add the receipts behind it.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Line added.</value></data>
-  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Please select a file.</value></data>
+  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Select a file.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Attachment removed.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>Failed to load IBAN form.</value></data>
   <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Enter the maximum as an amount from 0.01 to 1000000, with a dot for decimals, like 250.00.</value></data>

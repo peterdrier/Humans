@@ -119,6 +119,7 @@ else
             @* A template column sorts on its rendered text, so "Aug" would sort before "Jan".
                Date() hands the sorter the epoch value and formats the cell the same way. *@
             .Column(Localizer["Expenses_ColSubmitted"].Value, r => r.SubmittedAt, c => c.Date())
+            .Empty(Localizer["Expenses_NoReportsAwaiting"].Value)
             .Build();
 
         <h2 class="h5 mt-4 mb-2">
