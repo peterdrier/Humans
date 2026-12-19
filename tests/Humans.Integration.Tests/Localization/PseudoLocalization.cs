@@ -21,7 +21,7 @@ internal sealed class PseudoStringLocalizerFactory : IStringLocalizerFactory
 
 /// <summary>
 /// Returns the key itself, bracketed: the sweep only checks for markers, so this stays independent of which .resx
-/// entries exist.
+/// entries exist. Format arguments follow the key inside the brackets, so a link a message carries still arrives.
 /// </summary>
 internal sealed class PseudoStringLocalizer : IStringLocalizer
 {
@@ -35,24 +35,12 @@ internal sealed class PseudoStringLocalizer : IStringLocalizer
     public LocalizedString this[string name] => Mark(name, name);
 
     public LocalizedString this[string name, params object[] arguments] =>
-        Mark(name, SafeFormat(name, arguments));
+        Mark(name, arguments is { Length: > 0 }
+            ? $"{name}({string.Join(", ", arguments.Select(a => Convert.ToString(a, CultureInfo.CurrentCulture)))})"
+            : name);
 
     // The sweep never enumerates resources; it only inspects rendered output for markers.
     public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
-
-    private static string SafeFormat(string name, object[] arguments)
-    {
-        if (arguments is not { Length: > 0 })
-            return name;
-        try
-        {
-            return string.Format(CultureInfo.CurrentCulture, name, arguments);
-        }
-        catch (FormatException)
-        {
-            return name;
-        }
-    }
 
     private static LocalizedString Mark(string name, string value) =>
         new(name, $"{Open}{value}{Close}", resourceNotFound: false);

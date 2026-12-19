@@ -2,6 +2,7 @@ using System.Text.Json;
 using Humans.Didit.Contracts;
 using Humans.Didit.Services;
 using Humans.LLMs.Contracts;
+using Humans.Pleo.Contracts;
 using Humans.Pleo.Services;
 using Humans.Stripe.Domain;
 using Humans.Stripe.Services;
@@ -20,6 +21,8 @@ namespace Humans.Integration.Tests.Localization;
 internal static class ScreenProviders
 {
     internal const string PleoEntry = "screen-card";
+    internal const string PleoReceipt = "screen-receipt";
+    internal const string AgentAnswer = "Synthetic agent answer";
     internal const string StripeTransaction = "screen-payment";
     internal const string Platform = "screen-counter";
     private const string Account = "screen-account";
@@ -31,13 +34,23 @@ internal static class ScreenProviders
         yield return new(null, null, new LLMUsage(0, 0, 0, 0, "end_turn"));
     }
 
+    private static async IAsyncEnumerable<LLMStreamEvent> AgentResultAsync()
+    {
+        await Task.Yield();
+        yield return new(AgentAnswer, null, null);
+        yield return new(null, null, new LLMUsage(0, 0, 0, 0, "end_turn"));
+    }
+
     public static void Configure(IServiceCollection services)
     {
         // Never start a real identity check or call a model. Keep the owner check and the wording parser.
         services.RemoveAll<IDiditService>();
         services.AddSingleton<IDiditService, FakeDiditService>();
         var wording = Substitute.For<ILLMsService>();
-        wording.StreamAsync(Arg.Any<LLMRequest>(), Arg.Any<CancellationToken>()).Returns(_ => WordingResultAsync());
+        wording.StreamAsync(Arg.Any<LLMRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
+            string.Equals(call.Arg<LLMRequest>().Caller, "Agent", StringComparison.Ordinal)
+                ? AgentResultAsync() : WordingResultAsync());
+        wording.GetPrice(Arg.Any<string>()).Returns(new LLMModelPrice(0m, 0m, 0m));
         services.RemoveAll<ILLMsService>();
         services.AddSingleton(wording);
 
@@ -64,6 +77,8 @@ internal static class ScreenProviders
         card.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns([]);
         card.ListEmployeesAsync(Arg.Any<CancellationToken>()).Returns([]);
         card.GetBalanceAsync(Arg.Any<CancellationToken>()).Returns(new PleoBalanceWire("EUR", 500L, 500L, 0L));
+        card.GetReceiptFileAsync(PleoEntry, PleoReceipt, Arg.Any<CancellationToken>())
+            .Returns(new PleoReceiptFile(ScreenFile.Png.Bytes, ScreenFile.Png.ContentType));
         services.RemoveAll<IPleoClient>();
         services.AddSingleton(card);
 

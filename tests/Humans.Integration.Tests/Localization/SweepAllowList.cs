@@ -66,6 +66,7 @@ internal sealed partial class SweepAllowList
             "Screen introduction", "Screen poll", "Screen poll-draft", "Screen question", "❓ Screen question",
             "Screen thanks", "Synthetic wording result", "Screen calendar — Dev Test Department",
             "Screen circle: Screen meeting", "62900177 · Screen supplies",
+            "Synthetic voting notes", "1. Screen open motion", "2. Screen closed motion",
         ]);
         _values.UnionWith(DateTimeZoneProviders.Tzdb.Ids);
         _values.UnionWith(LanguageCodes.Select(c => c.ToDisplayLanguageName()));

@@ -9,11 +9,16 @@ namespace Humans.Integration.Tests.Localization;
 /// <summary>Bind only actions with a known setup. The template and aliases always come from MVC.</summary>
 internal sealed class ScreenExamples(ScreenFixture f, ScreenScenarios s)
 {
-    internal sealed record Example(string Actor, Audience Audience, params object[] Values);
+    internal sealed record Example(string Actor, Audience Audience, params object[] Values)
+    {
+        public bool IsFile { get; init; }
+    }
 
     private static Example Member(params object[] values) => new("volunteer", Audience.Public, values);
     private static Example Operator(string actor, params object[] values) => new(actor, Audience.Restricted, values);
     private static Example Participant(string actor, params object[] values) => new(actor, Audience.Public, values);
+    // A file or image. Reported apart from the translated pages.
+    private static Example Download(string actor, params object[] values) => new(actor, Audience.Public, values) { IsFile = true };
 
     public RouteCandidate? For(ControllerActionDescriptor action)
     {
@@ -30,9 +35,9 @@ internal sealed class ScreenExamples(ScreenFixture f, ScreenScenarios s)
             segment.Parts[0] is RoutePatternLiteralPart literal
                 ? literal.Content
                 : Uri.EscapeDataString(Convert.ToString(example.Values[index++], CultureInfo.InvariantCulture)!)));
-        if (string.Equals(action.ControllerName, "Issues", StringComparison.Ordinal))
+        if (string.Equals(action.ControllerName, "Issues", StringComparison.Ordinal) && !example.IsFile)
             url += "?partial=true";
-        return new(url, example.Audience, action.ControllerName, action.ActionName, example.Actor, template);
+        return new(url, example.Audience, action.ControllerName, action.ActionName, example.Actor, template, example.IsFile);
     }
 
     private Example? Find(string key) => key switch
@@ -133,6 +138,23 @@ internal sealed class ScreenExamples(ScreenFixture f, ScreenScenarios s)
         "SurveyAdmin/Send" => Operator("admin", s.SurveyId),
         "SurveyAdmin/Results" => Participant("admin", s.SurveyId),
         "Survey/Public" or "Survey/PublicPage" or "Survey/PublicThankYou" => Participant("anonymous", "screen-poll"),
+
+        "AdminAgent/ConversationPrompt" => Operator("board", s.States.Conversation),
+        "Agent/Conversation" or "Agent/ConversationDetail" => Member(s.States.Conversation),
+        // The Board persona is on the second assembly's roster. One motion is open, the other closed.
+        "GovernanceVotes/Item" => Participant("board", s.States.VotingAssembly, s.States.OpenVote),
+        "GovernanceVotes/Summary" => Participant("board", s.States.VotingAssembly),
+        "GovernanceVotesAdmin/Peek" => Operator("admin", s.States.OpenVote),
+        "GovernanceVotes/Details" => Member(s.States.OpenVote),
+        "GovernanceVotes/Results" => Member(s.States.ClosedVote),
+        "TicketBuy/Resale" => Participant("board", s.States.ResaleToken),
+
+        "Expenses/Attachment" or "Expenses/AttachmentView" => Download("volunteer", s.States.Attachment),
+        "Issues/Screenshot" => Download("volunteer", s.Records.Issue),
+        "Pleo/Receipt" => Download("finance-admin", ScreenProviders.PleoEntry, ScreenProviders.PleoReceipt),
+        "Store/InvoicePdf" => Download("barrio-1-lead", s.Records.Order),
+        "TicketCode/Code" => Download("anonymous", s.States.CodeToken),
+        "GovernanceVotes/ResultsCsv" => Download("volunteer", s.States.ClosedVote),
         _ => null,
     };
 }

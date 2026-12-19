@@ -21,8 +21,9 @@ internal enum Audience
     Restricted,
 }
 
+/// <summary><paramref name="IsFile"/> marks a file or image fixture, never counted as a translated page.</summary>
 internal sealed record RouteCandidate(string Url, Audience Audience, string Controller, string Action,
-    string Actor, string? Template = null);
+    string Actor, string? Template = null, bool IsFile = false);
 
 /// <summary>
 /// The crawlable GET pages, built from the MVC action descriptors so the inventory and the public/admin split are

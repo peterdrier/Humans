@@ -117,6 +117,8 @@ public sealed class LocalizationCoverageSweep(
 
         using var received = response;
         var status = (int)response.StatusCode;
+        if (route.IsFile)
+            return await ScanFileAsync(route, response);
         if (response.StatusCode != HttpStatusCode.OK)
             return RouteScanResult.NonOk(route, status, LocationOf(response));
 
@@ -146,6 +148,38 @@ public sealed class LocalizationCoverageSweep(
 
         return RouteScanResult.Scanned(route, status, findings);
     }
+
+    private static readonly (string Type, byte[] Magic, string Name)[] Signatures =
+    [
+        ("image/png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "PNG"),
+        ("application/pdf", "%PDF-"u8.ToArray(), "PDF"),
+    ];
+
+    /// <summary>A file fixture passes with its own action's file result, the expected type and that type's signature.</summary>
+    private static async Task<RouteScanResult> ScanFileAsync(RouteCandidate route, HttpResponseMessage response)
+    {
+        var status = (int)response.StatusCode;
+        var type = response.Content.Headers.ContentType?.MediaType;
+        var expected = $"{route.Controller}/{route.Action}";
+        if (response.StatusCode != HttpStatusCode.OK
+            || !response.Headers.TryGetValues("X-Screen-Action", out var actions) || !actions.Contains(expected, StringComparer.Ordinal)
+            || !response.Headers.TryGetValues("X-Screen-Result", out var kinds) || !kinds.Any(k => k.StartsWith("File", StringComparison.Ordinal)))
+            return RouteScanResult.File(route, status, $"no file from {expected} ({type ?? "no content type"})", verified: false);
+
+        var body = await response.Content.ReadAsByteArrayAsync();
+        if (string.Equals(type, "text/csv", StringComparison.OrdinalIgnoreCase))
+        {
+            var header = Encoding.UTF8.GetString(body).TrimStart('\uFEFF').Split('\n')[0];
+            return RouteScanResult.File(route, status, $"{type}, header `{header.Trim()}`", verified: header.Contains(',', StringComparison.Ordinal));
+        }
+
+        foreach (var (signatureType, magic, name) in Signatures)
+        {
+            if (string.Equals(type, signatureType, StringComparison.OrdinalIgnoreCase))
+                return RouteScanResult.File(route, status, $"{type}, {name} signature", body.AsSpan().StartsWith(magic));
+        }
+        return RouteScanResult.File(route, status, $"{type ?? "no content type"}, no known signature", verified: false);
+    }
 }
 
 internal enum ScanOutcome
@@ -154,6 +188,8 @@ internal enum ScanOutcome
     NonOk,
     NonHtml,
     Error,
+    FileVerified,
+    FileFailed,
 }
 
 internal sealed record RouteScanResult(
@@ -174,6 +210,9 @@ internal sealed record RouteScanResult(
 
     public static RouteScanResult Error(RouteCandidate route, string error) =>
         new(route, ScanOutcome.Error, 0, error, []);
+
+    public static RouteScanResult File(RouteCandidate route, int status, string detail, bool verified) =>
+        new(route, verified ? ScanOutcome.FileVerified : ScanOutcome.FileFailed, status, detail, []);
 }
 
 internal static class SweepReport
@@ -194,6 +233,8 @@ internal static class SweepReport
         var nonOk = results.Where(r => r.Outcome == ScanOutcome.NonOk).ToList();
         var nonHtml = results.Where(r => r.Outcome == ScanOutcome.NonHtml).ToList();
         var errors = results.Where(r => r.Outcome == ScanOutcome.Error).ToList();
+        var files = results.Where(r => r.Route.IsFile).ToList();
+        var pages = results.Count - files.Count;
 
         var sb = new StringBuilder();
         sb.AppendLine("# Localization coverage sweep");
@@ -203,7 +244,7 @@ internal static class SweepReport
         sb.AppendLine();
 
         sb.AppendLine("## Summary");
-        sb.AppendLineInv($"- Crawlable GET pages: {results.Count}");
+        sb.AppendLineInv($"- Crawlable GET pages: {pages}");
         sb.AppendLineInv($"- Scanned (200 text/html): {scanned.Count}");
         sb.AppendLineInv($"- Public pages with hard-coded text: {publicWithBare.Count}");
         sb.AppendLineInv($"- Admin pages with localized text: {adminWithLocalized.Count}");
@@ -211,6 +252,7 @@ internal static class SweepReport
         sb.AppendLineInv($"- Non-HTML responses (skipped): {nonHtml.Count}");
         sb.AppendLineInv($"- Request errors: {errors.Count}");
         sb.AppendLineInv($"- Coverage gaps — parameterized routes (need seed data): {skippedParamRoutes.Count}");
+        sb.AppendLineInv($"- File and image fixtures (not pages): {files.Count(f => f.Outcome == ScanOutcome.FileVerified)} of {files.Count} verified");
         sb.AppendLine();
 
         sb.AppendLine("## Public pages — hard-coded strings that should be localized");
@@ -257,8 +299,10 @@ internal static class SweepReport
         AppendList(sb, "## Request errors", errors
             .Select(r => $"{r.Route.Url} ({r.Route.Controller}/{r.Route.Action}) → {r.Detail}"));
 
+        AppendList(sb, "## File and image fixtures (not pages)", files
+            .Select(r => $"{r.Route.Template} — {r.Route.Actor} — {(r.Outcome == ScanOutcome.FileVerified ? "verified" : "FAILED")} {r.StatusCode} — {r.Detail}"));
         AppendList(sb, "## Fixture pages (requested directly without redirects)", results
-            .Where(r => r.Route.Template is not null)
+            .Where(r => r.Route.Template is not null && !r.Route.IsFile)
             .Select(r => $"{r.Route.Template} — {r.Route.Actor} — {r.Outcome} {r.StatusCode} — {r.Route.Url}"));
         AppendList(sb, "## Coverage gaps — parameterized routes (need seed data)", skippedParamRoutes);
 

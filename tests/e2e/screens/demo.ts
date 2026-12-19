@@ -9,6 +9,7 @@ export type Example = {
   url: string;
   actor: string;
   audience: 'Public' | 'Restricted';
+  file: boolean; // a file or image, never a translated page
 };
 
 export const manifest = JSON.parse(fs.readFileSync(source, 'utf8')) as {

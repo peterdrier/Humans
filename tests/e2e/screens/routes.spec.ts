@@ -132,6 +132,16 @@ const signals: Record<string, Signal> = {
   'Expenses/Iban': control('input[name=Iban]'),
   'Expenses/LineEdit': control('input[name=Description]', 'Screen invoice'),
   'Expenses/LineProofs': shows('Screen invoice'),
+
+  'AdminAgent/ConversationPrompt': shows('Screen agent question'),
+  'Agent/Conversation': shows('Synthetic agent answer'),
+  'Agent/ConversationDetail': shows('Synthetic agent answer'),
+  'GovernanceVotes/Item': shows('Screen open motion'),
+  'GovernanceVotes/Summary': shows('Screen open motion'),
+  'GovernanceVotesAdmin/Peek': heading('Live tally'),
+  'GovernanceVotes/Details': shows('Screen open motion'),
+  'GovernanceVotes/Results': shows('Screen closed motion'),
+  'TicketBuy/Resale': control('form:has(input[name=directedToken]) button[type=submit]'),
 };
 
 const otherPages: Record<string, Signal> = {
@@ -191,7 +201,7 @@ async function verify(page: Page, route: Example, culture: string) {
     heading: (await content.locator('h1,h2').first().textContent({ timeout: 500 }).catch(() => ''))?.trim() };
 }
 
-const routes = manifest.routes.filter(route => route.template || memberPages.has(route.action));
+const routes = manifest.routes.filter(route => !route.file && (route.template || memberPages.has(route.action)));
 const samples = new Set(['Camp/Details', 'Team/Join', 'Calendar/Event', 'Survey/PublicPage',
   'Tasks/Details', 'Workgroups/Details', 'Ticket/Attendees', 'Expenses/LineProofs', 'Profile/Me', 'Shifts/Index']);
 

@@ -18,6 +18,7 @@ type Check = {
   path: string;
   kind: 'lookup' | 'preview' | 'export' | 'redirect' | 'draft' | 'wrong owner';
   target?: string;
+  hidden?: string; // fixture text a refused request must not carry
   verify?: (body: string) => void;
 };
 
@@ -73,6 +74,8 @@ const checks: Check[] = [
   { slug: 'admin', action: 'GovernanceVotesAdmin/Peek', kind: 'draft',
     path: '/Governance/Votes/Admin/' + motion + '/Peek' },
   { slug: 'coordinator', action: 'DiditFake/Index', kind: 'wrong owner', path: pathFor('DiditFake/Index') },
+  { slug: 'coordinator', action: 'Agent/Conversation', kind: 'wrong owner', path: pathFor('Agent/Conversation'),
+    hidden: 'Synthetic agent answer' },
   { slug: 'barrio-1-lead', action: 'Events/BulkUploadTemplate', kind: 'export',
     path: '/Events/Barrio/' + camp + '/BulkUpload/Template',
     verify: body => { expect(body).toContain('Screen events'); expect(body).toContain('DurationMinutes'); } },
@@ -116,7 +119,7 @@ test('Lookups, previews, exports, redirects and private records return the expec
             expect(headers.location).toBe(row.target);
           } else if (missing) {
             expect(response.status()).toBe(404);
-            expect(body).not.toContain(row.kind === 'draft' ? 'Screen motion' : 'Fake ID check');
+            expect(body).not.toContain(row.hidden ?? (row.kind === 'draft' ? 'Screen motion' : 'Fake ID check'));
           } else {
             expect(response.status()).toBe(200);
             expect(headers['content-type']).toContain(row.path.endsWith('.csv') || row.action === 'Events/BulkUploadTemplate'
@@ -138,4 +141,83 @@ test('Lookups, previews, exports, redirects and private records return the expec
     }
   }
   fs.writeFileSync(info.outputPath('responses.json'), JSON.stringify(evidence, null, 2));
+});
+
+// File and image fixtures, apart from the translated pages: the allowed request gets the file, anyone else nothing.
+const signatures: Record<string, number[]> = {
+  'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  'application/pdf': [0x25, 0x50, 0x44, 0x46, 0x2d],
+};
+const files = manifest.routes.filter(r => r.file);
+const fileFor = (action: string) => files.find(r => r.action === action)!.url;
+type Refusal = { slug: string; action: string; path: string; answer: 'missing' | 'denied' };
+const refusals: Refusal[] = [
+  { slug: 'coordinator', action: 'Expenses/Attachment', path: fileFor('Expenses/Attachment'), answer: 'missing' },
+  { slug: 'coordinator', action: 'Expenses/AttachmentView', path: fileFor('Expenses/AttachmentView'), answer: 'missing' },
+  { slug: 'coordinator', action: 'Issues/Screenshot', path: fileFor('Issues/Screenshot'), answer: 'missing' },
+  { slug: 'volunteer', action: 'Pleo/Receipt', path: fileFor('Pleo/Receipt'), answer: 'denied' },
+  { slug: 'finance-admin', action: 'Pleo/Receipt', path: fileFor('Pleo/Receipt').replace(/[^/]+$/, 'screen-unknown'),
+    answer: 'missing' },
+  { slug: 'volunteer', action: 'Store/InvoicePdf', path: fileFor('Store/InvoicePdf'), answer: 'denied' },
+  { slug: 'anonymous', action: 'TicketCode/Code', path: '/Tickets/Code/not-a-minted-token', answer: 'missing' },
+  // The open vote's tally is embargoed until it closes.
+  { slug: 'volunteer', action: 'GovernanceVotes/ResultsCsv', path: pathFor('GovernanceVotes/Details') + '/Results.csv',
+    answer: 'missing' },
+];
+
+function startsWith(body: Buffer, magic: number[]) {
+  return magic.every((byte, i) => body[i] === byte);
+}
+
+test('Files and images reach the allowed request only', async ({ browser }, info) => {
+  expect(files.map(f => f.action).sort()).toEqual(['Expenses/Attachment', 'Expenses/AttachmentView',
+    'GovernanceVotes/ResultsCsv', 'Issues/Screenshot', 'Pleo/Receipt', 'Store/InvoicePdf', 'TicketCode/Code']);
+  const evidence: unknown[] = [];
+  for (const slug of new Set([...files.map(f => f.actor), ...refusals.map(r => r.slug)])) {
+    const page = await actor(browser, slug, sizes.desktop);
+    try {
+      for (const route of files.filter(f => f.actor === slug)) {
+        await test.step(route.action, async () => {
+          const response = await page.request.get(route.url, { maxRedirects: 0 });
+          const headers = response.headers();
+          const body = await response.body();
+          const type = headers['content-type'].split(';')[0];
+          expect(response.status(), route.url).toBe(200);
+          expect(headers['x-screen-action']).toBe(route.action);
+          expect(headers['x-screen-result']).toMatch(/^File/);
+          if (type === 'text/csv') {
+            const header = body.toString('utf8').replace(/^\uFEFF/, '').split('\n')[0].trim();
+            expect(header).toBe('Vote,Screen closed motion');
+          } else {
+            expect(Object.keys(signatures)).toContain(type);
+            expect(startsWith(body, signatures[type]), route.url).toBe(true);
+          }
+          evidence.push({ actor: slug, action: route.action, url: route.url, status: response.status(), type,
+            size: body.length, outcome: 'verified' });
+        });
+      }
+      for (const row of refusals.filter(r => r.slug === slug)) {
+        await test.step(row.action + ' refused', async () => {
+          const response = await page.request.get(row.path, { maxRedirects: 0 });
+          const headers = response.headers();
+          const body = await response.body();
+          if (row.answer === 'denied') {
+            expect(response.status(), row.path).toBe(302);
+            expect(new URL(headers.location, manifest.url).pathname).toBe('/Account/AccessDenied');
+          } else {
+            expect(response.status(), row.path).toBe(404);
+            // ASP.NET re-executes the error action for a bare NotFound result.
+            expect(headers['x-screen-action']).toBe('Home/Error');
+          }
+          expect(headers['content-type'] ?? '').not.toMatch(/^(image|application\/pdf|text\/csv)/);
+          expect(Object.values(signatures).some(magic => startsWith(body, magic))).toBe(false);
+          evidence.push({ actor: slug, action: row.action, url: row.path, status: response.status(),
+            answer: row.answer, outcome: 'negative' });
+        });
+      }
+    } finally {
+      await page.context().close();
+    }
+  }
+  fs.writeFileSync(info.outputPath('files.json'), JSON.stringify(evidence, null, 2));
 });

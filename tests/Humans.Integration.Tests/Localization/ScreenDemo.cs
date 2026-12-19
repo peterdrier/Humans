@@ -60,6 +60,7 @@ public sealed class ScreenDemo : IAsyncDisposable
             r.Actor,
             Action = $"{r.Controller}/{r.Action}",
             Audience = r.Audience.ToString(),
+            File = r.IsFile,
         });
         var manifest = new { url, cultures = CultureCatalog.SupportedCultureCodes, fixture, routes };
         await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
