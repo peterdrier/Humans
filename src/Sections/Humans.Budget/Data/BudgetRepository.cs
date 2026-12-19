@@ -918,12 +918,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         return lineItemsChanged;
     }
 
-    public async Task<IReadOnlyList<BudgetChange>> GetLegacyAuditLogsAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        return await ctx.BudgetChanges.AsNoTracking().ToListAsync(ct);
-    }
-
     public async Task<IReadOnlyList<BudgetChange>> GetChangesForUsersAsync(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
     {

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
-using Humans.CityPlanning.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Base;
 using Humans.Users.Contracts;
@@ -16,7 +15,6 @@ internal sealed class CampController(
     ICampManagement campService,
     ICampContactService campContactService,
     ICampRoleService campRoleService,
-    ICityPlanningService cityPlanningService,
     IShiftView shiftView,
     IUserService userService,
     IAuthorizationService authorizationService,
@@ -59,12 +57,7 @@ internal sealed class CampController(
     {
         var registrationEvent = (await _campService.GetSettingsAsync()).OpenEvents.MaxBy(e => e.GateOpeningDate);
         ViewData["SeasonYear"] = registrationEvent?.Year ?? 0;
-        ViewData["RegistrationInfo"] = registrationEvent is null
-            ? null
-            // Null is never set (empty is cleared). The fallback goes in the retirement PR of
-            // camps.registration-info-from-city-planning.
-            : registrationEvent.RegistrationInfo
-              ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.EventSettingsId);
+        ViewData["RegistrationInfo"] = registrationEvent?.RegistrationInfo;
         return registrationEvent;
     }
 

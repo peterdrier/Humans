@@ -848,18 +848,6 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         return true;
     }
 
-    public async Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var email = await ctx.UserEmails.FirstOrDefaultAsync(e => e.Id == emailId, ct);
-        if (email is null)
-            return false;
-
-        ctx.UserEmails.Remove(email);
-        await ctx.SaveChangesAsync(ct);
-        return true;
-    }
-
     public async Task<IReadOnlyList<UserEmail>> GetUserEmailsByEmailsAsync(
         IReadOnlyCollection<string> emails, CancellationToken ct = default)
     {

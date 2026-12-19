@@ -1,5 +1,4 @@
 using DnsClient;
-using Humans.Base.Extensions;
 using System.Globalization;
 using Humans.Base;
 using Humans.Base.Authorization;
@@ -50,7 +49,6 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionConfiguration,
-    ISectionBackfills,
     ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
@@ -267,41 +265,8 @@ public sealed class Section :
             importance: ConfigurationImportance.Recommended, setup: GoogleMapsCredentials.ApiKey);
     }
 
-    private const string SectionName = "Users";
-
-    internal const string LeftoverMergeRequestsKey = "users.leftover-merge-requests";
-
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(LeftoverMergeRequestsKey, SectionName,
-            "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
-            "The leftover-request listing and dismiss code in AccountMergeService",
-            LeftoverMergeRequestsStatusAsync, ApplyLeftoverMergeRequestsAsync),
-    ];
-
-    private static async Task<BackfillStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Address", "Asked by", "Already on", "Asked"],
-            [.. (await sp.GetRequiredService<IAccountMergeService>().GetPendingRequestsAsync(ct))
-                .Select(r => (IReadOnlyList<string>)
-                [
-                    r.Email, r.TargetUser.Id.ToString(), r.SourceUser.Id.ToString(),
-                    r.CreatedAt.ToInvariantTimestamp(),
-                ])]);
-
-    private static async Task<int> ApplyLeftoverMergeRequestsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var merges = sp.GetRequiredService<IAccountMergeService>();
-        var dismissed = 0;
-        foreach (var request in await merges.GetPendingRequestsAsync(ct))
-        {
-            var result = await merges.RejectAsync(
-                request.Id, actorUserId, "Dismissed: merges are self-service now.", ct);
-            if (result.Refusal is null) dismissed++;
-        }
-        return dismissed;
-    }
+    IEnumerable<Handover> ISectionHandovers.Handovers() =>
+        [TombstoneStateHandover.Handover, LeftoverMergeRequestsHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

@@ -16,7 +16,7 @@ Fiscal-year budgets (Draft/Active/Closed), groups, categories, line items, and t
 - A **Budget Group** is a second-level grouping within a year (e.g., "Departments", "Site Infrastructure"). Groups can be flagged as **restricted**, hiding them from people with Edit budget.
 - A **Budget Category** is a third-level container within a group that holds the allocated budget amount. Categories can be linked to a department.
 - A **Budget Line Item** is a detail row within a category — a free-text description with an amount, expenditure type (CapEx or OpEx), and an optional responsible team.
-- **Budget changes** are audited as `BudgetChanged` on Audit's temporary side (kept for the app-wide retention period), each related to its budget year. The legacy `budget_audit_logs` table is no longer written. The backfill `budget.audit-log-to-audit` copies only its rows inside the retention period: budget history is kept one retention period, never forever, and older rows go when the table is dropped.
+- **Budget changes** are audited as `BudgetChanged` on Audit's temporary side (kept for the app-wide retention period), each related to its budget year. The legacy `budget_audit_logs` table is no longer written; its rows inside the retention period are on the temporary side too. Budget history is kept one retention period, never forever, and older rows go when the table is dropped.
 
 ## Data Model
 
@@ -118,7 +118,7 @@ Detail row within a category.
 
 ### BudgetChange
 
-Retired: no longer written. The `budget.audit-log-to-audit` backfill on `/Debug/Backfills` copies its rows to Audit's temporary side, keeping each row's id, time and actor; the table is dropped in a later PR with Peter's OK. Reads left: `GetLegacyAuditLogsAsync` (the migration) and `GetChangesForUsersAsync` (GDPR export).
+Retired: no longer written; its rows inside the retention period are on Audit's temporary side, with each row's id, time and actor. The table is dropped in a later PR with Peter's OK. Read left: `GetChangesForUsersAsync` (GDPR export).
 
 **Table:** `budget_audit_logs`
 
@@ -288,7 +288,7 @@ Stored as string via `HasConversion<string>()`.
 - **Finance:** `IFinanceService.GetActualsForYearAsync` — the year page's per-category Holded figure (`BudgetAdminController`).
 - **Camps:** `ICampService` — the development demo seeder (`Services/DevelopmentBudgetSeeder.cs`) only.
 - **Gdpr:** implements `IUserDataContributor` (`BudgetService`) for the legacy audit-log export.
-- **Audit:** `IAuditLogService` for `BudgetChanged`; the temporary `ITemporaryAuditImport` for the backfill; `<vc:audit-log>` on the changes page.
+- **Audit:** `IAuditLogService` for `BudgetChanged`; `<vc:audit-log>` on the changes page.
 - **Issues:** implements `IIssueQueueOwner` on `Section` (see Issue queue).
 - **Admin:** Budget year lifecycle management is restricted to FinanceAdmin and Admin.
 

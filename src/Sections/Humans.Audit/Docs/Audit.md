@@ -60,7 +60,7 @@ The temporary side. Same columns, lengths and indexes as `AuditLogEntry` (withou
 
 **Reads:** every repository read runs over both tables as one `UNION ALL` query, so filters, order and paging run in the database. Each row comes back as an `AuditLogEntrySnapshot` carrying the side it is stored on, which `AuditEntry.Kept` passes to the views.
 
-Note: Budget's field-level changes are the `BudgetChanged` action on the temporary side; its retired `budget_audit_logs` table is read only by the temporary import.
+Note: Budget's field-level changes are the `BudgetChanged` action on the temporary side; its retired `budget_audit_logs` table is no longer read here.
 
 ## Routing
 
@@ -99,7 +99,7 @@ No one reads audit entries anonymously. The `/Audit` dashboard is gated to Board
 
 - Audit-list paging computes offsets without integer overflow; pages beyond the available entries stay empty and counts remain unchanged.
 
-- **Temporary import (`ITemporaryAuditImport`, `Contracts/`):** Budget's `budget.audit-log-to-audit` backfill copies its retired history table into the temporary side through it, keeping each row's id, time and actor and skipping ids already copied; Events' moderation copy will reuse it. It refuses an action kept forever, so it never writes the permanent side. It goes when the last of those tables is dropped.
+- **Temporary import (`ITemporaryAuditImport`, `Contracts/`):** copies a retired history table into the temporary side, keeping each row's id, time and actor and skipping ids already copied. It has no caller now; Events' moderation copy will use it. It refuses an action kept forever, so it never writes the permanent side. It goes when the last of those tables is dropped.
 - Permanent entries are append-only. `IAuditLogRepository` exposes `AddAsync`, `GetXxxAsync` and two deletes that touch only `audit_log_temporary_entries` (`DeleteTemporaryBeforeAsync`, `DeleteTemporaryForUserAsync`) — **no** update, and no delete of any kind on `audit_log_entries`.
 - The `audit_log_entries` table itself rejects UPDATE and DELETE at the database layer via the `prevent_audit_log_update` and `prevent_audit_log_delete` Postgres triggers (created by `Data/Migrations/20260810193154_BaselineAuditLog.cs`). No application path can mutate or delete an existing row.
 - `LogAsync` is self-persisting — each call routes through `AuditLogRepository.AddAsync`, which opens a fresh `DbContext` via `IDbContextFactory<AuditLogDbContext>`, adds the entry, and calls `SaveChangesAsync`. Callers do not flush audit.
@@ -161,7 +161,7 @@ No other cross-section writes from this section outward. Audit is a sink.
 
 `AuditViewerService` wraps the section's own `IAuditLogReader` raw queries with actor, person and team name resolution, taken from `IEnumerable<IEntityNameContributor>` (`Humans.Base`). Its one project reference is `Humans.Base`, which also carries `IUserService` for merge-tombstone chain-following.
 
-**Two homes, one namespace.** The append path every section calls — `IAuditLogService` (writes only) and `AuditActionDefinition` / `IAuditActionContributor` / `AuditActionContributor` — lives in `src/Humans.Base/Audit/`, so writers need no reference to this section. The section's `Contracts/` folder keeps every read: `IAuditViewerService` / `AuditEntry` (Agent, Issues, Expenses, Users, Shifts) and the temporary `ITemporaryAuditImport` (Budget). All use namespace `Humans.Audit.Contracts`.
+**Two homes, one namespace.** The append path every section calls — `IAuditLogService` (writes only) and `AuditActionDefinition` / `IAuditActionContributor` / `AuditActionContributor` — lives in `src/Humans.Base/Audit/`, so writers need no reference to this section. The section's `Contracts/` folder keeps every read: `IAuditViewerService` / `AuditEntry` (Agent, Issues, Expenses, Users, Shifts) and the temporary `ITemporaryAuditImport` (no caller yet). All use namespace `Humans.Audit.Contracts`.
 
 User-history reads recognize `User`, `Profile` and `WorkspaceAccount` subjects as people, matching the rendering resolver. Both the agent history and user-filtered component include these direct entries as well as target entries; the component also includes actions taken by the user. Explicit subject-type filters remain exact.
 

@@ -213,8 +213,6 @@ internal interface IUserRepository : IRepository
     Task<bool> MarkUserEmailVerifiedAsync(
         Guid emailId, Instant now, CancellationToken ct = default);
 
-    Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default);
-
     /// <summary>Rows matching any of <paramref name="emails"/>, case-insensitive, read-only.</summary>
     Task<IReadOnlyList<UserEmail>> GetUserEmailsByEmailsAsync(
         IReadOnlyCollection<string> emails, CancellationToken ct = default);

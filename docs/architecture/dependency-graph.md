@@ -106,7 +106,6 @@ graph LR
     BoxOffice -.-> Tickets
     Budget --> Audit
     Budget --> Auth
-    Budget --> Settings
     Budget -.-> Camps
     Budget -.-> Finance
     Budget -.-> Teams
@@ -126,7 +125,6 @@ graph LR
     Camps --> Notifications
     Camps --> Settings
     Camps --> Shifts
-    Camps -.-> CityPlanning
     Camps -.-> Teams
     Camps -.-> Tickets
     Cantina --> Settings

@@ -12,7 +12,6 @@ using Humans.Teams.Contracts;
 using Humans.Budget.Domain;
 using Humans.Gdpr.Contracts;
 using NodaTime;
-using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Budget.Services;
@@ -20,8 +19,6 @@ namespace Humans.Budget.Services;
 internal sealed class BudgetService(
     IBudgetRepository repository,
     IAuditLogService auditLogService,
-    ITemporaryAuditImport auditImport,
-    ISettingsService settingsService,
     ITeamService teamService,
     IUserService userService,
     ICurrentUserContext caller,
@@ -306,36 +303,6 @@ internal sealed class BudgetService(
                 await auditLogService.LogAsync(BudgetAuditActions.BudgetChanged, change.EntityType, change.EntityId,
                     change.Description, TicketingSyncJobName, change.BudgetYearId, nameof(BudgetYear));
         }
-    }
-
-    /// <summary>
-    /// Temporary: goes with <c>budget_audit_logs</c>. Leaves out rows older than the retention period, which the daily
-    /// job would delete again, so they would never stop being pending.
-    /// </summary>
-    internal async Task<IReadOnlyList<TemporaryAuditImportRow>> GetPendingAuditCopiesAsync(CancellationToken ct = default)
-    {
-        var cutoff = clock.GetCurrentInstant() - Duration.FromDays(await settingsService.GetRetentionDaysAsync(ct));
-        var rows = (await repository.GetLegacyAuditLogsAsync(ct)).Where(r => r.OccurredAt >= cutoff).ToList();
-        var imported = await auditImport.GetImportedIdsAsync([.. rows.Select(r => r.Id)], ct);
-        return [.. rows
-            .Where(r => !imported.Contains(r.Id))
-            .Select(r => new TemporaryAuditImportRow(r.Id, BudgetAuditActions.BudgetChanged, r.EntityType, r.EntityId,
-                r.Description, r.OccurredAt, r.ActorUserId, r.ActorUserId is null ? TicketingSyncJobName : null,
-                r.BudgetYearId, nameof(BudgetYear)))];
-    }
-
-    /// <summary>Temporary: goes with <c>budget_audit_logs</c>. Audits one entry per budget year copied.</summary>
-    internal async Task<int> CopyAuditLogToAuditAsync(Guid actorUserId, CancellationToken ct = default)
-    {
-        var pending = await GetPendingAuditCopiesAsync(ct);
-        var written = await auditImport.ImportAsync(pending, ct);
-        foreach (var year in pending.GroupBy(r => r.TargetId!.Value))
-        {
-            await auditLogService.LogAsync(BudgetAuditActions.BudgetAuditLogCopied, nameof(BudgetYear), year.Key,
-                $"Copied {year.Count()} budget change entries into the audit log", actorUserId);
-        }
-
-        return written;
     }
 
     private static readonly ResourceManager Resources = new(typeof(BudgetResource));

@@ -1693,7 +1693,6 @@ internal sealed class CampService(
         var target = (await GetRegistrationByEventAsync(cancellationToken))
             .FirstOrDefault(r => r.EventSettingsId == eventSettingsId)
             ?? throw new InvalidOperationException($"Event {eventSettingsId} not found.");
-        // Empty, not null: a cleared event must not fall back to City Planning's old copy.
         var trimmed = registrationInfo?.Trim() ?? string.Empty;
         // Complete the save and audit together even if the caller stops waiting.
         if (await _repo.SetRegistrationInfoAsync(eventSettingsId, trimmed, CancellationToken.None))

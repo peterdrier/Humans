@@ -1,4 +1,3 @@
-using Humans.Settings.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Budget.Authorization;
@@ -53,8 +52,6 @@ public sealed class BudgetServiceTests
 
     private readonly BudgetRepository _repository;
     private readonly RecordingAuditLogService _audit = new();
-    private readonly ITemporaryAuditImport _auditImport = Substitute.For<ITemporaryAuditImport>();
-    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly ITeamService _teamService;
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IUserService _userService;
@@ -74,13 +71,10 @@ public sealed class BudgetServiceTests
         _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _systemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        _settings.GetRetentionDaysAsync(Arg.Any<CancellationToken>()).Returns(365);
 
         _service = new BudgetServiceImpl(
             _repository,
             _audit,
-            _auditImport,
-            _settings,
             _teamService,
             _userService,
             Caller, _systemRoles, _permissions,
@@ -431,7 +425,7 @@ public sealed class BudgetServiceTests
             .Options);
         var seeded = await SeedTicketingYearAsync(factory);
         var repository = new BudgetRepository(factory, NullLogger<BudgetRepository>.Instance);
-        var budget = new BudgetServiceImpl(repository, _audit, _auditImport, _settings, _teamService, _userService, Caller, _systemRoles, _permissions, _clock, NullLogger<BudgetServiceImpl>.Instance);
+        var budget = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _clock, NullLogger<BudgetServiceImpl>.Instance);
         var ticketing = new TicketingBudgetService(Substitute.For<ITicketService>(), budget, _clock,
             NullLogger<TicketingBudgetService>.Instance);
         var command = new TicketingProjectionUpdateCommand(seeded.GroupId, _yearId,
@@ -2296,99 +2290,6 @@ public sealed class BudgetServiceTests
         json.Should().NotContain("stranger").And.NotContain("automation");
     }
 
-    [HumansFact]
-    public async Task GetPendingAuditCopiesAsync_ImportedRow_IsLeftOut()
-    {
-        var (imported, pending) = await SeedLegacyAuditAsync();
-        _auditImport.GetImportedIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>())
-            .Returns(new HashSet<Guid> { imported });
-
-        var rows = await _service.GetPendingAuditCopiesAsync();
-
-        rows.Should().ContainSingle().Which.Should().BeEquivalentTo(new
-        {
-            Id = pending,
-            Description = "synced",
-            JobName = "Ticketing budget sync",
-            ActorUserId = (Guid?)null,
-            TargetId = (Guid?)_yearId,
-        });
-    }
-
-    [HumansFact]
-    public async Task GetPendingAuditCopiesAsync_RowPastRetention_IsLeftOut()
-    {
-        await SeedLegacyAuditAsync();
-        await using (var ctx = await _budgetDbFactory.CreateDbContextAsync())
-        {
-            ctx.BudgetChanges.Add(new BudgetChange
-            {
-                Id = Guid.NewGuid(),
-                BudgetYearId = _yearId,
-                EntityType = "BudgetGroup",
-                EntityId = Guid.NewGuid(),
-                Description = "too old",
-                ActorUserId = Guid.NewGuid(),
-                OccurredAt = _clock.GetCurrentInstant() - Duration.FromDays(366),
-            });
-            await ctx.SaveChangesAsync();
-        }
-        _auditImport.GetImportedIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns(new HashSet<Guid>());
-
-        var rows = await _service.GetPendingAuditCopiesAsync();
-
-        rows.Should().HaveCount(2).And.NotContain(r => r.Description == "too old");
-    }
-
-    [HumansFact]
-    public async Task CopyAuditLogToAuditAsync_PendingRows_AuditsEachYear()
-    {
-        await SeedLegacyAuditAsync();
-        _auditImport.GetImportedIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>()).Returns(new HashSet<Guid>());
-        _auditImport.ImportAsync(Arg.Any<IReadOnlyList<TemporaryAuditImportRow>>()).Returns(2);
-        var admin = Guid.NewGuid();
-
-        var written = await _service.CopyAuditLogToAuditAsync(admin);
-
-        written.Should().Be(2);
-        _audit.Entries.Should().ContainSingle().Which.Should().BeEquivalentTo(new
-        {
-            EntityId = _yearId,
-            ActorUserId = (Guid?)admin,
-            Description = "Copied 2 budget change entries into the audit log",
-        });
-    }
-
-    private async Task<(Guid ByActor, Guid ByJob)> SeedLegacyAuditAsync()
-    {
-        var byActor = Guid.NewGuid();
-        var byJob = Guid.NewGuid();
-        await using var ctx = await _budgetDbFactory.CreateDbContextAsync(CancellationToken.None);
-        ctx.BudgetYears.Add(new BudgetYear { Id = _yearId, Year = "2026", Name = "Budget 2026" });
-        ctx.BudgetChanges.Add(new BudgetChange
-        {
-            Id = byActor,
-            BudgetYearId = _yearId,
-            EntityType = "BudgetGroup",
-            EntityId = Guid.NewGuid(),
-            Description = "renamed",
-            ActorUserId = Guid.NewGuid(),
-            OccurredAt = _clock.GetCurrentInstant(),
-        });
-        ctx.BudgetChanges.Add(new BudgetChange
-        {
-            Id = byJob,
-            BudgetYearId = _yearId,
-            EntityType = "BudgetGroup",
-            EntityId = Guid.NewGuid(),
-            Description = "synced",
-            ActorUserId = null,
-            OccurredAt = _clock.GetCurrentInstant(),
-        });
-        await ctx.SaveChangesAsync(CancellationToken.None);
-        return (byActor, byJob);
-    }
-
     public static TheoryData<string> ClosedYearMutations => new()
     {
         "create-group", "update-group", "delete-group",
@@ -2467,7 +2368,7 @@ public sealed class BudgetServiceTests
     public async Task ManualText_Invalid_IsRefused(string field, bool update, int limit)
     {
         var repository = Substitute.For<IBudgetRepository>();
-        var service = new BudgetServiceImpl(repository, _audit, _auditImport, _settings, _teamService, _userService, Caller, _systemRoles, _permissions, _clock,
+        var service = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _clock,
             NullLogger<BudgetServiceImpl>.Instance);
         var inputs = field is "Notes" or "PlatformEventId"
             ? new[] { new string('x', limit + 1) }

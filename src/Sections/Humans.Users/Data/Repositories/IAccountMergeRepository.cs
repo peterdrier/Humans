@@ -11,9 +11,6 @@ internal interface IAccountMergeRepository : IRepository
     /// <summary>Pending requests, oldest first, read-only.</summary>
     Task<IReadOnlyList<AccountMergeRequest>> GetPendingAsync(CancellationToken ct = default);
 
-    /// <summary>Read-only.</summary>
-    Task<AccountMergeRequest?> GetByIdPlainAsync(Guid id, CancellationToken ct = default);
-
     /// <summary>
     /// GDPR Art. 17: clears the requested email address and any admin notes on
     /// every merge request naming this user. The row itself stays — the merge

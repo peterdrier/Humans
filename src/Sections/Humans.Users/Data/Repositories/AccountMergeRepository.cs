@@ -11,11 +11,6 @@ internal sealed class AccountMergeRepository(IDbContextFactory<UsersDbContext> f
             .Where(r => r.Status == AccountMergeRequestStatus.Pending)
             .ToListAsync(ct), ct);
 
-    public Task<AccountMergeRequest?> GetByIdPlainAsync(Guid id, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.AccountMergeRequests
-            .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id, ct), ct);
-
     public async Task<IReadOnlyList<AccountMergeRequestGdprRow>> GetForUserGdprAsync(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.AccountMergeRequests

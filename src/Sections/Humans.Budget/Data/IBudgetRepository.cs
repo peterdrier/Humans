@@ -186,9 +186,6 @@ internal interface IBudgetRepository : IRepository
         Instant now,
         CancellationToken ct = default);
 
-    /// <summary>Unordered, uncapped. Goes with the <c>budget_audit_logs</c> table.</summary>
-    Task<IReadOnlyList<BudgetChange>> GetLegacyAuditLogsAsync(CancellationToken ct = default);
-
     /// <summary>
     /// For the GDPR export, which includes entries left on merged-away ids. Newest first.
     /// </summary>

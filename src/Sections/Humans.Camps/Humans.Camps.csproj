@@ -43,12 +43,6 @@
     <!-- ITicketService: the early-entry edit reads whether a member is through the gate. A leaf
          referencing only Base, so acyclic (Tickets reaches Camps through Humans.Camps.Contracts). -->
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
-    <!--
-      Temporary: the camps.registration-info-from-city-planning backfill and the Register
-      page fallback read ICityPlanningService.GetLegacyRegistrationInfoAsync. Both go when that
-      migration retires, and this reference with them.
-    -->
-    <ProjectReference Include="..\Humans.CityPlanning.Contracts\Humans.CityPlanning.Contracts.csproj" />
     <ProjectReference Include="..\Humans.EarlyEntry\Humans.EarlyEntry.csproj" />
   </ItemGroup>
 

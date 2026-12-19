@@ -5,7 +5,6 @@ using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
 using Humans.Camps.Authorization;
 using Humans.Camps.ViewComponents;
-using Humans.CityPlanning.Contracts;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
@@ -39,7 +38,7 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionAdminTiles,
     ISectionChrome,
-    ISectionBackfills,
+    ISectionHandovers,
     ISectionHelp,
     ISectionNav,
     ISectionPermissions,
@@ -173,44 +172,7 @@ public sealed class Section :
         ]),
     ];
 
-    internal const string RegistrationInfoCopyKey = "camps.registration-info-from-city-planning";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(RegistrationInfoCopyKey, "Camps",
-            "Copy each event's Register page info from City Planning's settings onto the Camps event row",
-            "City Planning's registration_info column and the Register page fallback that reads it",
-            RegistrationInfoCopyStatusAsync, ApplyRegistrationInfoCopyAsync),
-    ];
-
-    private static async Task<IReadOnlyList<(CampEventRegistration Event, string Info)>> PendingRegistrationInfoCopiesAsync(
-        IServiceProvider sp, CancellationToken ct)
-    {
-        var cityPlanning = sp.GetRequiredService<ICityPlanningService>();
-        var pending = new List<(CampEventRegistration, string)>();
-        foreach (var ev in await sp.GetRequiredService<ICampManagement>().GetRegistrationByEventAsync(ct))
-        {
-            if (ev.RegistrationInfo is not null) continue;
-            if (await cityPlanning.GetLegacyRegistrationInfoAsync(ev.EventSettingsId, ct) is { } info
-                && !string.IsNullOrWhiteSpace(info))
-                pending.Add((ev, info));
-        }
-        return pending;
-    }
-
-    private static async Task<BackfillStatus> RegistrationInfoCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Event", "Registration info from City Planning"],
-            [.. (await PendingRegistrationInfoCopiesAsync(sp, ct))
-                .Select(p => (IReadOnlyList<string>)[p.Event.EventName, p.Info])]);
-
-    private static async Task<int> ApplyRegistrationInfoCopyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var camps = sp.GetRequiredService<ICampManagement>();
-        var pending = await PendingRegistrationInfoCopiesAsync(sp, ct);
-        foreach (var (ev, info) in pending)
-            await camps.SetRegistrationInfoAsync(ev.EventSettingsId, info, ct);
-        return pending.Count;
-    }
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RegistrationInfoHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

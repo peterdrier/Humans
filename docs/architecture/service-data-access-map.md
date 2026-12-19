@@ -174,7 +174,7 @@ Every table is owned by exactly one repository; there are no HUM0025
    `IEventService` (consumed by `EventsCardViewComponent`
    for the camp detail page's events card),
    `ICityPlanningService` (exposes `IsContainerPlacementOpenAsync` /
-   `GetLegacyRegistrationInfoAsync` / `IsCityPlanningTeamMemberAsync` — current
+   `IsCityPlanningTeamMemberAsync` — current
    consumers are Web-layer controllers/handlers, no Application-layer
    service consumer yet), and
    Governance's `IGovernanceService`

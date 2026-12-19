@@ -470,12 +470,6 @@ internal sealed class CityPlanningService(
         await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
         && (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.IsContainerPlacementOpen == true;
 
-    public async Task<string?> GetLegacyRegistrationInfoAsync(
-        Guid eventSettingsId, CancellationToken cancellationToken = default) =>
-        await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
-            ? (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.RegistrationInfo
-            : null;
-
     /// <summary>
     /// <paramref name="eventSettingsId"/>, or the active event when null, with the key to its settings row. Null when
     /// there is no such event.

@@ -1,4 +1,3 @@
-using System.Transactions;
 using NodaTime;
 using Humans.Base.Extensions;
 using Humans.Users.Data.Repositories;
@@ -21,17 +20,6 @@ internal sealed class AccountMergeService(
     UsersCaller usersCaller) : IAccountMergeService, IUserDataContributor
 {
     internal const string AccountMergeRequests = "AccountMergeRequests";
-
-    public async Task<IReadOnlyList<AccountMergeRequestSnapshot>> GetPendingRequestsAsync(CancellationToken ct = default)
-    {
-        var requests = await mergeRepository.GetPendingAsync(ct);
-        return [.. requests.Select(r => new AccountMergeRequestSnapshot(
-            r.Id,
-            r.Email,
-            new AccountMergeUserSnapshot(r.TargetUserId),
-            new AccountMergeUserSnapshot(r.SourceUserId),
-            r.CreatedAt))];
-    }
 
     public async Task<AccountMergeResult> AdminMergeAsync(
         Guid survivorUserId, Guid archivedUserId, string? notes = null, CancellationToken ct = default) =>
@@ -148,63 +136,6 @@ internal sealed class AccountMergeService(
             req.AdminNotes = notes ?? "Resolved by merge.";
             await mergeRepository.UpdateAsync(req, ct);
         }
-    }
-
-    public async Task<AccountMergeResult> RejectAsync(
-        Guid requestId, Guid adminUserId,
-        string? notes = null, CancellationToken ct = default)
-    {
-        var request = await mergeRepository.GetByIdPlainAsync(requestId, ct);
-        if (request is null) return new(Refusal: "Merge request not found.");
-
-        if (request.Status != AccountMergeRequestStatus.Pending)
-        {
-            return new(Refusal: "Merge request is not pending.");
-        }
-
-        var now = clock.GetCurrentInstant();
-
-        var completed = false;
-        try
-        {
-            // One transaction, or a dangling PendingEmailId blocks a future Accept.
-            using (var scope = new TransactionScope(
-                TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-                TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await userRepository.RemoveUserEmailByIdAsync(request.PendingEmailId, ct);
-
-                request.Status = AccountMergeRequestStatus.Rejected;
-                request.ResolvedAt = now;
-                request.ResolvedByUserId = adminUserId;
-                request.AdminNotes = notes;
-                await mergeRepository.UpdateAsync(request, ct);
-
-                scope.Complete();
-            }
-
-            await auditLogService.LogAsync(
-                UsersAuditActions.AccountMergeRejected,
-                nameof(AccountMergeRequest), request.Id,
-                $"Rejected merge request for email {request.Email} (target: {request.TargetUserId}, source: {request.SourceUserId})",
-                adminUserId);
-            completed = true;
-        }
-        finally
-        {
-            try
-            {
-                // Identity may have published provisional email data. Reload after transaction disposal,
-                // whether it committed or rolled back, even when the audit or caller has failed.
-                await userInfoRefresher.RefreshAsync(request.TargetUserId, CancellationToken.None);
-            }
-            catch (Exception ex) when (!completed)
-            {
-                logger.LogError(ex, "UserInfo refresh failed after merge rejection for {UserId}", request.TargetUserId);
-            }
-        }
-        return new();
     }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)

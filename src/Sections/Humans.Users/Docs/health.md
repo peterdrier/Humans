@@ -31,7 +31,7 @@ and the guest data pages (people with no session or no profile) are Email's and 
 | **Presence** | Tickets owns participation and its export/retention paths | `ITicketService.GetParticipationsAsync` |
 | **Account life** | create (OAuth callback, magic link, import), suspend / unsuspend / reject / restore, request and cancel deletion, anonymize on expiry, purge (non-prod), merge two accounts | `IExternalLoginService`, `IAccountProvisioningService`, `IHumanLifecycleService`, `IAccountDeletionService`, `IAccountMergeService` + `IDuplicateAccountService`, `INonCompliantMemberSuspension` |
 | **Cache signal** | "this person changed" from a write the service did not see | section-internal: `IUserInfoSliceRefresher` + `UserInfoSaveChangesInterceptor` |
-| **Repair** | email-invariant violations; the backfill (leftover merge requests) | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems`; `ISectionBackfills` on `Section.cs` |
+| **Repair** | email-invariant violations | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems` |
 | **Admin views** | list / detail; suspend, unsuspend, reject, purge; account merges | `UsersAdminController`, `UsersAdminAccountMergesController` |
 | **Directory views** | whose birthday is this month; where everyone is | `UsersController` (`/Users/Birthdays`, `/Users/Map`) |
 
@@ -66,8 +66,7 @@ The shapes imply one register with one cache and one write funnel:
   `ProfileController` (own profile), `ProfileEmailsController` (own and admin email grids)
   and `ProfileViewController` (others' profiles, picture, popovers). People search is the
   `/api/profiles/search` endpoint; the search page is Search's.
-- **Repair is temporary**: the email-problems screen and the backfill each retire when
-  production reads zero.
+- **Repair is temporary**: the email-problems screen retires when production reads zero.
 
 ## 4. Invariants
 
