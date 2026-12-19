@@ -233,7 +233,8 @@ up this table as checks get built.
   `look`
 - R66. One name per thing, the same on every page, and the glossary's ([`CONTEXT.md`](../../CONTEXT.md)) where it
   has one: "humans" for people in general, not "members", "volunteers" or "users"; "member" only for a
-  relationship ("Board member", "camp member"); "birthday", not "date of birth"; never "Nowhere". `read`
+  relationship ("Board member", "camp member"), and "Volunteer" only for the Volunteers team or tier; "birthday",
+  not "date of birth"; never "Nowhere". `read`
 - R67. Short, active, second person: "You have 2 shifts". Say a thing once, in words a first-time visitor knows.
   `read`
 - R68. No internals on screen: no enum names, ids, resource keys, raw timestamps or encoded characters. Every

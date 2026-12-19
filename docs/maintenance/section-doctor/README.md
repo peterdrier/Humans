@@ -529,13 +529,11 @@ Contents, in order:
 Write in plain language with no run-internal numbering. Ids (`S1`, `D1`, …) are stable within
 the file.
 
-### Phase 7c: Screens (PR comment)
+### Phase 7c: Screens
 
 Reading a view does not show how its page looks or what it fails to offer. Once per run, the run
-captures the section's pages, looks at them against `docs/design/screen-rules.md`, and posts what
-it saw as one PR comment: first line `<!-- section-screens -->`, then `## Section screens`.
-Proposals only, like the section review: the run acts on none of it — no strike, no ledger row, no
-Needs-Peter item. It is not in the run file, which Phase 7 closed.
+captures the section's pages, checks them against `docs/design/screen-rules.md`, **fixes clear
+`blocker` and `fix` violations on the branch**, and posts the summary as one PR comment (`<!-- section-screens -->`, then `## Section screens`). Ask Peter (`question` card comment + `question` label, `memory/process/questions-for-peter.md`) only where judgment is needed: layout/product calls, rule conflicts, or R90 proposals. Pure `nit`s stay in the comment only.
 
 **Where.** One of two captures; `tools/look-audit/README.md` describes both.
 
@@ -600,15 +598,22 @@ each, split in route order. The prompt lists, per screen, its route, persona, th
 of its images and of the view file behind it, plus `index.md`, and says which capture it is. Main
 opens the image behind each `blocker` and drops what it cannot see there.
 
-**Post.** After a local capture, `tools/look-audit/publish.sh <pr> doctor-<Section>` first: the
-pictures, in their own comment. Then the `<!-- section-screens -->` comment, in order:
+**Fix, then post.** For clear `blocker` and `fix` rule breaks that do not change business
+functionality or require a product call, fix them on the branch (`doctor.py commit`, `doctor.py push`),
+re-capture on local demo data to verify (at most one re-check round; never make layout-changing fixes
+without a local capture), and re-run `tools/look-audit/publish.sh <pr> doctor-<Section>` so the PR
+shows the fixed images. Then post the `<!-- section-screens -->` comment, in order:
 
 1. one line: local demo data (pictures in the comment above; "no demo story, pages may be empty"
    where that holds), or the preview (no pictures, and why the capture was not local);
-2. the findings, numbered, most serious first, each with its screen, width and rule number;
+2. the findings, numbered, most serious first — each with its screen, width, rule number, and status (`fixed`, `asked`, or `nit`);
 3. not covered by the rules: gaps seen on several screens that no screen rule covers, each one
    sentence Peter can accept or decline (R90);
 4. every route not looked at, with why.
+
+For any finding that needs a design/product decision and any R90 proposal, post one standalone
+`question` card comment on the PR and ensure the PR carries the `question` label
+(`memory/process/questions-for-peter.md`).
 
 **The preview shows real members.** Its images are never committed, attached or uploaded
 (`publish.sh` refuses them), and the comment never quotes a name, email, phone number or address:

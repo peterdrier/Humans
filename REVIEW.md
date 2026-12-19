@@ -27,11 +27,11 @@ Use the highest applicable tier. A small diff can carry substantial risk. The PR
 
 ## 2. Verify before requesting review
 
-Run the applicable checks from `AGENTS.md` (build, the section's tests, `dotnet format whitespace --verify-no-changes`) and give the results in the PR. Exercise the changed behavior; for UI changes, include evidence from the preview deploy (`https://{pr}.n.burn.camp`). Explain meaningful gaps.
+Run the applicable checks from `AGENTS.md` (build, the section's tests, `dotnet format whitespace --verify-no-changes`) and give the results in the PR. Exercise the changed behavior; for new or reshaped views, run the `screen-review` skill on local demo data (`docs/design/screen-rules.md`). Never attach screenshots from QA, a preview or production: they show real people (R91). Explain meaningful gaps.
 
 ## 3. Review with fresh context
 
-Assess the issue, the diff and the surrounding code independently of the author's narrative. Check whether the change solves the underlying problem and fits the architecture: section data ownership, layers, and public surface.
+Assess the issue, the diff and the surrounding code independently of the author's narrative. Check whether the change solves the underlying problem and fits the architecture: section data ownership, layers, and public surface. For new or reshaped `.cshtml` views, check against [`docs/design/DESIGN.md`](docs/design/DESIGN.md) and [`docs/design/screen-rules.md`](docs/design/screen-rules.md) (`read`-tagged rules on changed markup; leave untouched debt on older screens alone).
 
 Check the words too. Every new or changed name, screen string, doc line and comment uses the settled term for its concept. Shared terms are in the root [`CONTEXT.md`](CONTEXT.md); each section's own terms are in `src/Sections/Humans.<Section>/Docs/CONTEXT.md`, listed under *Section glossaries* in the root file. A term listed under _Avoid_ is a finding: name the glossary entry and the word to use. A section with no glossary yet has nothing to check against.
 

@@ -66,7 +66,7 @@ Plain Bootstrap forms, grid and cards need no component. A page needs a reusable
 
 ## Words
 
-Short labels, sentence case, no jargon a first-time buyer would not know. Say a thing once: "VIP ticket, 400 €", not the amount in the label and again in the hint. An error says what to do next. Member-facing strings are localized in every culture; admin pages are exempt.
+Short labels, sentence case, no jargon a first-time buyer would not know. Mark optional fields with "(optional)" after the label, never an asterisk; put `role="alert"` on error alerts and `role="status"` on other alerts; skip filler words ("Please", "Sorry", "Oops", "successfully", "!"). Say a thing once: "VIP ticket, 400 €", not the amount in the label and again in the hint. An error says what to do next. Member-facing strings are localized in every culture; admin pages are exempt, and any admin-gated page belongs on a controller registered in `ISectionAdminNav` (R92).
 
 ## Check your work by looking
 
