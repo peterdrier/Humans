@@ -981,7 +981,12 @@ jobs:
     # executed, and a fork PR never gets here. Nor does a stacked PR: preview-db.yml
     # clones a database only for PRs into main.
     needs: [app-build, build, code-quality]
+    # Explicit results, not the implicit success(): build needs try-prox, which
+    # skips outside peterdrier/Humans, and a skipped ancestor would skip this job
+    # (actions/runner#491), so production never deployed.
     if: >-
+      !cancelled() && needs.app-build.result == 'success' &&
+      needs.build.result == 'success' && needs.code-quality.result == 'success' &&
       vars.COOLIFY_APP_UUID != '' && needs.app-build.outputs.published == 'true' &&
       ((github.event_name == 'push' && github.repository != 'peterdrier/Humans') ||
        (github.event_name == 'pull_request' &&
