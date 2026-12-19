@@ -102,7 +102,7 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void Every_Section_The_Agent_Can_Fetch_A_Doc_For_Is_A_Real_Section()
+    public void AgentDocKeys_EachNameARealSection()
     {
         // The agent's keys are a subset (operator-only sections are off it), but a key naming no section dead-ends
         // the tool and the model answers from the FAQ instead.

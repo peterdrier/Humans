@@ -113,12 +113,12 @@ public class AccountControllerOAuthReconcileTests
     private static ErasedAddressService NoErasedAddresses() =>
         new(Substitute.For<Users.Data.Repositories.IUserRepository>(), Substitute.For<Audit.Contracts.IAuditLogService>());
 
-    private static ExternalLoginInfo MakeInfo(string email, bool emailVerified, string name = "Test User")
+    private static ExternalLoginInfo MakeInfo(string email, bool emailVerified)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.Email, email),
-            new(ClaimTypes.Name, name),
+            new(ClaimTypes.Name, "Test User"),
             new(ClaimTypes.NameIdentifier, ProviderKey),
         };
         if (emailVerified)

@@ -174,18 +174,43 @@ public class ProfileEmailsControllerGridTests
         _logger.ReceivedCalls().Should().BeEmpty();
     }
 
+    private static readonly (string Name, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>> Run)[] Mutations =
+    [
+        ("SetPrimary", (t, _, email) => t._controller.SetPrimary(email)),
+        ("SetEmailVisibility", (t, _, email) => t._controller.SetEmailVisibility(email, null)),
+        ("DeleteEmail", (t, _, email) => t._controller.DeleteEmail(email)),
+        ("ClearPrimary", (t, _, email) => t._controller.ClearPrimary(email)),
+        ("Unlink", (t, _, email) => t._controller.Unlink(email)),
+        ("AdminSetPrimary", (t, target, email) => t._controller.AdminSetPrimary(target, email)),
+        ("AdminSetVisibility", (t, target, email) => t._controller.AdminSetVisibility(target, email, null)),
+        ("AdminDeleteEmail", (t, target, email) => t._controller.AdminDeleteEmail(target, email)),
+        ("AdminClearPrimary", (t, target, email) => t._controller.AdminClearPrimary(target, email)),
+        ("AdminUnlink", (t, target, email) => t._controller.AdminUnlink(target, email)),
+    ];
+
+    public static Xunit.TheoryData<string, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>> RefusedMutations()
+    {
+        var cases = new Xunit.TheoryData<string, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>>();
+        foreach (var (name, run) in Mutations)
+            cases.Add(name, run);
+        return cases;
+    }
+
+    public static Xunit.TheoryData<string, bool, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>> FailedMutations()
+    {
+        var cases = new Xunit.TheoryData<string, bool, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>>();
+        foreach (var (name, run) in Mutations)
+        {
+            cases.Add(name, false, run);
+            cases.Add(name, true, run);
+        }
+        return cases;
+    }
+
     [HumansTheory]
-    [InlineData("SetPrimary")]
-    [InlineData("SetEmailVisibility")]
-    [InlineData("DeleteEmail")]
-    [InlineData("ClearPrimary")]
-    [InlineData("Unlink")]
-    [InlineData("AdminSetPrimary")]
-    [InlineData("AdminSetVisibility")]
-    [InlineData("AdminDeleteEmail")]
-    [InlineData("AdminClearPrimary")]
-    [InlineData("AdminUnlink")]
-    public async Task EmailMutation_RefusalLogsWarningWithReasonWithoutException(string action)
+    [Xunit.MemberData(nameof(RefusedMutations))]
+    public async Task EmailMutation_RefusalLogsWarningWithReasonWithoutException(
+        string action, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>> mutate)
     {
         const string reason = "Email mutation rejected by a guardrail";
         _userEmailService.SetPrimaryAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -201,22 +226,9 @@ public class ProfileEmailsControllerGridTests
         var emailId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
 
-        var result = action switch
-        {
-            "SetPrimary" => await _controller.SetPrimary(emailId),
-            "SetEmailVisibility" => await _controller.SetEmailVisibility(emailId, null),
-            "DeleteEmail" => await _controller.DeleteEmail(emailId),
-            "ClearPrimary" => await _controller.ClearPrimary(emailId),
-            "Unlink" => await _controller.Unlink(emailId),
-            "AdminSetPrimary" => await _controller.AdminSetPrimary(targetId, emailId),
-            "AdminSetVisibility" => await _controller.AdminSetVisibility(targetId, emailId, null),
-            "AdminDeleteEmail" => await _controller.AdminDeleteEmail(targetId, emailId),
-            "AdminClearPrimary" => await _controller.AdminClearPrimary(targetId, emailId),
-            "AdminUnlink" => await _controller.AdminUnlink(targetId, emailId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action)),
-        };
+        var result = await mutate(this, targetId, emailId);
 
-        result.Should().BeOfType<RedirectToActionResult>();
+        result.Should().BeOfType<RedirectToActionResult>(because: action);
         _controller.TempData["ErrorMessage"].Should().Be(reason);
         var arguments = _logger.ReceivedCalls().Should().ContainSingle(call =>
             string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)).Subject.GetArguments();
@@ -570,25 +582,9 @@ public class ProfileEmailsControllerGridTests
     }
 
     [HumansTheory]
-    [InlineData("delete", false)]
-    [InlineData("admin-delete", false)]
-    [InlineData("unlink", false)]
-    [InlineData("admin-unlink", false)]
-    [InlineData("admin-delete", true)]
-    [InlineData("admin-unlink", true)]
-    [InlineData("primary", false)]
-    [InlineData("primary", true)]
-    [InlineData("admin-primary", false)]
-    [InlineData("admin-primary", true)]
-    [InlineData("visibility", false)]
-    [InlineData("visibility", true)]
-    [InlineData("admin-visibility", false)]
-    [InlineData("admin-visibility", true)]
-    [InlineData("clear", false)]
-    [InlineData("clear", true)]
-    [InlineData("admin-clear", false)]
-    [InlineData("admin-clear", true)]
-    public async Task EmailMutation_DependencyFailuresPropagateWithoutRefusalFeedback(string action, bool validation)
+    [Xunit.MemberData(nameof(FailedMutations))]
+    public async Task EmailMutation_DependencyFailuresPropagateWithoutRefusalFeedback(
+        string action, bool validation, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>> mutate)
     {
         var row = Guid.NewGuid();
         Exception failure = validation ? new ValidationException("Private dependency diagnostic")
@@ -603,24 +599,9 @@ public class ProfileEmailsControllerGridTests
             .Returns(Task.FromException<DeleteEmailResult>(failure));
         _userEmailService.UnlinkAsync(_userId, row, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<UnlinkEmailResult>(failure));
-        Func<Task> act = async () =>
-        {
-            _ = action switch
-            {
-                "primary" => await _controller.SetPrimary(row),
-                "admin-primary" => await _controller.AdminSetPrimary(_userId, row),
-                "visibility" => await _controller.SetEmailVisibility(row, null),
-                "admin-visibility" => await _controller.AdminSetVisibility(_userId, row, null),
-                "clear" => await _controller.ClearPrimary(row),
-                "admin-clear" => await _controller.AdminClearPrimary(_userId, row),
-                "delete" => await _controller.DeleteEmail(row),
-                "admin-delete" => await _controller.AdminDeleteEmail(_userId, row),
-                "unlink" => await _controller.Unlink(row),
-                _ => await _controller.AdminUnlink(_userId, row),
-            };
-        };
+        Func<Task> act = () => mutate(this, _userId, row);
 
-        (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
+        (await act.Should().ThrowAsync<Exception>(because: action)).Which.Should().BeSameAs(failure);
         _controller.TempData.Should().BeEmpty();
     }
 

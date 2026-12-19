@@ -600,7 +600,7 @@ public class AuthorizationPolicyTests : IDisposable
     {
         var user = CreateUserWithRoles(RoleNames.Admin);
         var act = () => _authorizationService.AuthorizeAsync(user, "NonExistentPolicy");
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*NonExistentPolicy*");
     }
 
     private async Task<AuthorizationResult> AuthorizeAsync(string policyName, string role)

@@ -8,7 +8,7 @@ namespace Humans.Teams.Tests.Services;
 public class TeamEarlyEntryProjectionTests
 {
     [HumansFact]
-    public void Project_maps_each_grant_to_team_name_prefixed_source_and_preserves_date()
+    public void Project_PrefixesSourceWithTeamName()
     {
         var u1 = Guid.NewGuid();
         var grants = new List<TeamEarlyEntryGrant>

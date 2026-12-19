@@ -22,9 +22,9 @@ internal sealed class Repository(
         CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.MailerLiteSyncStates.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<MailerLiteSyncState?> GetSyncStateAsync(
+    public Task<MailerLiteSyncState?> GetSyncStateAsync(
         string key, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.MailerLiteSyncStates
+        RunAsync(ctx => ctx.MailerLiteSyncStates
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Key == key, ct), ct);
 

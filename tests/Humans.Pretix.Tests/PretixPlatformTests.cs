@@ -15,8 +15,8 @@ public class PretixPlatformTests
     private static readonly string Code = PretixPlatform.OrderCode(OrderId);
     private static readonly string OrderPath = $"{Api}orders/{Code}/";
 
-    private static PlatformOrderRequest Request(string culture = "es-ES", string currency = "EUR") => new(
-        OrderId, "nowhere2027", "Bea Buyer", "bea@example.org", currency, culture,
+    private static PlatformOrderRequest Request(string culture = "es-ES") => new(
+        OrderId, "nowhere2027", "Bea Buyer", "bea@example.org", "EUR", culture,
         [
             new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 22500, 0.21m, "Ana Holder"),
             new PlatformOrderLine(OrderLineKind.Donation, "Donation", 77500, 0m, null),
@@ -457,8 +457,8 @@ public class PretixPlatformTests
         payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe" }],
         refunds: refunds);
 
-    private static object RefundFee(Guid refundId, bool canceled = false) =>
-        new { id = 7, fee_type = "other", value = "-225.00", canceled, internal_type = $"humans-refund:{refundId}" };
+    private static object RefundFee(Guid refundId) =>
+        new { id = 7, fee_type = "other", value = "-225.00", canceled = false, internal_type = $"humans-refund:{refundId}" };
 
     private static object PaidOrderWithFee(Guid refundId) => Order(
         Code, status: "p", total: 775m,

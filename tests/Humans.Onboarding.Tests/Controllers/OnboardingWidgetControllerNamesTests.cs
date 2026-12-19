@@ -76,7 +76,7 @@ public class OnboardingWidgetControllerNamesTests
             new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
     }
 
-    private OnboardingWidgetController BuildSut(Guid userId, string lang = "en", OnboardingWidgetStep currentStep = OnboardingWidgetStep.Names)
+    private OnboardingWidgetController BuildSut(Guid userId, OnboardingWidgetStep currentStep = OnboardingWidgetStep.Names)
     {
         _state.GetCurrentStepAsync(userId, Arg.Any<CancellationToken>()).Returns(currentStep);
         var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, Microsoft.Extensions.Logging.Abstractions.NullLogger<OnboardingWidgetController>.Instance);
@@ -85,7 +85,7 @@ public class OnboardingWidgetControllerNamesTests
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())],
                 "test")),
         };
-        http.Request.Headers["Accept-Language"] = lang;
+        http.Request.Headers["Accept-Language"] = "en";
         ctrl.ControllerContext = new ControllerContext { HttpContext = http };
         return ctrl;
     }

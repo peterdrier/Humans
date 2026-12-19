@@ -221,14 +221,15 @@ public sealed class CachingTicketQueryServiceTests
     {
         await PrimeAsync(UserA, UserB);
         var plan = new AttendeeImportPlan([], 0);
+        var failure = new InvalidOperationException("participation failed");
         if (throws)
         {
             _import.ApplyAsync(plan, Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException<AttendeeImportResult>(new InvalidOperationException("participation failed")));
+                .Returns(Task.FromException<AttendeeImportResult>(failure));
         }
 
         var apply = () => _decorator.ApplyAsync(plan, new HashSet<Guid>());
-        if (throws) await apply.Should().ThrowAsync<InvalidOperationException>();
+        if (throws) (await apply.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         else await apply();
 
         await AssertReloadedAsync(orders: true, reloaded: [UserA, UserB], kept: []);
@@ -336,11 +337,10 @@ public sealed class CachingTicketQueryServiceTests
 
     private static TicketAttendeeInfo MakeAttendee(
         Guid? matchedUserId,
-        TicketAttendeeStatus status,
-        string? email = null) => new(
+        TicketAttendeeStatus status) => new(
             Id: Guid.NewGuid(),
             AttendeeName: "Attendee",
-            AttendeeEmail: email,
+            AttendeeEmail: null,
             TicketTypeName: "Full Week",
             Status: status,
             MatchedUserId: matchedUserId);

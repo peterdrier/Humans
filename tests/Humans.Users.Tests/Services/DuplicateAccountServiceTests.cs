@@ -24,9 +24,7 @@ public sealed class DuplicateAccountServiceTests
         new() { Id = Guid.NewGuid(), UserId = userId, Email = address, IsVerified = verified, IsPrimary = primary };
 
     private static UserInfo MakeInfo(
-        Guid userId, string? identityEmailColumn = null,
-        Instant? mergedAt = null, Guid? mergedToUserId = null,
-        params UserEmail[] emails)
+        Guid userId, string? identityEmailColumn = null, params UserEmail[] emails)
     {
         var user = new User
         {
@@ -35,8 +33,6 @@ public sealed class DuplicateAccountServiceTests
             PreferredLanguage = "en",
             CreatedAt = Now,
             Email = identityEmailColumn,
-            MergedAt = mergedAt,
-            MergedToUserId = mergedToUserId,
         };
         var profile = new Profile
         {

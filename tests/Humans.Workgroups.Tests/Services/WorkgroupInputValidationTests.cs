@@ -15,32 +15,39 @@ namespace Humans.Workgroups.Tests.Services;
 public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
 {
     [HumansTheory]
-    [InlineData("apply", "javascript:alert(1)")]
-    [InlineData("existing", "javascript:alert(1)")]
-    [InlineData("edit", "javascript:alert(1)")]
-    [InlineData("apply", "data:text/html,hello")]
-    [InlineData("apply", "//discord.com/channels/123")]
-    [InlineData("apply", "ftp://example.org/channel")]
-    public async Task DiscordLink_RejectsUnsafeUrlsBeforeMutation(string path, string url)
+    [InlineData("javascript:alert(1)")]
+    [InlineData("data:text/html,hello")]
+    [InlineData("//discord.com/channels/123")]
+    [InlineData("ftp://example.org/channel")]
+    public Task Apply_UnsafeDiscordUrl_IsRejectedBeforeMutation(string url) => AssertDiscordRejectedAsync(url,
+        async (service, actor, _, application) => await service.As(Caller, actor).ApplyAsync(application));
+
+    [HumansFact]
+    public Task RegisterExisting_UnsafeDiscordUrl_IsRejectedBeforeMutation() => AssertDiscordRejectedAsync(
+        "javascript:alert(1)",
+        async (service, actor, _, application) => await service.As(Caller, actor).RegisterExistingAsync(
+            new WorkgroupBootstrap(application, actor, Clock.GetCurrentInstant())));
+
+    [HumansFact]
+    public Task EditRegister_UnsafeDiscordUrl_IsRejectedBeforeMutation() => AssertDiscordRejectedAsync(
+        "javascript:alert(1)",
+        async (service, actor, groupId, application) => await service.As(Caller, actor).EditRegisterAsync(groupId,
+            new WorkgroupRegisterEdit(application.Name, application.Purpose, application.Deliverable,
+                application.DeliverableKind, application.Audience, null, application.DiscordChannelUrl)));
+
+    private async Task AssertDiscordRejectedAsync(
+        string url,
+        Func<WorkgroupService, Guid, Guid, WorkgroupApplication, Task<WorkgroupMutationResult>> write)
     {
         var group = await SeedWorkgroupAsync();
         var actor = group.Members.Single().UserId;
         var service = NewService();
         var application = new WorkgroupApplication("New group", "Purpose", "Report",
             WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, url, null);
-        WorkgroupMutationResult result;
-        if (string.Equals(path, "edit", StringComparison.Ordinal))
-            result = await service.As(Caller, actor).EditRegisterAsync(group.Id,
-                new WorkgroupRegisterEdit(application.Name, application.Purpose, application.Deliverable,
-                    application.DeliverableKind, application.Audience, null, url));
-        else if (string.Equals(path, "existing", StringComparison.Ordinal))
-            result = await service.As(Caller, actor).RegisterExistingAsync(
-                new WorkgroupBootstrap(application, actor, Clock.GetCurrentInstant()));
-        else
-            result = await service.As(Caller, actor).ApplyAsync(application);
+        var result = await write(service, actor, group.Id, application);
 
         result.Refusal.Should().NotBeNull();
-        result.Refusal!.Key.Should().Be("Workgroups_Error_DiscordUrlInvalid");
+        result.Refusal.Key.Should().Be("Workgroups_Error_DiscordUrlInvalid");
         await using var db = OpenContext();
         var saved = (await db.Workgroups.ToListAsync()).Should().ContainSingle().Subject;
         saved.Name.Should().Be(group.Name);
@@ -163,26 +170,27 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         entries.Should().ContainSingle().Which.Body.Should().Be(original);
     }
 
-    [HumansTheory]
-    [InlineData("Refuse")]
-    [InlineData("Withdraw")]
-    [InlineData("Close")]
-    public async Task LifecycleReasons_RejectOverflowBeforeChangingTheGroup(string action)
+    [HumansFact]
+    public Task Refuse_ReasonOverflow_IsRejectedBeforeChange() => AssertReasonOverflowAsync(WorkgroupStatus.Applied,
+        (service, actor, group, reason) => service.As(Caller, actor).RefuseAsync(group, reason));
+
+    [HumansFact]
+    public Task Withdraw_ReasonOverflow_IsRejectedBeforeChange() => AssertReasonOverflowAsync(WorkgroupStatus.Active,
+        (service, actor, group, reason) => service.As(Caller, actor).WithdrawAsync(group, reason));
+
+    [HumansFact]
+    public Task Close_ReasonOverflow_IsRejectedBeforeChange() => AssertReasonOverflowAsync(WorkgroupStatus.Active,
+        (service, actor, group, reason) => service.As(Caller, actor).CloseAsync(group, reason));
+
+    private async Task AssertReasonOverflowAsync(
+        WorkgroupStatus initialStatus, Func<WorkgroupService, Guid, Guid, string, Task<WorkgroupMutationResult>> end)
     {
-        var initialStatus = string.Equals(action, "Refuse", StringComparison.Ordinal)
-            ? WorkgroupStatus.Applied : WorkgroupStatus.Active;
         var group = await SeedWorkgroupAsync(status: initialStatus);
         var service = NewService();
         var actor = SeedUser();
         var reason = new string('x', 4001);
-        var act = () => action switch
-        {
-            "Refuse" => service.As(Caller, actor).RefuseAsync(group.Id, reason),
-            "Withdraw" => service.As(Caller, actor).WithdrawAsync(group.Id, reason),
-            _ => service.As(Caller, actor).CloseAsync(group.Id, reason),
-        };
 
-        var refusal = (await act()).Refusal;
+        var refusal = (await end(service, actor, group.Id, reason)).Refusal;
         refusal.Should().NotBeNull();
         refusal.Key.Should().Be(WorkgroupErrorKeys.TextTooLong);
         refusal.Args.Should().Equal(4000);
@@ -206,71 +214,102 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
     }
 
     [HumansTheory]
-    [InlineData("Disposition", false)]
-    [InlineData("Disposition", true)]
-    [InlineData("Comment", false)]
-    [InlineData("Comment", true)]
-    [InlineData("Response", false)]
-    [InlineData("Response", true)]
-    [InlineData("CategoryResponse", false)]
-    [InlineData("CategoryResponse", true)]
-    [InlineData("Hide", false)]
-    [InlineData("Hide", true)]
-    public async Task DocumentText_EnforcesTheStorageLimitAfterTrimming(string action, bool overflow)
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Disposition_NoteAtStorageLimit_IsEnforcedAfterTrimming(bool overflow) => AssertTextLimitAsync(
+        overflow, WorkgroupDocumentStatus.Delivered, 4000,
+        (service, actor, document, _, text) => service.As(Caller, actor)
+            .RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, text),
+        (stored, content) =>
+        {
+            stored.Document.DispositionNote.Should().Be(overflow ? null : content);
+            stored.Document.Disposition.Should().Be(overflow ? null : WorkgroupDisposition.Accepted);
+        });
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Comment_TextAtStorageLimit_IsEnforcedAfterTrimming(bool overflow) => AssertTextLimitAsync(
+        overflow, WorkgroupDocumentStatus.Published, 4000,
+        async (service, actor, document, _, text) => await service.As(Caller, actor).AddCommentAsync(document.Id, "Scope", text),
+        (stored, _) => stored.CommentCount.Should().Be(overflow ? 2 : 3));
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Response_TextAtStorageLimit_IsEnforcedAfterTrimming(bool overflow) => AssertTextLimitAsync(
+        overflow, WorkgroupDocumentStatus.Published, 4000,
+        (service, actor, _, comment, text) => service.As(Caller, actor)
+            .RespondToCommentAsync(comment.Id, WorkgroupCommentDisposition.Accepted, text),
+        (stored, content) =>
+        {
+            stored.Comment.Response.Should().Be(overflow ? null : content);
+            stored.Comment.Disposition.Should().Be(overflow ? WorkgroupCommentDisposition.Pending : WorkgroupCommentDisposition.Accepted);
+            stored.Second.Response.Should().BeNull();
+        });
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CategoryResponse_TextAtStorageLimit_IsEnforcedAfterTrimming(bool overflow) => AssertTextLimitAsync(
+        overflow, WorkgroupDocumentStatus.Published, 4000,
+        (service, actor, document, _, text) => service.As(Caller, actor)
+            .RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, text),
+        (stored, content) =>
+        {
+            stored.Comment.Response.Should().Be(overflow ? null : content);
+            stored.Comment.Disposition.Should().Be(overflow ? WorkgroupCommentDisposition.Pending : WorkgroupCommentDisposition.Accepted);
+            stored.Second.Response.Should().Be(overflow ? null : content);
+        });
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Hide_ReasonAtStorageLimit_IsEnforcedAfterTrimming(bool overflow) => AssertTextLimitAsync(
+        overflow, WorkgroupDocumentStatus.Published, 500,
+        (service, actor, _, comment, text) => service.As(Caller, actor).HideCommentAsync(comment.Id, text),
+        (stored, content) =>
+        {
+            stored.Comment.HiddenReason.Should().Be(overflow ? null : content);
+            stored.Comment.HiddenAt.HasValue.Should().Be(!overflow);
+        });
+
+    private sealed record StoredText(
+        WorkgroupDocument Document, WorkgroupDocumentComment Comment, WorkgroupDocumentComment Second, int CommentCount);
+
+    private async Task AssertTextLimitAsync(
+        bool overflow, WorkgroupDocumentStatus status, int limit,
+        Func<WorkgroupService, Guid, WorkgroupDocument, WorkgroupDocumentComment, string, Task<WorkgroupMutationResult>> write,
+        Action<StoredText, string> verify)
     {
         var group = await SeedWorkgroupAsync();
         var actor = group.Members.Single().UserId;
         var now = Clock.GetCurrentInstant();
-        var document = await AddDocumentAsync(group.Id,
-            status: action is "Disposition" ? WorkgroupDocumentStatus.Delivered : WorkgroupDocumentStatus.Published,
+        var document = await AddDocumentAsync(group.Id, status,
             categories: ["Scope"], opensAt: now - Duration.FromHours(1), closesAt: now + Duration.FromHours(1));
         var comment = await AddCommentAsync(document.Id, authorUserId: actor);
         var second = await AddCommentAsync(document.Id, authorUserId: actor);
-        var limit = action is "Hide" ? 500 : 4000;
         var content = new string('x', limit + (overflow ? 1 : 0));
         var text = "  " + content + "  ";
         var service = NewService();
 
-        WorkgroupMutationResult result = action switch
-        {
-            "Disposition" => await service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, text),
-            "Comment" => await service.As(Caller, actor).AddCommentAsync(document.Id, "Scope", text),
-            "Response" => await service.As(Caller, actor).RespondToCommentAsync(comment.Id, WorkgroupCommentDisposition.Accepted, text),
-            "CategoryResponse" => await service.As(Caller, actor).RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, text),
-            _ => await service.As(Caller, actor).HideCommentAsync(comment.Id, text),
-        };
+        var result = await write(service, actor, document, comment, text);
 
         if (overflow)
         {
             result.Refusal.Should().NotBeNull();
-            result.Refusal!.Key.Should().Be(WorkgroupErrorKeys.TextTooLong);
+            result.Refusal.Key.Should().Be(WorkgroupErrorKeys.TextTooLong);
             result.Refusal.Args.Should().Equal(limit);
         }
         else
             result.Refusal.Should().BeNull();
 
         await using var ctx = OpenContext();
-        var storedDocument = await ctx.Documents.SingleAsync(d => d.Id == document.Id);
-        var storedComment = await ctx.Comments.SingleAsync(c => c.Id == comment.Id);
-        var storedSecond = await ctx.Comments.SingleAsync(c => c.Id == second.Id);
-        if (action is "Disposition")
-        {
-            storedDocument.DispositionNote.Should().Be(overflow ? null : content);
-            storedDocument.Disposition.Should().Be(overflow ? null : WorkgroupDisposition.Accepted);
-        }
-        else if (action is "Comment")
-            (await ctx.Comments.CountAsync(c => c.DocumentId == document.Id)).Should().Be(overflow ? 2 : 3);
-        else if (action is "Hide")
-        {
-            storedComment.HiddenReason.Should().Be(overflow ? null : content);
-            storedComment.HiddenAt.HasValue.Should().Be(!overflow);
-        }
-        else
-        {
-            storedComment.Response.Should().Be(overflow ? null : content);
-            storedComment.Disposition.Should().Be(overflow ? WorkgroupCommentDisposition.Pending : WorkgroupCommentDisposition.Accepted);
-            storedSecond.Response.Should().Be(!overflow && action is "CategoryResponse" ? content : null);
-        }
+        verify(new StoredText(
+            await ctx.Documents.SingleAsync(d => d.Id == document.Id),
+            await ctx.Comments.SingleAsync(c => c.Id == comment.Id),
+            await ctx.Comments.SingleAsync(c => c.Id == second.Id),
+            await ctx.Comments.CountAsync(c => c.DocumentId == document.Id)), content);
         if (overflow)
         {
             (await ctx.LogEntries.AnyAsync(e => e.WorkgroupId == group.Id)).Should().BeFalse();

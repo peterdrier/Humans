@@ -104,24 +104,47 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         messages.Should().ContainSingle().Which.UserId.Should().Be(live);
     }
 
-    [HumansTheory]
-    [InlineData("register")]
-    [InlineData("refer")]
-    [InlineData("refuse")]
-    [InlineData("withdraw")]
-    [InlineData("close")]
-    [InlineData("done")]
-    [InlineData("reactivate")]
-    [InlineData("scope")]
-    [InlineData("budget")]
-    public async Task WorkgroupEdit_LogSaveFailure_ChangesNothing(string action)
+    [HumansFact]
+    public Task Register_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Applied,
+        (service, actor, group) => service.As(Caller, actor).RegisterAsync(group.Id));
+
+    [HumansFact]
+    public Task Refer_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Applied,
+        (service, actor, group) => service.As(Caller, actor).ReferAsync(group.Id, "Review"));
+
+    [HumansFact]
+    public Task Refuse_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Applied,
+        (service, actor, group) => service.As(Caller, actor).RefuseAsync(group.Id, "Refused"));
+
+    [HumansFact]
+    public Task Withdraw_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Active,
+        (service, actor, group) => service.As(Caller, actor).WithdrawAsync(group.Id, "Withdrawn"));
+
+    [HumansFact]
+    public Task Close_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Active,
+        (service, actor, group) => service.As(Caller, actor).CloseAsync(group.Id, "Quiet"));
+
+    [HumansFact]
+    public Task MarkDone_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Active,
+        (service, actor, group) => service.As(Caller, actor).MarkDoneAsync(group.Id, WorkgroupDormantReason.Delivered));
+
+    [HumansFact]
+    public Task Reactivate_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Dormant,
+        (service, actor, group) => service.As(Caller, actor).ReactivateAsync(group.Id));
+
+    [HumansFact]
+    public Task EditRegister_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Active,
+        (service, actor, group) => service.As(Caller, actor).EditRegisterAsync(group.Id,
+            new WorkgroupRegisterEdit(group.Name, group.Purpose, "Changed deliverable",
+                group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl)));
+
+    [HumansFact]
+    public Task SetBudget_LogSaveFailure_ChangesNothing() => AssertLogSaveFailureAsync(WorkgroupStatus.Active,
+        (service, actor, group) => service.As(Caller, actor).SetBudgetAsync(group.Id, new WorkgroupBudgetSave(200m, null)));
+
+    private async Task AssertLogSaveFailureAsync(
+        WorkgroupStatus status, Func<WorkgroupService, Guid, Workgroup, Task> write)
     {
-        var status = action switch
-        {
-            "register" or "refer" or "refuse" => WorkgroupStatus.Applied,
-            "reactivate" => WorkgroupStatus.Dormant,
-            _ => WorkgroupStatus.Active,
-        };
         var group = await SeedWorkgroupAsync(status: status);
         group.DriveFolderId = "group-folder";
         group.HoldedAccountNumber = 62900160;
@@ -134,20 +157,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
                 (DbContextOptions<WorkgroupsDbContext>)Db.GetService<IDbContextOptions>())
             .AddInterceptors(new FailWorkgroupLogSave()).Options;
         var service = NewService(new WorkgroupRepository(new TestDbContextFactory<WorkgroupsDbContext>(options)));
-        Func<Task> mutate = action switch
-        {
-            "register" => () => service.As(Caller, actor).RegisterAsync(group.Id),
-            "refer" => () => service.As(Caller, actor).ReferAsync(group.Id, "Review"),
-            "refuse" => () => service.As(Caller, actor).RefuseAsync(group.Id, "Refused"),
-            "withdraw" => () => service.As(Caller, actor).WithdrawAsync(group.Id, "Withdrawn"),
-            "close" => () => service.As(Caller, actor).CloseAsync(group.Id, "Quiet"),
-            "done" => () => service.As(Caller, actor).MarkDoneAsync(group.Id, WorkgroupDormantReason.Delivered),
-            "reactivate" => () => service.As(Caller, actor).ReactivateAsync(group.Id),
-            "scope" => () => service.As(Caller, actor).EditRegisterAsync(group.Id,
-                new WorkgroupRegisterEdit(group.Name, group.Purpose, "Changed deliverable",
-                    group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl)),
-            _ => () => service.As(Caller, actor).SetBudgetAsync(group.Id, new WorkgroupBudgetSave(200m, null)),
-        };
+        Func<Task> mutate = () => write(service, actor, group);
 
         await mutate.Should().ThrowAsync<IOException>();
 
@@ -234,22 +244,46 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         (await db.Workgroups.SingleAsync(w => w.Id == group.Id)).Status.Should().Be(WorkgroupStatus.Referred);
     }
 
-    [HumansTheory]
-    [InlineData("refer")]
-    [InlineData("refuse")]
-    [InlineData("withdraw")]
-    [InlineData("close")]
-    [InlineData("done")]
-    [InlineData("reactivate")]
-    [InlineData("disposition")]
-    public async Task Lifecycle_CommittedWriteFinishesAfterRequestCancellation(string action)
+    [HumansFact]
+    public Task Refer_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupStatus.Applied, notifies: false, accountActive: null,
+        (service, actor, group, _, ct) => service.As(Caller, actor).ReferAsync(group.Id, "Review", ct));
+
+    [HumansFact]
+    public Task Refuse_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupStatus.Applied, notifies: true, accountActive: null,
+        (service, actor, group, _, ct) => service.As(Caller, actor).RefuseAsync(group.Id, "Refused", ct));
+
+    [HumansFact]
+    public Task Withdraw_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupStatus.Active, notifies: true, accountActive: false,
+        (service, actor, group, _, ct) => service.As(Caller, actor).WithdrawAsync(group.Id, "Withdrawn", ct));
+
+    [HumansFact]
+    public Task Close_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupStatus.Active, notifies: true, accountActive: false,
+        (service, actor, group, _, ct) => service.As(Caller, actor).CloseAsync(group.Id, "Quiet", ct));
+
+    [HumansFact]
+    public Task MarkDone_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupStatus.Active, notifies: true, accountActive: false,
+        (service, actor, group, _, ct) => service.As(Caller, actor).MarkDoneAsync(group.Id, WorkgroupDormantReason.Delivered, ct));
+
+    [HumansFact]
+    public Task Reactivate_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupStatus.Dormant, notifies: true, accountActive: true,
+        (service, actor, group, _, ct) => service.As(Caller, actor).ReactivateAsync(group.Id, ct));
+
+    [HumansFact]
+    public Task Disposition_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupStatus.Active, notifies: true, accountActive: null,
+        (service, actor, _, document, ct) => service.As(Caller, actor)
+            .RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Accepted", ct));
+
+    private async Task AssertCommittedWriteAsync(
+        WorkgroupStatus status, bool notifies, bool? accountActive,
+        Func<WorkgroupService, Guid, Workgroup, WorkgroupDocument, CancellationToken, Task> write)
     {
-        var status = action switch
-        {
-            "refer" or "refuse" => WorkgroupStatus.Applied,
-            "reactivate" => WorkgroupStatus.Dormant,
-            _ => WorkgroupStatus.Active,
-        };
         var group = await SeedWorkgroupAsync(status: status);
         group.HoldedAccountNumber = 62900160;
         await Db.SaveChangesAsync();
@@ -284,16 +318,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             .Returns(c => real.AddLogEntryAsync(c.Arg<WorkgroupLogEntry>(), c.Arg<CancellationToken>()));
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([actor]);
         var service = NewService(repository);
-        Func<Task> mutate = action switch
-        {
-            "refer" => () => service.As(Caller, actor).ReferAsync(group.Id, "Review", cancellation.Token),
-            "refuse" => () => service.As(Caller, actor).RefuseAsync(group.Id, "Refused", cancellation.Token),
-            "withdraw" => () => service.As(Caller, actor).WithdrawAsync(group.Id, "Withdrawn", cancellation.Token),
-            "close" => () => service.As(Caller, actor).CloseAsync(group.Id, "Quiet", cancellation.Token),
-            "done" => () => service.As(Caller, actor).MarkDoneAsync(group.Id, WorkgroupDormantReason.Delivered, cancellation.Token),
-            "reactivate" => () => service.As(Caller, actor).ReactivateAsync(group.Id, cancellation.Token),
-            _ => () => service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Accepted", cancellation.Token),
-        };
+        Func<Task> mutate = () => write(service, actor, group, document, cancellation.Token);
 
         await mutate.Should().NotThrowAsync();
 
@@ -301,16 +326,15 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id)).Should().Be(1);
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         AuditLog.ReceivedCalls().Should().ContainSingle();
-        if (string.Equals(action, "refer", StringComparison.Ordinal))
-            NotificationCalls().Should().BeEmpty();
-        else
+        if (notifies)
             NotificationCalls().Should().ContainSingle().Which.GetArguments()
                 .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
+        else
+            NotificationCalls().Should().BeEmpty();
         Email.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
             .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
-        if (action is "withdraw" or "close" or "done" or "reactivate")
-            await Finance.Received(1).SetExpenseAccountActiveAsync(62900160,
-                string.Equals(action, "reactivate", StringComparison.Ordinal), CancellationToken.None);
+        if (accountActive is { } active)
+            await Finance.Received(1).SetExpenseAccountActiveAsync(62900160, active, CancellationToken.None);
     }
 
     [HumansTheory]

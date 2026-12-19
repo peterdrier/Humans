@@ -10,8 +10,8 @@ namespace Humans.Governance.Data;
 internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContext> factory)
     : SectionRepository<GovernanceDbContext>(factory), IApplicationRepository, IMembershipTierRepository
 {
-    public async Task<MemberApplication?> GetByIdAsync(Guid applicationId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Applications
+    public Task<MemberApplication?> GetByIdAsync(Guid applicationId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Applications
             .Include(a => a.BoardVotes)
             .FirstOrDefaultAsync(a => a.Id == applicationId, ct), ct);
 
@@ -69,8 +69,8 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         return (items, totalCount);
     }
 
-    public async Task AddAsync(MemberApplication application, CancellationToken ct = default) =>
-        await InsertAsync(application, ct);
+    public Task AddAsync(MemberApplication application, CancellationToken ct = default) =>
+        InsertAsync(application, ct);
 
     public async Task UpdateAsync(MemberApplication application, CancellationToken ct = default)
     {
@@ -303,13 +303,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    private async Task<T> WithContextAsync<T>(
+    private Task<T> WithContextAsync<T>(
         Func<GovernanceDbContext, Task<T>> action,
         CancellationToken ct) =>
-        await RunAsync(ctx => action(ctx), ct);
+        RunAsync(ctx => action(ctx), ct);
 
-    public async Task<MembershipTierRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
+    public Task<MembershipTierRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
 
     public async Task<IReadOnlyList<MembershipTierRecord>> GetAllAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().ToListAsync(ct), ct);

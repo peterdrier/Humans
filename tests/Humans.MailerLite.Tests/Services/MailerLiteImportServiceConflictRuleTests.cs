@@ -189,15 +189,15 @@ internal sealed class ApplyHarness
 /// </summary>
 internal sealed class PrefsVerifier(ICommunicationPreferenceWrite mock)
 {
-    public async Task AssertUpdatedAsync(Guid userId, MessageCategory category, bool optedOut, string source)
+    public Task AssertUpdatedAsync(Guid userId, MessageCategory category, bool optedOut, string source)
     {
-        await mock.Received(1).UpdatePreferenceAsync(
+        return mock.Received(1).UpdatePreferenceAsync(
             userId, category, optedOut, source, Arg.Any<CancellationToken>());
     }
 
-    public async Task AssertNotUpdatedAsync(Guid userId, MessageCategory category)
+    public Task AssertNotUpdatedAsync(Guid userId, MessageCategory category)
     {
-        await mock.DidNotReceive().UpdatePreferenceAsync(
+        return mock.DidNotReceive().UpdatePreferenceAsync(
             userId, category, Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 }

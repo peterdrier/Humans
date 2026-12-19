@@ -91,8 +91,8 @@ public sealed class GrantTests : GrantsTestHarness
         Email.ReceivedCalls().Should().BeEmpty();
     }
 
-    private Task ReceivedNoticeAsync(NotificationSourceDefinition source, Guid recipient, int times = 1) =>
-        Notifications.Received(times).SendAsync(source, NotificationClass.Informational, NotificationPriority.Normal,
+    private Task ReceivedNoticeAsync(NotificationSourceDefinition source, Guid recipient) =>
+        Notifications.Received().SendAsync(source, NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.SequenceEqual(new[] { recipient })),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<CancellationToken>());

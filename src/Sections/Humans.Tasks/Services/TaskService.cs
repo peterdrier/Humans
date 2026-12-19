@@ -173,29 +173,29 @@ internal sealed class TaskService(
         return await SetStatusAsync(taskId, status, blockedNote, actor, ct);
     }
 
-    public async Task<TaskResult> DeleteAsync(Guid taskId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => DeleteAsync(taskId, actor, ct), ct);
+    public Task<TaskResult> DeleteAsync(Guid taskId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => DeleteAsync(taskId, actor, ct), ct);
 
-    public async Task<TaskResult> AssignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => AssignAsync(taskId, userId, actor, ct), ct);
+    public Task<TaskResult> AssignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => AssignAsync(taskId, userId, actor, ct), ct);
 
-    public async Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => UnassignAsync(taskId, userId, actor, ct), ct);
+    public Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => UnassignAsync(taskId, userId, actor, ct), ct);
 
     /// <summary>A task the caller cannot see is not there to wait on.</summary>
-    public async Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, async actor => await GetTaskAsync(dependsOnTaskId, ct) is null
+    public Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, async actor => await GetTaskAsync(dependsOnTaskId, ct) is null
             ? Refuse("Tasks_Refusal_NoTask", actor, taskId)
             : await AddDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
 
-    public async Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => RemoveDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
+    public Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => RemoveDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
 
-    public async Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => ApproveRequestAsync(taskId, userId, actor, ct), ct);
+    public Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => ApproveRequestAsync(taskId, userId, actor, ct), ct);
 
-    public async Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => DeclineRequestAsync(taskId, userId, reason, actor, ct), ct);
+    public Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => DeclineRequestAsync(taskId, userId, reason, actor, ct), ct);
 
     /// <summary>A task the caller cannot see cannot be claimed.</summary>
     public async Task<TaskResult> ClaimAsync(Guid taskId, CancellationToken ct = default)

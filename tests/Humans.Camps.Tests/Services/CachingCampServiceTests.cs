@@ -135,7 +135,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         });
         Func<Task> warm = () => _service.GetCampsForYearAsync(2026);
 
-        await warm.Should().ThrowAsync<InvalidOperationException>();
+        await warm.Should().ThrowAsync<InvalidOperationException>().WithMessage("Second camp load failed");
         _service.AsReadOnlyDictionary.Should().BeEmpty();
         source.Remove(publishedId);
         fail = false;

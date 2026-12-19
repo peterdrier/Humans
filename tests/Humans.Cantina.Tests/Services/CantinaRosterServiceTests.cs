@@ -181,13 +181,12 @@ public class CantinaRosterServiceTests
         string? dietary = null,
         IReadOnlyList<string>? allergies = null,
         string? allergyOther = null,
-        IReadOnlyList<string>? intolerances = null,
-        string? intoleranceOther = null) => (
+        IReadOnlyList<string>? intolerances = null) => (
         userId,
         UserFixtures.Profile(), burner,
         dietary is null && allergies is null && intolerances is null
             ? null
-            : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther));
+            : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], null));
 
     private static EventSettingsInfo ActiveEvent() => new(
         Id: Guid.NewGuid(),

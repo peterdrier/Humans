@@ -18,8 +18,8 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    public async Task<Container?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Containers
+    public Task<Container?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Containers
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
@@ -100,9 +100,9 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             .ToListAsync(ct);
     }
 
-    public async Task<ContainerPlacement?> GetPlacementAsync(
+    public Task<ContainerPlacement?> GetPlacementAsync(
         Guid containerId, PlacementEventKey key, CancellationToken ct = default) =>
-        await RunAsync(ctx => OfEvent(ctx.ContainerPlacements.AsNoTracking(), key)
+        RunAsync(ctx => OfEvent(ctx.ContainerPlacements.AsNoTracking(), key)
             .FirstOrDefaultAsync(p => p.ContainerId == containerId, ct), ct);
 
     public async Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(

@@ -129,62 +129,41 @@ public class MailerLiteClientRetryTests
         client.LastFetchedAt.Should().NotBeNull();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("null-subscribers")]
-    [Xunit.InlineData("null-groups")]
-    [Xunit.InlineData("null-subscriber-item")]
-    [Xunit.InlineData("null-group-item")]
-    [Xunit.InlineData("repeated-cursor")]
-    [Xunit.InlineData("wrong-group-page")]
-    [Xunit.InlineData("invalid-last-page")]
-    [Xunit.InlineData("missing-group-id")]
-    [Xunit.InlineData("blank-group-id")]
-    [Xunit.InlineData("missing-group-name")]
-    [Xunit.InlineData("blank-group-name")]
-    [Xunit.InlineData("missing-subscriber-cursor")]
-    [Xunit.InlineData("mistyped-subscriber-cursor")]
-    [Xunit.InlineData("mistyped-group-page")]
-    public async Task RefreshAsync_InvalidPagination_DiscardsSnapshot(string shape)
+    private const string ActiveSubscriberPage = """{"data":[{"id":"sub-1","email":"alice@example.org","status":"active"}],"meta":{"next_cursor":null}}""";
+
+    public static IEnumerable<object[]> InvalidPaginationPages()
     {
-        const string subscriberPage = """{"data":[{"id":"sub-1","email":"alice@example.org","status":"active"}],"meta":{"next_cursor":null}}""";
+        const string repeatedPage = """{"data":[],"meta":{"next_cursor":"same-cursor"}}""";
+        yield return [new[] { "null" }, HumansGroupPage];
+        yield return [new[] { ActiveSubscriberPage.Replace("\"next_cursor\":null", "", StringComparison.Ordinal) }, HumansGroupPage];
+        yield return [new[] { ActiveSubscriberPage.Replace("\"next_cursor\":null", "\"next_cursor\":false", StringComparison.Ordinal) }, HumansGroupPage];
+        yield return [new[] { """{"data":[null],"meta":{"next_cursor":null}}""" }, HumansGroupPage];
+        // The third page bounds the broken pre-fix walk so the repro cannot hang.
+        yield return [new[] { repeatedPage, repeatedPage, """{"data":[],"meta":{"next_cursor":null}}""" }, HumansGroupPage];
+        yield return [new[] { ActiveSubscriberPage }, "null"];
+        yield return [new[] { ActiveSubscriberPage }, """{"data":[null],"meta":{"current_page":1,"last_page":1}}"""];
+        yield return [new[] { ActiveSubscriberPage }, HumansGroupPage.Replace("\"id\":\"42\",", "", StringComparison.Ordinal)];
+        yield return [new[] { ActiveSubscriberPage }, HumansGroupPage.Replace("\"id\":\"42\"", "\"id\":\"  \"", StringComparison.Ordinal)];
+        yield return [new[] { ActiveSubscriberPage }, HumansGroupPage.Replace("\"name\":\"Humans - Test\",", "", StringComparison.Ordinal)];
+        yield return [new[] { ActiveSubscriberPage }, HumansGroupPage.Replace("\"name\":\"Humans - Test\"", "\"name\":\"  \"", StringComparison.Ordinal)];
+        yield return [new[] { ActiveSubscriberPage }, HumansGroupPage.Replace("\"current_page\":1", "\"current_page\":2", StringComparison.Ordinal)];
+        yield return [new[] { ActiveSubscriberPage }, HumansGroupPage.Replace("\"current_page\":1", "\"current_page\":\"bad\"", StringComparison.Ordinal)];
+        yield return [new[] { ActiveSubscriberPage }, HumansGroupPage.Replace("\"last_page\":1", "\"last_page\":0", StringComparison.Ordinal)];
+    }
+
+    [HumansTheory]
+    [Xunit.MemberData(nameof(InvalidPaginationPages))]
+    public async Task RefreshAsync_InvalidPagination_DiscardsSnapshot(string[] refreshSubscriberPages, string refreshGroupPage)
+    {
         var handler = new ScriptedHandler();
-        handler.EnqueueJson(HttpStatusCode.OK, subscriberPage);
+        handler.EnqueueJson(HttpStatusCode.OK, ActiveSubscriberPage);
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
         var client = NewClient(handler);
         _ = await client.GetAccountSummaryAsync();
 
-        if (string.Equals(shape, "null-subscribers", StringComparison.Ordinal))
-            handler.EnqueueJson(HttpStatusCode.OK, "null");
-        else if (string.Equals(shape, "missing-subscriber-cursor", StringComparison.Ordinal))
-            handler.EnqueueJson(HttpStatusCode.OK, subscriberPage.Replace("\"next_cursor\":null", "", StringComparison.Ordinal));
-        else if (string.Equals(shape, "mistyped-subscriber-cursor", StringComparison.Ordinal))
-            handler.EnqueueJson(HttpStatusCode.OK, subscriberPage.Replace("\"next_cursor\":null", "\"next_cursor\":false", StringComparison.Ordinal));
-        else if (string.Equals(shape, "null-subscriber-item", StringComparison.Ordinal))
-            handler.EnqueueJson(HttpStatusCode.OK, """{"data":[null],"meta":{"next_cursor":null}}""");
-        else if (string.Equals(shape, "repeated-cursor", StringComparison.Ordinal))
-        {
-            const string repeatedPage = """{"data":[],"meta":{"next_cursor":"same-cursor"}}""";
-            handler.EnqueueJson(HttpStatusCode.OK, repeatedPage);
-            handler.EnqueueJson(HttpStatusCode.OK, repeatedPage);
-            // Bounds the broken pre-fix walk so the repro cannot hang.
-            handler.EnqueueJson(HttpStatusCode.OK, """{"data":[],"meta":{"next_cursor":null}}""");
-        }
-        else
-            handler.EnqueueJson(HttpStatusCode.OK, subscriberPage);
-        var groupPage = shape switch
-        {
-            "null-groups" => "null",
-            "null-group-item" => """{"data":[null],"meta":{"current_page":1,"last_page":1}}""",
-            "missing-group-id" => HumansGroupPage.Replace("\"id\":\"42\",", "", StringComparison.Ordinal),
-            "blank-group-id" => HumansGroupPage.Replace("\"id\":\"42\"", "\"id\":\"  \"", StringComparison.Ordinal),
-            "missing-group-name" => HumansGroupPage.Replace("\"name\":\"Humans - Test\",", "", StringComparison.Ordinal),
-            "blank-group-name" => HumansGroupPage.Replace("\"name\":\"Humans - Test\"", "\"name\":\"  \"", StringComparison.Ordinal),
-            "wrong-group-page" => HumansGroupPage.Replace("\"current_page\":1", "\"current_page\":2", StringComparison.Ordinal),
-            "mistyped-group-page" => HumansGroupPage.Replace("\"current_page\":1", "\"current_page\":\"bad\"", StringComparison.Ordinal),
-            "invalid-last-page" => HumansGroupPage.Replace("\"last_page\":1", "\"last_page\":0", StringComparison.Ordinal),
-            _ => HumansGroupPage,
-        };
-        handler.EnqueueJson(HttpStatusCode.OK, groupPage);
+        foreach (var page in refreshSubscriberPages)
+            handler.EnqueueJson(HttpStatusCode.OK, page);
+        handler.EnqueueJson(HttpStatusCode.OK, refreshGroupPage);
 
         var act = async () => await client.RefreshAsync();
 

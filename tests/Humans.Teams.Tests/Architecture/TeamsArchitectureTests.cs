@@ -24,7 +24,7 @@ public class TeamsArchitectureTests
     }
 
     [HumansFact]
-    public void ITeamManagement_ITeamService_And_ITeamWrite_ResolveToSameSingleton()
+    public void TeamContracts_ResolveToSameSingleton()
     {
         var services = new ServiceCollection();
         services.AddSingleton(Substitute.For<ITeamRepository>());

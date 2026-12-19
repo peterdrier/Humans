@@ -61,33 +61,33 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             await record.Should().NotThrowAsync();
     }
 
+    public static Xunit.TheoryData<string, string, bool, bool, string> ExpectedRefusals => new()
+    {
+        { "invalid", "invalid", true, false, "Validation_EmailAddress" },
+        { "overlong", new string('a', 245) + "@example.com", true, false, "Validation_EmailAddress" },
+        { "duplicate", "held@example.com", true, true, "Users_Profile_EmailAlreadyAdded" },
+        { "missing", "held@example.com", false, false, "Users_EmailUpdate_AccountUnavailable" },
+    };
+
     [HumansTheory]
-    [InlineData("invalid", "Validation_EmailAddress")]
-    [InlineData("overlong", "Validation_EmailAddress")]
-    [InlineData("duplicate", "Users_Profile_EmailAlreadyAdded")]
-    [InlineData("missing", "Users_EmailUpdate_AccountUnavailable")]
-    public async Task AddUserEmailAsync_ExpectedRefusal_DoesNotAddRow(string kind, string errorKey)
+    [Xunit.MemberData(nameof(ExpectedRefusals))]
+    public async Task AddUserEmailAsync_ExpectedRefusal_DoesNotAddRow(
+        string kind, string email, bool userExists, bool addressHeld, string errorKey)
     {
         var userId = Guid.NewGuid();
         var repository = Substitute.For<IUserRepository>();
-        if (!string.Equals(kind, "missing", StringComparison.Ordinal))
+        if (userExists)
             repository.GetByIdAsync(userId, Arg.Any<CancellationToken>()).Returns(new User { Id = userId });
         repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(string.Equals(kind, "duplicate", StringComparison.Ordinal)
+            .Returns(addressHeld
                 ? [new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "held@example.com" }]
                 : []);
         var service = new UserService(repository, _fileStorage, Clock, NullLogger<UserService>.Instance, AuditLog);
 
-        var email = kind switch
-        {
-            "invalid" => "invalid",
-            "overlong" => new string('a', 245) + "@example.com",
-            _ => "held@example.com",
-        };
         var result = await service.AddUserEmailAsync(userId,
             new UserEmailAddCommand(email, IsVerified: true));
 
-        result.ErrorKey.Should().Be(errorKey);
+        result.ErrorKey.Should().Be(errorKey, because: kind);
         result.Added.Should().BeFalse();
         result.EmailId.Should().Be(Guid.Empty);
         await repository.DidNotReceive().AddUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
@@ -736,17 +736,17 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     }
 
     [HumansTheory]
-    [InlineData("deleted", false, false)]
-    [InlineData("merged", true, false)]
-    [InlineData("deleted", true, true)]
-    [InlineData("merged", true, true)]
-    public async Task EmailInsertion_Tombstone_DoesNotRecreatePersonalData(string kind, bool verified, bool reconcile)
+    [InlineData(UserState.Deleted, false, false)]
+    [InlineData(UserState.Merged, true, false)]
+    [InlineData(UserState.Deleted, true, true)]
+    [InlineData(UserState.Merged, true, true)]
+    public async Task EmailInsertion_Tombstone_DoesNotRecreatePersonalData(UserState state, bool verified, bool reconcile)
     {
         var userId = Guid.NewGuid();
         var user = SeedUser(userId);
-        user.State = kind switch { "deleted" => UserState.Deleted, "merged" => UserState.Merged, _ => UserState.Bare };
-        if (string.Equals(kind, "deleted", StringComparison.Ordinal)) user.Email = $"deleted-{userId:N}@deleted.local";
-        if (string.Equals(kind, "merged", StringComparison.Ordinal))
+        user.State = state;
+        if (state == UserState.Deleted) user.Email = $"deleted-{userId:N}@deleted.local";
+        if (state == UserState.Merged)
         {
             user.MergedAt = Clock.GetCurrentInstant();
             user.MergedToUserId = Guid.NewGuid();
@@ -758,7 +758,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             Func<Task> act = () => _service.ApplyUserEmailReconcilePlanAsync(userId,
                 new UserEmailReconcilePlanCommand(null, null,
                     new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "recreated@example.com", IsVerified = verified }));
-            await act.Should().ThrowAsync<InvalidOperationException>();
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("Cannot reconcile email addresses for a*account.");
         }
         else
         {
@@ -838,19 +839,37 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         await emailService.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData("add")]
-    [InlineData("verify")]
-    [InlineData("remove")]
-    public async Task EmailWrite_DisconnectAfterCommit_StillRepairsPrimary(string operation)
+    [HumansFact]
+    public Task EmailAdd_DisconnectAfterCommit_StillRepairsPrimary() => AssertDisconnectRepairsPrimaryAsync(
+        targetExists: false, removing: false,
+        write: async (service, userId, target, ct) =>
+            (await service.AddUserEmailAsync(userId, new UserEmailAddCommand(target.Email, IsVerified: true), ct))
+                .Added.Should().BeTrue());
+
+    [HumansFact]
+    public Task EmailVerify_DisconnectAfterCommit_StillRepairsPrimary() => AssertDisconnectRepairsPrimaryAsync(
+        targetExists: true, removing: false,
+        write: async (service, userId, target, ct) =>
+            (await service.UpdateUserEmailAsync(userId, target.Id, new UserEmailUpdateCommand(MarkVerified: true), ct))
+                .Succeeded.Should().BeTrue());
+
+    [HumansFact]
+    public Task EmailRemove_DisconnectAfterCommit_StillRepairsPrimary() => AssertDisconnectRepairsPrimaryAsync(
+        targetExists: true, removing: true,
+        write: async (service, userId, target, ct) =>
+            (await service.RemoveUserEmailAsync(userId, target.Id, new UserEmailRemoveCommand(UserEmailRemovalMode.PlainEmail), ct))
+                .Should().BeTrue());
+
+    private async Task AssertDisconnectRepairsPrimaryAsync(
+        bool targetExists, bool removing, Func<UserService, Guid, UserEmail, CancellationToken, Task> write)
     {
         using var request = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var target = new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "target@example.com" };
         var survivor = new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "survivor@example.com", IsVerified = true };
         var rows = new List<UserEmail>();
-        if (!string.Equals(operation, "add", StringComparison.Ordinal)) rows.Add(target);
-        if (string.Equals(operation, "remove", StringComparison.Ordinal))
+        if (targetExists) rows.Add(target);
+        if (removing)
         {
             target.IsVerified = target.IsPrimary = true;
             rows.Add(survivor);
@@ -889,15 +908,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         });
         var service = BuildWithUserRepository(repository);
 
-        if (string.Equals(operation, "add", StringComparison.Ordinal))
-            (await service.AddUserEmailAsync(userId, new UserEmailAddCommand(target.Email, IsVerified: true), request.Token))
-                .Added.Should().BeTrue();
-        else if (string.Equals(operation, "verify", StringComparison.Ordinal))
-            (await service.UpdateUserEmailAsync(userId, target.Id, new UserEmailUpdateCommand(MarkVerified: true), request.Token))
-                .Succeeded.Should().BeTrue();
-        else
-            (await service.RemoveUserEmailAsync(userId, target.Id, new UserEmailRemoveCommand(UserEmailRemovalMode.PlainEmail), request.Token))
-                .Should().BeTrue();
+        await write(service, userId, target, request.Token);
 
         request.IsCancellationRequested.Should().BeTrue();
         var remaining = rows.Should().ContainSingle().Which;

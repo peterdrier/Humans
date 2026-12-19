@@ -7,34 +7,23 @@ namespace Humans.MailerLite.Tests.Services;
 public class ImportResultTests
 {
     private static ImportResult Sample(
-        int totalPulled = 50,
-        int humansCreated = 3,
-        int prefsFlippedToOptIn = 2,
-        int prefsFlippedToOptOut = 1,
-        int prefsKeptByConflict = 1,
         int marketingFlagsReset = 0,
-        int unverifiedEmailsReplaced = 0,
-        int ambiguousSkipped = 0,
-        int unconfirmedSkipped = 5,
-        int erasedSkipped = 0,
-        int vanishedBetweenPlanAndApply = 1,
         int decisionsThrottled = 0,
-        int errors = 0,
         Duration? elapsed = null) =>
         new(
-            TotalPulled: totalPulled,
-            HumansCreated: humansCreated,
-            PrefsFlippedToOptIn: prefsFlippedToOptIn,
-            PrefsFlippedToOptOut: prefsFlippedToOptOut,
-            PrefsKeptByConflict: prefsKeptByConflict,
+            TotalPulled: 50,
+            HumansCreated: 3,
+            PrefsFlippedToOptIn: 2,
+            PrefsFlippedToOptOut: 1,
+            PrefsKeptByConflict: 1,
             MarketingFlagsReset: marketingFlagsReset,
-            UnverifiedEmailsReplaced: unverifiedEmailsReplaced,
-            AmbiguousSkipped: ambiguousSkipped,
-            UnconfirmedSkipped: unconfirmedSkipped,
-            ErasedSkipped: erasedSkipped,
-            VanishedBetweenPlanAndApply: vanishedBetweenPlanAndApply,
+            UnverifiedEmailsReplaced: 0,
+            AmbiguousSkipped: 0,
+            UnconfirmedSkipped: 5,
+            ErasedSkipped: 0,
+            VanishedBetweenPlanAndApply: 1,
             DecisionsThrottled: decisionsThrottled,
-            Errors: errors,
+            Errors: 0,
             Elapsed: elapsed ?? Duration.FromSeconds(7));
 
     [HumansFact]
@@ -48,15 +37,8 @@ public class ImportResultTests
     public void FormatSummary_IncludesAllKeyCounters()
     {
         var result = Sample(
-            totalPulled: 50,
-            humansCreated: 3,
-            prefsFlippedToOptIn: 2,
-            prefsFlippedToOptOut: 1,
             marketingFlagsReset: 6,
-            unconfirmedSkipped: 5,
-            vanishedBetweenPlanAndApply: 1,
             decisionsThrottled: 4,
-            errors: 0,
             elapsed: Duration.FromSeconds(7));
 
         var summary = result.FormatSummary();

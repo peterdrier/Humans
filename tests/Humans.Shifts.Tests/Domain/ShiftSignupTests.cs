@@ -52,7 +52,7 @@ public class ShiftSignupTests
 
         var act = () => signup.Confirm(Guid.NewGuid(), Clock);
 
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>().WithMessage("Cannot confirm signup in Confirmed state");
     }
 
     [HumansFact]
@@ -76,7 +76,7 @@ public class ShiftSignupTests
 
         var act = () => signup.Refuse(Guid.NewGuid(), Clock, null);
 
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>().WithMessage("Cannot refuse signup in Confirmed state");
     }
 
     [HumansFact]
@@ -111,7 +111,7 @@ public class ShiftSignupTests
 
         var act = () => signup.Bail(Guid.NewGuid(), Clock, null);
 
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>().WithMessage("Cannot bail signup in Refused state");
     }
 
     [HumansFact]
@@ -134,7 +134,7 @@ public class ShiftSignupTests
 
         var act = () => signup.MarkNoShow(Guid.NewGuid(), Clock);
 
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>().WithMessage("Cannot mark no-show for signup in Pending state");
     }
 
     [HumansFact]
@@ -166,6 +166,6 @@ public class ShiftSignupTests
 
         var act = () => signup.Cancel(Clock, null);
 
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>().WithMessage("Cannot cancel signup in Bailed state");
     }
 }

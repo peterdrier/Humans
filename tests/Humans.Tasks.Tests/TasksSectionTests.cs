@@ -15,7 +15,7 @@ public sealed class TasksSectionTests
     private readonly Section _section = new();
 
     [HumansFact]
-    public void TasksManage_IsDeclaredOnTeamsAndReachesSubTeams_AndTasksAdminHoldsItEverywhere()
+    public void TasksManage_IsDeclaredOnTeamsWithAdminOverride()
     {
         var permission = ((ISectionPermissions)_section).Permissions.Should().ContainSingle().Which;
 

@@ -473,16 +473,32 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     }
 
     [HumansTheory]
-    [InlineData(nameof(WorkgroupsController.Done), false, true)]
-    [InlineData(nameof(WorkgroupsController.Done), true, true)]
-    [InlineData(nameof(WorkgroupsController.Done), false, false)]
-    [InlineData(nameof(WorkgroupsController.RespondToComment), false, true)]
-    [InlineData(nameof(WorkgroupsController.RespondToComment), true, true)]
-    [InlineData(nameof(WorkgroupsController.RespondToComment), false, false)]
-    [InlineData(nameof(WorkgroupsController.RespondToCategory), false, true)]
-    [InlineData(nameof(WorkgroupsController.RespondToCategory), true, true)]
-    [InlineData(nameof(WorkgroupsController.RespondToCategory), false, false)]
-    public async Task MemberDecisions_RequireExplicitChoiceBeforeChangingState(string action, bool present, bool asMember)
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public Task Done_RequiresExplicitChoiceBeforeChangingState(bool present, bool asMember) =>
+        AssertChoiceRequiredAsync(nameof(WorkgroupsController.Done), present, asMember,
+            (controller, slug, _, _) => controller.Done(slug, default));
+
+    [HumansTheory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public Task RespondToComment_RequiresExplicitChoiceBeforeChangingState(bool present, bool asMember) =>
+        AssertChoiceRequiredAsync(nameof(WorkgroupsController.RespondToComment), present, asMember,
+            (controller, slug, documentId, commentId) => controller.RespondToComment(slug, commentId, documentId, default, "Response"));
+
+    [HumansTheory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public Task RespondToCategory_RequiresExplicitChoiceBeforeChangingState(bool present, bool asMember) =>
+        AssertChoiceRequiredAsync(nameof(WorkgroupsController.RespondToCategory), present, asMember,
+            (controller, slug, documentId, _) => controller.RespondToCategory(slug, documentId, "Scope", default, "Response"));
+
+    private async Task AssertChoiceRequiredAsync(
+        string action, bool present, bool asMember,
+        Func<WorkgroupsController, string, Guid, Guid, Task<IActionResult>> call)
     {
         var (controller, workgroup) = await BuildAsync(asMember);
         var document = await AddDocumentAsync(workgroup.Id, categories: ["Scope"]);
@@ -510,12 +526,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             new FormValueProvider(BindingSource.Form, new FormCollection(values), CultureInfo.InvariantCulture),
             descriptor, metadata, value: null);
 
-        var result = action switch
-        {
-            nameof(WorkgroupsController.Done) => await controller.Done(workgroup.Slug, default),
-            nameof(WorkgroupsController.RespondToCategory) => await controller.RespondToCategory(workgroup.Slug, document.Id, "Scope", default, "Response"),
-            _ => await controller.RespondToComment(workgroup.Slug, comment.Id, document.Id, default, "Response"),
-        };
+        var result = await call(controller, workgroup.Slug, document.Id, comment.Id);
 
         if (!asMember) result.Should().BeOfType<ForbidResult>();
         else if (!present) result.Should().BeOfType<BadRequestObjectResult>();

@@ -208,7 +208,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     }
 
     [HumansFact]
-    public async Task SyncMembershipForUserAsync_BarrioLeads_UserAlreadyActiveMember_IsNoOp()
+    public async Task SyncMembershipForUserAsync_ExistingLead_IsNoOp()
     {
         var userId = Guid.NewGuid();
         StubBarrioLeadsTeam(
@@ -240,7 +240,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     }
 
     [HumansFact]
-    public async Task SyncMembershipForUserAsync_BarrioLeads_UserBecomesLead_AddsMembership()
+    public async Task SyncMembershipForUserAsync_NewBarrioLead_AddsMembership()
     {
         var userId = Guid.NewGuid();
         var team = StubBarrioLeadsTeam();

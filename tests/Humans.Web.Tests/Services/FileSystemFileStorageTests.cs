@@ -220,7 +220,7 @@ public class FileSystemFileStorageTests : IDisposable
         foreach (var key in new[] { "uploads/../../outside", ".", "uploads", "uploads/.", "css" })
         {
             var escape = () => _store.DeleteAsync(key, recursiveDirectory: true);
-            await escape.Should().ThrowAsync<ArgumentException>();
+            await escape.Should().ThrowAsync<ArgumentException>().WithParameterName("key");
         }
     }
 
@@ -231,7 +231,8 @@ public class FileSystemFileStorageTests : IDisposable
             await _store.SaveAsync("uploads/../etc/passwd", [1]);
 
         await act.Should().ThrowAsync<ArgumentException>(
-            because: "path-traversal segments must be rejected to prevent writes outside wwwroot");
+            because: "path-traversal segments must be rejected to prevent writes outside wwwroot")
+            .WithMessage("*parent-directory*");
     }
 
     [HumansFact]
@@ -239,7 +240,7 @@ public class FileSystemFileStorageTests : IDisposable
     {
         var act = async () => await _store.TryReadAsync("../secret");
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*parent-directory*");
     }
 
     [HumansFact]
@@ -250,7 +251,8 @@ public class FileSystemFileStorageTests : IDisposable
         var act = async () => await _store.SaveAsync(rootedKey, [1]);
 
         await act.Should().ThrowAsync<ArgumentException>(
-            because: "rooted paths could escape wwwroot");
+            because: "rooted paths could escape wwwroot")
+            .WithMessage("*relative to wwwroot*");
     }
 
     [HumansFact]
@@ -258,7 +260,7 @@ public class FileSystemFileStorageTests : IDisposable
     {
         var act = async () => await _store.SaveAsync("", [1]);
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*must be provided*");
     }
 
     [HumansFact]

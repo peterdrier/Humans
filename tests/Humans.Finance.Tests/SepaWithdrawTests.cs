@@ -120,28 +120,23 @@ public class SepaWithdrawTests
     }
 
     [HumansTheory]
-    [InlineData("booked")]
-    [InlineData("bankline")]
-    [InlineData("payments")]
-    [InlineData("withdrawn")]
-    public async Task Withdraw_RowNoLongerUnbooked_IsRefused(string state)
+    [InlineData(true, null, null, false, "is booked in Holded")]
+    [InlineData(false, "mov-1", null, false, "tied to Sabadell line mov-1")]
+    [InlineData(false, null, "pay-1", false, "already posted Holded payment(s) pay-1")]
+    [InlineData(false, null, null, true, "already withdrawn")]
+    public async Task Withdraw_RowNoLongerUnbooked_IsRefused(
+        bool booked, string? movementId, string? paymentRefs, bool withdrawn, string expectedMessage)
     {
         Seed(
-            bookedAt: string.Equals(state, "booked", StringComparison.Ordinal) ? FixedNow : null,
-            movementId: string.Equals(state, "bankline", StringComparison.Ordinal) ? "mov-1" : null,
-            paymentRefs: string.Equals(state, "payments", StringComparison.Ordinal) ? "pay-1" : null,
-            withdrawnAt: string.Equals(state, "withdrawn", StringComparison.Ordinal) ? FixedNow : null);
+            bookedAt: booked ? FixedNow : null,
+            movementId: movementId,
+            paymentRefs: paymentRefs,
+            withdrawnAt: withdrawn ? FixedNow : null);
 
         var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
         result.Succeeded.Should().BeFalse();
-        result.Message.Should().Contain(state switch
-        {
-            "booked" => "is booked in Holded",
-            "bankline" => "tied to Sabadell line mov-1",
-            "payments" => "already posted Holded payment(s) pay-1",
-            _ => "already withdrawn",
-        });
+        result.Message.Should().Contain(expectedMessage);
         await _repo.DidNotReceiveWithAnyArgs().SaveSepaTransfersWithdrawnAsync(default!, default, default);
         _audit.ReceivedCalls().Should().BeEmpty();
         _emailService.ReceivedCalls().Should().BeEmpty();

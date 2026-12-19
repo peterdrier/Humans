@@ -8,8 +8,8 @@ namespace Humans.Backdoor.Data;
 internal sealed class BackdoorApiKeyRepository(IDbContextFactory<BackdoorDbContext> factory)
     : SectionRepository<BackdoorDbContext>(factory), IBackdoorApiKeyRepository
 {
-    public async Task<BackdoorApiKey?> FindActiveByHashAsync(string keyHash, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ApiKeys
+    public Task<BackdoorApiKey?> FindActiveByHashAsync(string keyHash, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.ApiKeys
             .AsNoTracking()
             .FirstOrDefaultAsync(k => k.KeyHash == keyHash && k.RevokedAt == null, ct), ct);
 
@@ -18,11 +18,11 @@ internal sealed class BackdoorApiKeyRepository(IDbContextFactory<BackdoorDbConte
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    public async Task<BackdoorApiKey?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ApiKeys.AsNoTracking().FirstOrDefaultAsync(k => k.Id == id, ct), ct);
+    public Task<BackdoorApiKey?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.ApiKeys.AsNoTracking().FirstOrDefaultAsync(k => k.Id == id, ct), ct);
 
-    public async Task AddAsync(BackdoorApiKey key, CancellationToken ct = default) =>
-        await InsertAsync(key, ct);
+    public Task AddAsync(BackdoorApiKey key, CancellationToken ct = default) =>
+        InsertAsync(key, ct);
 
     public async Task<bool> RevokeAsync(Guid id, Guid revokedByUserId, Instant at, CancellationToken ct = default)
     {

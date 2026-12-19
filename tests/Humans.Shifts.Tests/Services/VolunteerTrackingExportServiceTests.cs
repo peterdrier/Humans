@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Services;
-using Humans.Shifts.Contracts;
 using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
@@ -28,14 +27,13 @@ public sealed class VolunteerTrackingExportServiceTests
     private static VolunteerExportRequest BuildRequest(
         Guid? departmentId = null,
         LocalDate? start = null,
-        LocalDate? end = null,
-        ShiftPeriod? period = null) =>
+        LocalDate? end = null) =>
         new(
             EventSettingsId: EventId,
             DepartmentId: departmentId,
             StartDate: start ?? Day1,
             EndDate: end ?? Day7,
-            Period: period,
+            Period: null,
             ActorUserId: ActorId,
             ActorPlayaName: "TestActor",
             GeneratedAtUtc: TestNow);

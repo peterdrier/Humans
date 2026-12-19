@@ -844,7 +844,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             "the survivor keeps the consent signed under the id merged into it, whatever the batch order");
     }
 
-    private Guid SeedDocument(Guid teamId, string name, bool isActive = true, bool isRequired = true, Instant? effectiveFrom = null)
+    private Guid SeedDocument(Guid teamId, string name, bool isActive = true, Instant? effectiveFrom = null)
     {
         var now = Clock.GetCurrentInstant();
         var docId = Guid.NewGuid();
@@ -854,7 +854,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             Id = docId,
             Name = name,
             TeamId = teamId,
-            IsRequired = isRequired,
+            IsRequired = true,
             IsActive = isActive,
             CurrentCommitSha = "test",
             CreatedAt = now,

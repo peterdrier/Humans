@@ -461,7 +461,7 @@ public class TicketingBudgetServiceTests
         var act = () => CreateSut().SyncActualsAsync(
             Guid.NewGuid());
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*active budget year*");
         await _budgetService.DidNotReceiveWithAnyArgs().SyncTicketingActualsAsync(
             default, default!);
     }

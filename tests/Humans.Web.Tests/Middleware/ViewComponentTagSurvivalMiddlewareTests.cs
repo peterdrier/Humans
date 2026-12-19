@@ -10,14 +10,13 @@ public class ViewComponentTagSurvivalMiddlewareTests
 {
     private static async Task<CapturingLogger<ViewComponentTagSurvivalMiddleware>> RunAsync(
         HttpContext context,
-        string responseBody,
-        string contentType = "text/html; charset=utf-8")
+        string responseBody)
     {
         var logger = new CapturingLogger<ViewComponentTagSurvivalMiddleware>();
         var middleware = new ViewComponentTagSurvivalMiddleware(
             async ctx =>
             {
-                ctx.Response.ContentType = contentType;
+                ctx.Response.ContentType = "text/html; charset=utf-8";
                 var bytes = Encoding.UTF8.GetBytes(responseBody);
                 await ctx.Response.Body.WriteAsync(bytes);
             },

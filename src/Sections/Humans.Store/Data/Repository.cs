@@ -32,8 +32,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Where(p => p.Year == year)
             .ToListAsync(ct), ct);
 
-    public async Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == productId, ct), ct);
+    public Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == productId, ct), ct);
 
     public async Task<IReadOnlyList<Product>> GetProductsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
     {
@@ -44,8 +44,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .ToListAsync(ct);
     }
 
-    public async Task AddProductAsync(Product product, CancellationToken ct = default) =>
-        await InsertAsync(product, ct);
+    public Task AddProductAsync(Product product, CancellationToken ct = default) =>
+        InsertAsync(product, ct);
 
     public async Task UpdateProductAsync(Product product, CancellationToken ct = default)
     {
@@ -61,11 +61,11 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Where(o => o.CampSeasonId == campSeasonId)
             .ToListAsync(ct), ct);
 
-    public async Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct), ct);
+    public Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct), ct);
 
-    public async Task<Order?> GetOrderWithLinesAsync(Guid orderId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Orders.AsNoTracking()
+    public Task<Order?> GetOrderWithLinesAsync(Guid orderId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Orders.AsNoTracking()
             .Include(o => o.Lines)
             .Include(o => o.Payments)
             .FirstOrDefaultAsync(o => o.Id == orderId, ct), ct);
@@ -90,8 +90,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .ToListAsync(ct);
     }
 
-    public async Task<Order?> GetOrderForTeamAsync(Guid teamId, StoreEventKey key, CancellationToken ct = default) =>
-        await RunAsync(ctx => OrdersOf(ctx.Orders.AsNoTracking(), key)
+    public Task<Order?> GetOrderForTeamAsync(Guid teamId, StoreEventKey key, CancellationToken ct = default) =>
+        RunAsync(ctx => OrdersOf(ctx.Orders.AsNoTracking(), key)
             .Include(o => o.Lines)
             .Include(o => o.Payments)
             .Where(o => o.TeamId == teamId)
@@ -124,8 +124,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Include(o => o.Payments)
             .ToListAsync(ct), ct);
 
-    public async Task AddOrderAsync(Order order, CancellationToken ct = default) =>
-        await InsertAsync(order, ct);
+    public Task AddOrderAsync(Order order, CancellationToken ct = default) =>
+        InsertAsync(order, ct);
 
     public async Task UpdateOrderAsync(Order order, CancellationToken ct = default)
     {
@@ -143,8 +143,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddLineAsync(OrderLine line, CancellationToken ct = default) =>
-        await InsertAsync(line, ct);
+    public Task AddLineAsync(OrderLine line, CancellationToken ct = default) =>
+        InsertAsync(line, ct);
 
     public async Task RemoveLineAsync(Guid lineId, CancellationToken ct = default)
     {
@@ -172,14 +172,14 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         return row;
     }
 
-    public async Task AddPaymentAsync(Payment payment, CancellationToken ct = default) =>
-        await InsertAsync(payment, ct);
+    public Task AddPaymentAsync(Payment payment, CancellationToken ct = default) =>
+        InsertAsync(payment, ct);
 
-    public async Task<bool> StripePaymentIntentExistsAsync(string paymentIntentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Payments.AnyAsync(p => p.StripePaymentIntentId == paymentIntentId, ct), ct);
+    public Task<bool> StripePaymentIntentExistsAsync(string paymentIntentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Payments.AnyAsync(p => p.StripePaymentIntentId == paymentIntentId, ct), ct);
 
-    public async Task<Payment?> GetPaymentByIntentIdAsync(string paymentIntentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Payments.AsNoTracking()
+    public Task<Payment?> GetPaymentByIntentIdAsync(string paymentIntentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Payments.AsNoTracking()
             .FirstOrDefaultAsync(p => p.StripePaymentIntentId == paymentIntentId, ct), ct);
 
     public async Task UpdatePaymentStatusAsync(Guid paymentId, PaymentStatus status, CancellationToken ct = default)

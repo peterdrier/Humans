@@ -111,9 +111,9 @@ internal sealed class GovernanceBoardSeats(
     private Task LogPositionAsync(Guid userId, string description, Guid actorUserId) =>
         audit.LogAsync(GovernanceAuditActions.BoardPositionSet, AuditSubjectTypes.User, userId, description, actorUserId);
 
-    public async Task ReassignAsync(
+    public Task ReassignAsync(
         Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
-        await repository.ReassignBoardPositionAsync(mergedFromUserId, mergedToUserId, now, ct);
+        repository.ReassignBoardPositionAsync(mergedFromUserId, mergedToUserId, now, ct);
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {

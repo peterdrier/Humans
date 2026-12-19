@@ -633,7 +633,7 @@ public class AccountDeletionServiceTests
 
         var act = () => _service.AnonymizeExpiredAccountAsync(userId);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         await _userInfoRefresher.Received(1).RefreshAsync(
             userId, CancellationToken.None, Arg.Any<string>(), Arg.Any<string>());
     }
@@ -654,7 +654,7 @@ public class AccountDeletionServiceTests
 
         var act = () => _service.PurgeAsync(survivor);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         await _gdprService.Received(1).EraseForUserAsync(archived, Arg.Any<CancellationToken>());
         await _userInfoRefresher.Received(1).RefreshAsync(
             archived, Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>());

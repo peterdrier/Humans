@@ -8,7 +8,6 @@ internal sealed class HoldedBankMovement
 {
     public string TreasuryAccountId { get; init; } = "";
 
-    /// <summary>Holded's movement id.</summary>
     public string Id { get; init; } = "";
 
     /// <summary>The booking date, else the value date, as the bank feed gives it.</summary>

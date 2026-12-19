@@ -18,7 +18,8 @@ public sealed class MissingDatabaseStartupTests(HumansTestDatabase database)
 
         await using var factory = new HumansWebApplicationFactory(connectionString);
 
-        await Assert.ThrowsAnyAsync<Exception>(async () => await factory.InitializeAsync());
+        var thrown = await Assert.ThrowsAnyAsync<Exception>(async () => await factory.InitializeAsync());
+        thrown.ToString().Should().Contain(missingDatabaseName);
 
         // The database name must be in the rendered message, not only the attached exception.
         var logWaitDeadline = DateTimeOffset.UtcNow.AddSeconds(3);

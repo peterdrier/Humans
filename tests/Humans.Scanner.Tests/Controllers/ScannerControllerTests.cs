@@ -66,12 +66,12 @@ public class ScannerControllerTests
         MatchedUserId: matchedUserId,
         Barcode: "xyz34Qy5");
 
-    private static EventSettingsInfo ActiveBurn(int year = 2026) => new(
+    private static EventSettingsInfo ActiveBurn() => new(
         Id: Guid.NewGuid(),
         EventName: "Elsewhere",
-        Year: year,
+        Year: 2026,
         TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(year, 6, 17),
+        GateOpeningDate: new LocalDate(2026, 6, 17),
         BuildStartOffset: -10,
         EventEndOffset: 5,
         StrikeEndOffset: 10,

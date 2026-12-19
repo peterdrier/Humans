@@ -49,9 +49,9 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
             .ToListAsync(ct);
     }
 
-    public async Task<CampPolygonHistory?> GetHistoryEntryAsync(
+    public Task<CampPolygonHistory?> GetHistoryEntryAsync(
         Guid campSeasonId, Guid historyId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampPolygonHistories
+        RunAsync(ctx => ctx.CampPolygonHistories
             .AsNoTracking()
             .FirstOrDefaultAsync(h => h.Id == historyId && h.CampSeasonId == campSeasonId, ct), ct);
 

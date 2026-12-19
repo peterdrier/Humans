@@ -4201,10 +4201,10 @@ public sealed class ExpenseReportServiceTests
 
     /// <summary>Held by nobody until <see cref="StubClaimable"/> hands it to a submitter.</summary>
     private static GrantOption MakeGrant(
-        Guid? id = null, GrantStatus status = GrantStatus.Open, decimal maxAmount = 150m, LocalDate? claimBy = null)
+        GrantStatus status = GrantStatus.Open, decimal maxAmount = 150m, LocalDate? claimBy = null)
     {
         var deadline = claimBy ?? GrantToday.PlusDays(10);
-        return new(id ?? Guid.NewGuid(), Guid.Empty, [], "Burner bus", "Driver", maxAmount, GrantAccountNumber,
+        return new(Guid.NewGuid(), Guid.Empty, [], "Burner bus", "Driver", maxAmount, GrantAccountNumber,
             GrantAccountId, deadline, status, status == GrantStatus.Open && GrantToday <= deadline);
     }
 

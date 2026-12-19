@@ -77,7 +77,7 @@ public class AuditLogServiceTests : IDisposable
     {
         var act = () => _service.LogAsync(TestActions.VolunteerApproved, nameof(User), Guid.NewGuid(), "Auto-approved");
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*no caller*");
         (await _dbContext.AuditLogEntries.AnyAsync()).Should().BeFalse();
     }
 
@@ -554,7 +554,7 @@ public class AuditLogServiceTests : IDisposable
     {
         var act = () => _service.ImportAsync([ImportRow(TestActions.VolunteerApproved)]);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*kept forever*");
         (await _dbContext.TemporaryAuditLogEntries.CountAsync()).Should().Be(0);
     }
 

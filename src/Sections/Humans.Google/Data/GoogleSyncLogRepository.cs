@@ -12,8 +12,8 @@ internal sealed class GoogleSyncLogRepository(IDbContextFactory<GoogleIntegratio
 {
     private const int MaxRows = 200;
 
-    public async Task AddAsync(GoogleSyncLogEntry entry, CancellationToken ct = default) =>
-        await InsertAsync(entry, ct);
+    public Task AddAsync(GoogleSyncLogEntry entry, CancellationToken ct = default) =>
+        InsertAsync(entry, ct);
 
     public async Task<IReadOnlyList<GoogleSyncLogEntry>> GetByResourceAsync(
         Guid resourceId, CancellationToken ct = default) =>

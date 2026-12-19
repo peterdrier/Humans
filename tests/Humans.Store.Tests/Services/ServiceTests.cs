@@ -759,25 +759,45 @@ public class ServiceTests
     }
 
     [HumansTheory]
-    [InlineData("Catalog", false, false)]
-    [InlineData("Catalog", false, true)]
-    [InlineData("Catalog", true, false)]
-    [InlineData("Catalog", true, true)]
-    [InlineData("AddLine", false, false)]
-    [InlineData("AddLine", false, true)]
-    [InlineData("AddLine", true, false)]
-    [InlineData("AddLine", true, true)]
-    [InlineData("RemoveLine", false, false)]
-    [InlineData("RemoveLine", false, true)]
-    [InlineData("RemoveLine", true, false)]
-    [InlineData("RemoveLine", true, true)]
-    [InlineData("Counterparty", false, false)]
-    [InlineData("Counterparty", false, true)]
-    [InlineData("Counterparty", true, false)]
-    [InlineData("Counterparty", true, true)]
-    public async Task MutationResults_DoNotExposePersistenceFailures(string operation, bool argumentError, bool lookupFailure)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task SaveProduct_PersistenceFailure_IsNotExposed(bool argumentError, bool lookupFailure) =>
+        AssertFailureHiddenAsync(null, argumentError, lookupFailure);
+
+    [HumansTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task AddLine_PersistenceFailure_IsNotExposed(bool argumentError, bool lookupFailure) =>
+        AssertFailureHiddenAsync((s, orderId, productId, _) =>
+            s.As(Caller, Guid.NewGuid()).AddLineAsync(orderId, productId, 1), argumentError, lookupFailure);
+
+    [HumansTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task RemoveLine_PersistenceFailure_IsNotExposed(bool argumentError, bool lookupFailure) =>
+        AssertFailureHiddenAsync((s, orderId, _, lineId) =>
+            s.As(Caller, Guid.NewGuid()).RemoveLineAsync(orderId, lineId), argumentError, lookupFailure);
+
+    [HumansTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task UpdateCounterparty_PersistenceFailure_IsNotExposed(bool argumentError, bool lookupFailure) =>
+        AssertFailureHiddenAsync((s, orderId, _, _) =>
+            s.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(orderId,
+                new OrderCounterpartyInput("Acme", null, null, null, null)), argumentError, lookupFailure);
+
+    private async Task AssertFailureHiddenAsync(
+        Func<Service, Guid, Guid, Guid, Task>? serviceCall, bool argumentError, bool lookupFailure)
     {
-        Exception failure = argumentError ? new ArgumentException("Private persistence diagnostic", nameof(operation))
+        Exception failure = argumentError ? new ArgumentException("Private persistence diagnostic", nameof(argumentError))
             : new InvalidOperationException("Private persistence diagnostic");
         var order = new Order { Id = Guid.NewGuid(), Year = 2026, EventSettingsId = _burn.Id, State = OrderState.Open };
         var product = MakeProduct();
@@ -786,7 +806,7 @@ public class ServiceTests
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => lookupFailure
             ? Task.FromException<Order?>(failure) : Task.FromResult<Order?>(order));
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(_ =>
-            lookupFailure && string.Equals(operation, "Catalog", StringComparison.Ordinal)
+            lookupFailure && serviceCall is null
                 ? Task.FromException<Product?>(failure) : Task.FromResult<Product?>(product));
         _repo.GetLineAsync(lineId, Arg.Any<CancellationToken>()).Returns(_ => lookupFailure
             ? Task.FromException<LineContext?>(failure)
@@ -801,7 +821,7 @@ public class ServiceTests
         var service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
             catalog, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), serviceLogger);
-        var isCatalog = string.Equals(operation, "Catalog", StringComparison.Ordinal);
+        var isCatalog = serviceCall is null;
         ILogger logger = isCatalog ? catalogLogger : serviceLogger;
         bool succeeded;
         string? error;
@@ -814,16 +834,7 @@ public class ServiceTests
         }
         else
         {
-            Func<Task> action = async () =>
-            {
-                _ = operation switch
-                {
-                    "AddLine" => await service.As(Caller, Guid.NewGuid()).AddLineAsync(order.Id, product.Id, 1),
-                    "RemoveLine" => await service.As(Caller, Guid.NewGuid()).RemoveLineAsync(order.Id, lineId),
-                    _ => await service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(order.Id,
-                        new OrderCounterpartyInput("Acme", null, null, null, null)),
-                };
-            };
+            Func<Task> action = () => serviceCall!(service, order.Id, product.Id, lineId);
             (await Assert.ThrowsAsync(failure.GetType(), action)).Should().BeSameAs(failure);
             logger.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name == "Log"
                 && (LogLevel)call.GetArguments()[0]! == LogLevel.Warning);
@@ -835,6 +846,7 @@ public class ServiceTests
         logger.ReceivedCalls().Should().ContainSingle(call => call.GetMethodInfo().Name == "Log"
             && (LogLevel)call.GetArguments()[0]! == LogLevel.Error
             && ReferenceEquals(call.GetArguments()[3], failure));
+
     }
 
     [HumansFact]
@@ -2161,17 +2173,31 @@ public class ServiceTests
     }
 
     [HumansTheory]
-    [InlineData("record", false)]
-    [InlineData("record", true)]
-    [InlineData("payment-delete", false)]
-    [InlineData("payment-delete", true)]
-    [InlineData("order-delete", false)]
-    [InlineData("order-delete", true)]
-    public async Task AdminLedgerMutations_RepositoryFault_Propagates(string operation, bool lookup)
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task RecordAdminPayment_RepositoryFault_Propagates(bool lookup) =>
+        AssertLedgerFaultAsync(false, lookup, (orderId, _) =>
+            _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.Refund, 10m, "refund-ref", null, null));
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DeletePayment_RepositoryFault_Propagates(bool lookup) =>
+        AssertLedgerFaultAsync(true, lookup, (orderId, paymentId) =>
+            _service.As(Caller, Guid.NewGuid()).DeletePaymentAsync(orderId, paymentId));
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DeleteOrder_RepositoryFault_Propagates(bool lookup) =>
+        AssertLedgerFaultAsync(false, lookup, (orderId, _) =>
+            _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(orderId));
+
+    private async Task AssertLedgerFaultAsync(bool addPayment, bool lookup, Func<Guid, Guid, Task> operation)
     {
         var order = new Order { Id = Guid.NewGuid(), State = OrderState.Open, Year = 2026 };
         var paymentId = Guid.NewGuid();
-        if (string.Equals(operation, "payment-delete", StringComparison.Ordinal))
+        if (addPayment)
             order.Payments.Add(new Payment { Id = paymentId, OrderId = order.Id });
         var failure = new InvalidOperationException("Private persistence diagnostic");
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => lookup
@@ -2179,18 +2205,10 @@ public class ServiceTests
         _repo.AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeletePaymentAsync(paymentId, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeleteOrderAsync(order.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
-        Func<Task> action = async () =>
-        {
-            _ = operation switch
-            {
-                "record" => await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(order.Id, PaymentMethod.Refund, 10m, "refund-ref", null,
-                    null),
-                "payment-delete" => await _service.As(Caller, Guid.NewGuid()).DeletePaymentAsync(order.Id, paymentId),
-                _ => await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(order.Id),
-            };
-        };
+        Func<Task> action = () => operation(order.Id, paymentId);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+
     }
 
     [HumansTheory]

@@ -8,8 +8,8 @@ namespace Humans.Finance.Data;
 internal sealed class PaymentDetailsRepository(IDbContextFactory<FinanceDbContext> factory)
     : SectionRepository<FinanceDbContext>(factory), IPaymentDetailsRepository
 {
-    public async Task<PaymentDetails?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.PaymentDetails.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
+    public Task<PaymentDetails?> GetAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.PaymentDetails.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
 
     public async Task UpsertAsync(Guid userId, string? iban, Instant now, CancellationToken ct = default)
     {

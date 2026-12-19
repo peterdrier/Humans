@@ -144,13 +144,22 @@ public class TransferBookingTests
             StoreTransferBooking.Description(2026, new YearMonth(2026, 6), Team, Ice, "Ice Crew", "Ice"),
             Arg.Any<CancellationToken>());
     }
+    private static string MayDescription() =>
+        StoreTransferBooking.Description(2026, new YearMonth(2026, 5), Team, Ice, "Ice Crew", "Ice");
+
+    public static IEnumerable<object[]> MalformedKeys()
+    {
+        var description = MayDescription();
+        yield return [description.Replace("2026-05", "2026-00", StringComparison.Ordinal)];
+        yield return [description.Replace("2026-05", "2026-13", StringComparison.Ordinal)];
+        yield return [description.Replace("2026-05", "٢٠٢٦-05", StringComparison.Ordinal)];
+        yield return [description.Replace(Team.ToString("N"), "not-a-team", StringComparison.Ordinal)];
+        yield return ["Store transfer 2026 missing key"];
+    }
+
     [HumansTheory]
-    [Xunit.InlineData("zero-month")]
-    [Xunit.InlineData("invalid-month")]
-    [Xunit.InlineData("unicode-year")]
-    [Xunit.InlineData("invalid-team")]
-    [Xunit.InlineData("missing-key")]
-    public async Task Book_MalformedTransferKeys_AreBlocked(string corruption)
+    [Xunit.MemberData(nameof(MalformedKeys))]
+    public async Task Book_MalformedTransferKeys_AreBlocked(string malformed)
     {
         var orders = Substitute.For<IStoreAccountingRead>();
         orders.GetOrderLinesAsync(2026, Arg.Any<CancellationToken>()).Returns([Line(40m, 5), Line(20m, 6)]);
@@ -162,15 +171,7 @@ public class TransferBookingTests
         var finance = Substitute.For<IFinanceService>();
         finance.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(
             [new CategoryAccountRow(DeptCategory, "Ice Crew", "Departments", DeptAccount, "acc", "tag", Instant.MinValue)]);
-        var description = StoreTransferBooking.Description(2026, new YearMonth(2026, 5), Team, Ice, "Ice Crew", "Ice");
-        var malformed = corruption switch
-        {
-            "zero-month" => description.Replace("2026-05", "2026-00", StringComparison.Ordinal),
-            "invalid-month" => description.Replace("2026-05", "2026-13", StringComparison.Ordinal),
-            "unicode-year" => description.Replace("2026-05", "٢٠٢٦-05", StringComparison.Ordinal),
-            "invalid-team" => description.Replace(Team.ToString("N"), "not-a-team", StringComparison.Ordinal),
-            _ => "Store transfer 2026 missing key",
-        };
+        var description = MayDescription();
         var validLine = new HoldedLedgerLineInfo(7, 2, TransferAccount, Instant.MinValue, null, description, 0m, 40m);
         var holded = Substitute.For<IHoldedService>();
         holded.IsConfigured.Returns(true);

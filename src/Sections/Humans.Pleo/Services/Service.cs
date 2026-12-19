@@ -20,7 +20,7 @@ internal sealed class Service(
 {
     private const string AuditEntity = "PleoCategory";
 
-    // ── Category mapping by hand (the sweep fills in what nobody linked) ────
+    // Category mapping by hand; the sweep fills in what nobody linked.
 
     public async Task<string?> LinkCategoryAsync(
         string pleoCategoryId, Guid categoryId, Guid userId, CancellationToken ct = default)

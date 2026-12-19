@@ -771,11 +771,11 @@ internal sealed class CachingCampService(
         WithInnerLeadDirectoryAsync(inner => inner.IsLeadAnywhereAsync(userId, cancellationToken));
 
     /// <summary>The dev seeders act for named people, so these go to the inner service's actor-taking writes.</summary>
-    async Task<Guid> ICampSeeding.CreateCampForSeedAsync(
+    Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
         CancellationToken cancellationToken) =>
-        await MutateAsync(async () =>
+        MutateAsync(async () =>
         {
             var campId = await WithInnerAsync(inner => ((ICampSeeding)inner).CreateCampForSeedAsync(
                 createdByUserId, name, contactEmail, contactPhone, isSwissCamp, timesAtNowhere, seasonData,

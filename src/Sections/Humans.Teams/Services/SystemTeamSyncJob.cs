@@ -189,7 +189,7 @@ internal sealed class SystemTeamSyncJob(
         report?.Steps.Add(step);
     }
 
-    private async Task SyncCoordinatorsTeamAsync(SyncReport? report = null, CancellationToken cancellationToken = default)
+    private async Task SyncCoordinatorsTeamAsync(SyncReport? report, CancellationToken cancellationToken = default)
     {
         logger.LogDebug("Syncing Coordinators team");
         var step = new SyncStepResult("Coordinators");

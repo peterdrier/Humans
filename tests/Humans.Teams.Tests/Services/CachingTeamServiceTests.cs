@@ -125,7 +125,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var act = () => _service.EraseForUserAsync(userId, CancellationToken.None);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         (await _service.GetUserTeamMembershipsAsync(userId))
             .Should().BeEmpty();
     }

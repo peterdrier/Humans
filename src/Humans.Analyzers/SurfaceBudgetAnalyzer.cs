@@ -99,7 +99,7 @@ public sealed class SurfaceBudgetAnalyzer : DiagnosticAnalyzer
         if (budgetArg.Value is not int budget)
             return;
 
-        var count = CountDirectlyDeclaredPublicInstanceOrdinaryMethods(type);
+        var count = CountPublicInstanceMethods(type);
         var location = type.Locations.Length > 0 ? type.Locations[0] : Location.None;
 
         if (count > budget)
@@ -118,7 +118,7 @@ public sealed class SurfaceBudgetAnalyzer : DiagnosticAnalyzer
     /// Directly declared public instance ordinary methods only: static, non-public and inherited methods, property
     /// accessors, indexers and events don't count.
     /// </summary>
-    private static int CountDirectlyDeclaredPublicInstanceOrdinaryMethods(INamedTypeSymbol type)
+    private static int CountPublicInstanceMethods(INamedTypeSymbol type)
     {
         var count = 0;
         foreach (var member in type.GetMembers())

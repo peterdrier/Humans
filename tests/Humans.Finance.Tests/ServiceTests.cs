@@ -1703,7 +1703,7 @@ public class HoldedFinanceServiceTests
         var act = async () => await MakeService().As(Caller, Admin).ProvisionAsync(
             blockStart: 6290010, addAll: true);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("holded said no");
         await _repo.Received(1).AddCategoryMapAsync(
             Arg.Is<HoldedCategoryMap>(m => m.HoldedAccountNumber == 6290010), Arg.Any<CancellationToken>());
     }
@@ -1719,7 +1719,7 @@ public class HoldedFinanceServiceTests
         var act = async () => await MakeService().As(Caller, Admin).ProvisionAsync(
             blockStart: 6290010, addAll: false);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("db down");
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCategoryAccountProvisioned, Arg.Any<string>(), catA,
             Arg.Is<string>(d => d.Contains("6290010")), Admin, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -2355,26 +2355,32 @@ public class HoldedFinanceServiceTests
             Arg.Any<IEnumerable<Guid>>(), CancellationToken.None);
     }
 
-    [HumansTheory]
-    [InlineData("member")]
-    [InlineData("template")]
-    [InlineData("send")]
-    public async Task GenerateSepaPayout_EmailFailureStillReturnsTheSavedFile(string failure)
+    [HumansFact]
+    public Task GenerateSepaPayout_MemberLookupFails_ReturnsSavedFile() => AssertSavedFileDespiteEmailFailureAsync(
+        unavailable => _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(unavailable)),
+        null);
+
+    [HumansFact]
+    public Task GenerateSepaPayout_TemplateFails_ReturnsSavedFile() => AssertSavedFileDespiteEmailFailureAsync(
+        _ => { }, unavailable => TestFinanceEmails.Create(_ => throw unavailable));
+
+    [HumansFact]
+    public Task GenerateSepaPayout_SendFails_ReturnsSavedFile() => AssertSavedFileDespiteEmailFailureAsync(
+        unavailable => _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(unavailable)),
+        null);
+
+    private async Task AssertSavedFileDespiteEmailFailureAsync(
+        Action<InvalidOperationException> arrangeFailure, Func<InvalidOperationException, FinanceEmails>? templateFactory)
     {
         ConfigureSepa();
         var userId = SeedPayableCreditor();
         StubMember(userId, "Ana", "ana@example.com", "es");
         var unavailable = new InvalidOperationException("Notification dependency unavailable");
-        if (string.Equals(failure, "member", StringComparison.Ordinal))
-            _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-                .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(unavailable));
-        else if (string.Equals(failure, "send", StringComparison.Ordinal))
-            _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException(unavailable));
+        arrangeFailure(unavailable);
 
-        var templates = string.Equals(failure, "template", StringComparison.Ordinal)
-            ? TestFinanceEmails.Create(_ => throw unavailable)
-            : TestFinanceEmails.Create();
+        var templates = templateFactory?.Invoke(unavailable) ?? TestFinanceEmails.Create();
         var result = await MakeService(templates).As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync(
             [new SepaPayoutSelection(40000004, 12.34m)], 50m);
 
@@ -2843,9 +2849,7 @@ public class HoldedFinanceServiceTests
 
     /// <summary>The outgoing Sabadell line that paid the seeded transfer, and the live creditor
     /// balance behind it — the two live reads every booking makes before it posts anything.</summary>
-    private void SeedBankLine(
-        decimal amount = -30m, decimal owed = 30m,
-        string? description = "40000004 - NCA - ANA RUIZ", string status = "pending")
+    private void SeedBankLine()
     {
         _feed.ListBankMovementsAsync(
                 Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
@@ -2854,14 +2858,14 @@ public class HoldedFinanceServiceTests
                 new()
                 {
                     Id = BookableMovementId, Date = BankLineDate,
-                    Amount = amount, Description = description, Status = status,
+                    Amount = -30m, Description = "40000004 - NCA - ANA RUIZ", Status = "pending",
                 },
             });
         _feed.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<HoldedChartAccountInfo>
             {
                 new(
-                    40000004, "Ana Ruiz", null, false, -owed),
+                    40000004, "Ana Ruiz", null, false, -30m),
             });
     }
 
@@ -3485,7 +3489,7 @@ public class HoldedFinanceServiceTests
     public async Task CreateOrLink_BlankName_Throws()
     {
         var act = () => MakeService().CreateOrLinkExpenseAccountAsync("   ", null);
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>().WithParameterName("name");
     }
 
     [HumansFact]

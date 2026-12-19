@@ -16,16 +16,15 @@ public class ShiftUrgencyTests
     private static readonly EventSettingsInfo DistantEvent = MakeCalendar(new LocalDate(2026, 7, 1), "UTC");
     private static readonly FakeClock Clock = new(TestNow);
 
-    private static EventSettingsInfo MakeCalendar(
-        LocalDate gateOpeningDate, string timeZoneId, int eventEndOffset = 6, int strikeEndOffset = 9) => new(
+    private static EventSettingsInfo MakeCalendar(LocalDate gateOpeningDate, string timeZoneId) => new(
         Id: Guid.NewGuid(),
         EventName: "Test Event",
         Year: gateOpeningDate.Year,
         TimeZoneId: timeZoneId,
         GateOpeningDate: gateOpeningDate,
         BuildStartOffset: -25,
-        EventEndOffset: eventEndOffset,
-        StrikeEndOffset: strikeEndOffset,
+        EventEndOffset: 6,
+        StrikeEndOffset: 9,
         EarlyEntryCapacity: new Dictionary<int, int>(),
         BarriosEarlyEntryAllocation: null,
         EarlyEntryClose: null);

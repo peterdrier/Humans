@@ -283,7 +283,8 @@ public sealed class TicketDeliveryServiceTests
         });
 
         var first = () => Create().DeliverAsync(_order.Id);
-        await first.Should().ThrowAsync<InvalidOperationException>("checkout's reconcile hands the order over again");
+        await first.Should().ThrowAsync<InvalidOperationException>("checkout's reconcile hands the order over again")
+            .WithMessage("outbox down");
         await Create().DeliverAsync(_order.Id);
 
         _sent.Select(m => m.DeliveryId).Distinct().Should().HaveCount(3, "two tickets and one receipt, each deduped by its id");

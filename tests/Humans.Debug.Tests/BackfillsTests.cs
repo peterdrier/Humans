@@ -167,7 +167,7 @@ public class BackfillsTests
             .Single(e => string.Equals(e.RoutePattern.RawText, "/api/backfills", StringComparison.Ordinal));
     }
 
-    private BackfillsController Controller(Guid? actorId, IUserService? users = null)
+    private BackfillsController Controller(Guid? actorId)
     {
         var claims = actorId is { } id ? [new Claim(ClaimTypes.NameIdentifier, id.ToString())] : Array.Empty<Claim>();
         var http = new DefaultHttpContext
@@ -175,13 +175,10 @@ public class BackfillsTests
             User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")),
             RequestServices = _services,
         };
-        if (users is null)
-        {
-            users = Substitute.For<IUserService>();
-            if (actorId is { } knownId)
-                users.GetUserInfoAsync(knownId, Arg.Any<CancellationToken>())
-                    .Returns(UserInfo.Create(new User { Id = knownId }, [], [], null));
-        }
+        var users = Substitute.For<IUserService>();
+        if (actorId is { } knownId)
+            users.GetUserInfoAsync(knownId, Arg.Any<CancellationToken>())
+                .Returns(UserInfo.Create(new User { Id = knownId }, [], [], null));
         return new BackfillsController(users, Service)
         {
             ControllerContext = new ControllerContext { HttpContext = http },

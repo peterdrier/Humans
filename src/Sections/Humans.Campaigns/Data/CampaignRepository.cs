@@ -9,26 +9,26 @@ namespace Humans.Campaigns.Data;
 
 internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> factory) : SectionRepository<CampaignsDbContext>(factory), ICampaignRepository
 {
-    public async Task<Campaign?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<Campaign?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .Include(c => c.Codes)
             .Include(c => c.Grants).ThenInclude(g => g.Code)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public async Task<Campaign?> FindForMutationAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<Campaign?> FindForMutationAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public async Task<Campaign?> FindForMutationWithCodesAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<Campaign?> FindForMutationWithCodesAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .AsNoTracking()
             .Include(c => c.Codes)
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public async Task<List<Campaign>> GetAllAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<List<Campaign>> GetAllAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .Include(c => c.Codes)
             .Include(c => c.Grants)
             .AsSplitQuery()
@@ -56,8 +56,8 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.RedeemedAt))
             .ToListAsync(ct), ct);
 
-    public async Task AddCampaignAsync(Campaign campaign, CancellationToken ct = default) =>
-        await InsertAsync(campaign, ct);
+    public Task AddCampaignAsync(Campaign campaign, CancellationToken ct = default) =>
+        InsertAsync(campaign, ct);
 
     public async Task UpdateCampaignAsync(Campaign campaign, CancellationToken ct = default)
     {
@@ -86,8 +86,8 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
             .Take(limit)
             .ToListAsync(ct), ct);
 
-    public async Task<int> CountAvailableCodesAsync(Guid campaignId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampaignCodes
+    public Task<int> CountAvailableCodesAsync(Guid campaignId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampaignCodes
             .Where(c => c.CampaignId == campaignId
                 && !ctx.CampaignGrants.Any(g => g.CampaignCodeId == c.Id))
             .CountAsync(ct), ct);
@@ -111,9 +111,9 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
             .Where(g => g.UserId == userId)
             .ToListAsync(ct), ct);
 
-    public async Task<GrantWithSendContext?> GetGrantForResendAsync(
+    public Task<GrantWithSendContext?> GetGrantForResendAsync(
         Guid grantId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampaignGrants
+        RunAsync(ctx => ctx.CampaignGrants
             .AsNoTracking()
             .Where(g => g.Id == grantId)
             .Select(g => new GrantWithSendContext(
@@ -125,9 +125,9 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.Campaign.ReplyToAddress))
             .FirstOrDefaultAsync(ct), ct);
 
-    public async Task<Guid?> GetCampaignIdForGrantAsync(
+    public Task<Guid?> GetCampaignIdForGrantAsync(
         Guid grantId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampaignGrants
+        RunAsync(ctx => ctx.CampaignGrants
             .AsNoTracking()
             .Where(g => g.Id == grantId)
             .Select(g => (Guid?)g.CampaignId)
@@ -146,8 +146,8 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
         return [.. list];
     }
 
-    public async Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) =>
-        await InsertAsync(grant, ct);
+    public Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) =>
+        InsertAsync(grant, ct);
 
     public async Task<int> MarkGrantsRedeemedAsync(
         IReadOnlyCollection<DiscountCodeRedemption> redemptions,

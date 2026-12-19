@@ -13,8 +13,8 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
     public async Task<IReadOnlyList<HoldedCategoryMap>> GetCategoryMapAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedCategoryMap.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddCategoryMapAsync(HoldedCategoryMap row, CancellationToken ct = default) =>
-        await InsertAsync(row, ct);
+    public Task AddCategoryMapAsync(HoldedCategoryMap row, CancellationToken ct = default) =>
+        InsertAsync(row, ct);
 
     public async Task<IReadOnlyList<HoldedManagedAccount>> GetManagedAccountsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedManagedAccounts.AsNoTracking().ToListAsync(ct), ct);
@@ -38,9 +38,9 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<HoldedCreditorContact?> GetCreditorContactByUserAsync(
+    public Task<HoldedCreditorContact?> GetCreditorContactByUserAsync(
         Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedCreditorContacts.AsNoTracking()
+        RunAsync(ctx => ctx.HoldedCreditorContacts.AsNoTracking()
             .FirstOrDefaultAsync(c => c.UserId == userId, ct), ct);
 
     public async Task<IReadOnlyList<HoldedCreditorContact>> GetCreditorContactsAsync(CancellationToken ct = default) =>
@@ -173,9 +173,9 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
                                    t.WithdrawnAt, t.WithdrawnByUserId))
             .ToListAsync(ct), ct);
 
-    public async Task<SepaPayoutTransfer?> GetSepaTransferAsync(
+    public Task<SepaPayoutTransfer?> GetSepaTransferAsync(
         Guid transferId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SepaPayoutTransfers.AsNoTracking()
+        RunAsync(ctx => ctx.SepaPayoutTransfers.AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == transferId, ct), ct);
 
     public async Task SaveSepaTransferBookingAsync(
@@ -305,7 +305,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
     public async Task<IReadOnlyList<PleoReceiptUpload>> GetPleoReceiptUploadsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.PleoReceiptUploads.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddPleoReceiptUploadAsync(PleoReceiptUpload row, CancellationToken ct = default) =>
-        await InsertAsync(row, ct);
+    public Task AddPleoReceiptUploadAsync(PleoReceiptUpload row, CancellationToken ct = default) =>
+        InsertAsync(row, ct);
 }
 

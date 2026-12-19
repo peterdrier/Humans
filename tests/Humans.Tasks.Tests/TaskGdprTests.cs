@@ -123,7 +123,7 @@ public sealed class TaskGdprTests
     }
 
     [HumansFact]
-    public async Task Merge_MovesPlacesToTheSurvivor_AndConfirmedWinsWhereBothAreOnATask()
+    public async Task Merge_MovesPlaces_ConfirmedWinsOnTask()
     {
         var (repository, factory) = Repository();
         var from = Guid.NewGuid();

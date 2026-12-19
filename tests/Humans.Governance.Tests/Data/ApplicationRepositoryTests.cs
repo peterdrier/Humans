@@ -362,7 +362,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ScrubFreeTextForUserAsync_removes_the_erased_persons_prose_and_keeps_governance_records()
+    public async Task ScrubFreeTextForUserAsync_RemovesErasedProseKeepsRecords()
     {
         var erasedUserId = Guid.NewGuid();
         var otherUserId = Guid.NewGuid();

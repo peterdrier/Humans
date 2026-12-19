@@ -94,39 +94,52 @@ public class EventsApiControllerTests
         dto.Host.Should().Be("Camp Host");
     }
 
-    [HumansTheory]
-    [InlineData("Events")]
-    [InlineData("Barrios")]
-    [InlineData("Barrio")]
-    public async Task ApprovedLists_OrderByEventStart(string route)
+    [HumansFact]
+    public async Task GetEvents_ApprovedList_OrdersByEventStart()
+    {
+        var (early, late) = StubTwoEvents(Guid.NewGuid(), Guid.NewGuid());
+
+        var result = await BuildController().GetEvents(null, null, null, null);
+
+        result.Should().BeOfType<OkObjectResult>().Which.Value
+            .Should().BeAssignableTo<IEnumerable<GuideEventApiDto>>().Which
+            .Select(e => e.Id).Should().Equal(early.Id, late.Id);
+    }
+
+    [HumansFact]
+    public async Task GetBarrios_ApprovedList_OrdersByEventStart()
     {
         var earlyCamp = Guid.NewGuid();
-        var lateCamp = string.Equals(route, "Barrio", StringComparison.Ordinal) ? earlyCamp : Guid.NewGuid();
+        var lateCamp = Guid.NewGuid();
+        StubTwoEvents(earlyCamp, lateCamp);
+
+        var result = await BuildController().GetBarrios();
+
+        result.Should().BeOfType<OkObjectResult>().Which.Value
+            .Should().BeAssignableTo<IEnumerable<GuideCampApiDto>>().Which
+            .Select(c => c.Id).Should().Equal(earlyCamp, lateCamp);
+    }
+
+    [HumansFact]
+    public async Task GetBarrio_ApprovedList_OrdersByEventStart()
+    {
+        var camp = Guid.NewGuid();
+        var (early, late) = StubTwoEvents(camp, camp);
+
+        var result = await BuildController().GetBarrio(camp);
+
+        result.Should().BeOfType<OkObjectResult>().Which.Value
+            .Should().BeOfType<GuideCampDetailApiDto>().Which.Events
+            .Select(e => e.Id).Should().Equal(early.Id, late.Id);
+    }
+
+    private (ApprovedEventView Early, ApprovedEventView Late) StubTwoEvents(Guid earlyCamp, Guid lateCamp)
+    {
         var early = MakeEvent(earlyCamp, Guid.NewGuid(), null) with
         { StartAt = Instant.FromUtc(2026, 8, 1, 10, 0), };
         var late = MakeEvent(lateCamp, Guid.NewGuid(), null);
         StubApprovedEvents(late, early);
-        var controller = BuildController();
-
-        var result = route switch
-        {
-            "Events" => await controller.GetEvents(null, null, null, null),
-            "Barrios" => await controller.GetBarrios(),
-            "Barrio" => await controller.GetBarrio(earlyCamp),
-            _ => throw new ArgumentOutOfRangeException(nameof(route)),
-        };
-
-        var payload = result.Should().BeOfType<OkObjectResult>().Which.Value;
-        if (string.Equals(route, "Barrios", StringComparison.Ordinal))
-            payload.Should().BeAssignableTo<IEnumerable<GuideCampApiDto>>().Which
-                .Select(c => c.Id).Should().Equal(earlyCamp, lateCamp);
-        else
-        {
-            var events = string.Equals(route, "Barrio", StringComparison.Ordinal)
-                ? payload.Should().BeOfType<GuideCampDetailApiDto>().Which.Events
-                : payload.Should().BeAssignableTo<IEnumerable<GuideEventApiDto>>().Which;
-            events.Select(e => e.Id).Should().Equal(early.Id, late.Id);
-        }
+        return (early, late);
     }
 
     private void StubApprovedEvents(params ApprovedEventView[] events) =>

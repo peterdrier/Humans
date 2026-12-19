@@ -109,8 +109,8 @@ public class BackdoorIssuesControllerTests
         };
     }
 
-    private static IssueListSnapshot MakeSnapshot(Guid? id = null) => new(
-        Id: id ?? Guid.NewGuid(),
+    private static IssueListSnapshot MakeSnapshot() => new(
+        Id: Guid.NewGuid(),
         Status: IssueStatus.Open,
         Category: IssueCategory.Bug,
         Section: "Tickets",
@@ -154,7 +154,7 @@ public class BackdoorIssuesControllerTests
         ResolvedAt: null,
         CommentCount: 0);
 
-    private void StubList(Action<IssueListFilter>? capture = null) =>
+    private void StubList(Action<IssueListFilter>? capture) =>
         _issues
             .GetIssueListAsync(
                 capture is null ? Arg.Any<IssueListFilter>() : Arg.Do(capture),

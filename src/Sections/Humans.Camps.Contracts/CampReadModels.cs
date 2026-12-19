@@ -28,7 +28,6 @@ public sealed record CampSettingsInfo(
     public IReadOnlyList<CampEventRegistration> OpenEvents => [.. Events.Where(e => e.RegistrationOpen)];
 }
 
-/// <summary>A Settings event and whether camp registration is open for it.</summary>
 public sealed record CampEventRegistration(Guid EventSettingsId, string EventName, int Year, bool RegistrationOpen)
 {
     /// <summary>Gate opening date for event selection and presentation ordering.</summary>

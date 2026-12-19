@@ -947,9 +947,9 @@ internal sealed class TeamService(
         string name,
         string? description,
         bool requiresApproval,
-        Guid? parentTeamId = null,
-        string? googleGroupPrefix = null,
-        bool isHidden = false,
+        Guid? parentTeamId,
+        string? googleGroupPrefix,
+        bool isHidden,
         CancellationToken cancellationToken = default)
     {
         var baseSlug = SlugHelper.GenerateSlug(name);

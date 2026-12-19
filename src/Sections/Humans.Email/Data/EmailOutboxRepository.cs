@@ -10,14 +10,14 @@ namespace Humans.Email.Data;
 
 internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> factory) : SectionRepository<EmailDbContext>(factory), IEmailOutboxRepository
 {
-    public async Task<int> GetTotalCountAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(ct), ct);
+    public Task<int> GetTotalCountAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(ct), ct);
 
-    public async Task<int> GetCountByStatusAsync(EmailOutboxStatus status, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.Status == status, ct), ct);
+    public Task<int> GetCountByStatusAsync(EmailOutboxStatus status, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.Status == status, ct), ct);
 
-    public async Task<int> GetSentCountSinceAsync(Instant since, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages
+    public Task<int> GetSentCountSinceAsync(Instant since, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages
             .CountAsync(m => m.Status == EmailOutboxStatus.Sent && m.SentAt > since, ct), ct);
 
     public async Task<IReadOnlyList<EmailOutboxMessage>> GetRecentAsync(int take, CancellationToken ct = default) =>
@@ -35,11 +35,11 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             .OrderByDescending(m => m.CreatedAt) // arch:db-sort-ok operational chronology
             .ToListAsync(ct), ct);
 
-    public async Task<int> GetCountForUserAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.UserId == userId, ct), ct);
+    public Task<int> GetCountForUserAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.UserId == userId, ct), ct);
 
-    public async Task<int> GetPendingCountAsync(int maxRetries, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages
+    public Task<int> GetPendingCountAsync(int maxRetries, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages
             .CountAsync(m => m.SentAt == null && m.RetryCount < maxRetries, ct), ct);
 
     public async Task<bool> AddAsync(EmailOutboxMessage message, CancellationToken ct = default, bool idempotent = false)

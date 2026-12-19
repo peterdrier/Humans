@@ -49,10 +49,10 @@ public sealed class ConsentComplianceTests
 
     private IReadOnlySet<Guid> SignedBy(Guid userId) => _signed.GetValueOrDefault(userId) ?? new HashSet<Guid>();
 
-    private Guid Require(Guid teamId, Instant? effectiveFrom = null, int graceDays = 7)
+    private Guid Require(Guid teamId, Instant? effectiveFrom = null)
     {
         var version = new RequiredDocumentVersionSnapshot(
-            Guid.NewGuid(), graceDays, effectiveFrom ?? Now);
+            Guid.NewGuid(), 7, effectiveFrom ?? Now);
         _legalDocuments.GetRequiredDocumentVersionsForTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns([version]);
         return version.Id;

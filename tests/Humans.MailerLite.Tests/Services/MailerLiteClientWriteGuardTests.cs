@@ -73,7 +73,7 @@ public class MailerLiteClientWriteGuardTests
 
         var act = async () => await client.UnassignSubscriberFromGroupAsync("sub-1", "99");
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Humans - *");
     }
 
     [HumansFact]
@@ -88,7 +88,7 @@ public class MailerLiteClientWriteGuardTests
         var act = async () => await client.BulkImportSubscribersToGroupAsync(
             "99", ["a@example.com"]);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Humans - *");
     }
 
     private static MailerLiteClient NewClient(HttpMessageHandler handler) =>

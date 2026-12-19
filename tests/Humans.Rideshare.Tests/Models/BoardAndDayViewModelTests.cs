@@ -51,7 +51,7 @@ public sealed class BoardAndDayViewModelTests
     }
 
     private static RideshareSnapshot Snapshot(
-        IReadOnlyList<TripView>? trips = null,
+        IReadOnlyList<TripView>? trips,
         IReadOnlyList<RequestView>? requests = null,
         IReadOnlyList<InterestView>? interests = null) =>
         new(Guid.NewGuid(), "Test Burn", null, trips ?? [], requests ?? [], interests ?? []);

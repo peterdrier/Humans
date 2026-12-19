@@ -63,7 +63,8 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         var actor = Guid.NewGuid();
 
         if (throws)
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetPasswordAsync("password", actor));
+            Assert.Equal("Profile store unavailable",
+                (await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetPasswordAsync("password", actor))).Message);
         else
             Assert.False((await service.SetPasswordAsync("password", actor)).Succeeded);
         Assert.True(_accountExists);

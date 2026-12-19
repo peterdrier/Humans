@@ -45,9 +45,9 @@ public sealed class MembershipTierServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private Guid SeedUser(Guid? id = null)
+    private Guid SeedUser()
     {
-        var userId = id ?? Guid.NewGuid();
+        var userId = Guid.NewGuid();
         var info = UserInfo.Create(
             new User { Id = userId, BurnerName = "Ana", CreatedAt = Now },
             [], [], UserFixtures.Profile());
@@ -168,7 +168,7 @@ public sealed class MembershipTierServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Expire_DowngradesLapsedHolders_KeepsInTermOnes_HonorsAnotherInTermTier()
+    public async Task Expire_DowngradesOnlyLapsedHolders()
     {
         var lapsed = SeedUser();
         await SeedRowAsync(lapsed, MembershipTier.Asociado);
@@ -207,12 +207,13 @@ public sealed class MembershipTierServiceTests : IDisposable
     {
         var userId = SeedUser();
         await SeedRowAsync(userId, MembershipTier.Asociado);
+        var injected = new InvalidOperationException("User lookup unavailable");
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(Task.FromException<UserInfo?>(new InvalidOperationException("User lookup unavailable"))));
+            .Returns(new ValueTask<UserInfo?>(Task.FromException<UserInfo?>(injected)));
 
         var act = () => _sut.ExpireAsync(MembershipTier.Asociado, Today);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(injected);
         (await RowAsync(userId))!.Tier.Should().Be(MembershipTier.Asociado);
         _audit.ReceivedCalls().Should().BeEmpty();
     }
@@ -240,7 +241,7 @@ public sealed class MembershipTierServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Expire_FallbackGrantUsesAnActiveApproval_InsteadOfALaterExpiredRenewal()
+    public async Task Expire_FallbackUsesActiveApproval_NotExpiredRenewal()
     {
         var userId = SeedUser();
         await SeedRowAsync(userId, MembershipTier.Asociado);

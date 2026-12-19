@@ -274,13 +274,30 @@ public sealed class CachingEventServiceTests
     }
 
     [HumansTheory]
-    [InlineData("mutation", false)]
-    [InlineData("mutation", true)]
-    [InlineData("category", false)]
-    [InlineData("category", true)]
-    [InlineData("events", false)]
-    [InlineData("events", true)]
-    public async Task CategoryUpdate_Fails_ReloadsCache(string stage, bool cancelled)
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CategoryUpdate_MutationFails_ReloadsCache(bool cancelled) =>
+        AssertUpdateFailureReloadsAsync(cancelled,
+            (edit, failure, _) => _inner.UpdateCategoryAsync(edit).Returns(Task.FromException(failure)));
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CategoryUpdate_CategoryReloadFails_ReloadsCache(bool cancelled) =>
+        AssertUpdateFailureReloadsAsync(cancelled,
+            (_, failure, _) => _inner.GetAllCategoriesAsync()
+                .Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure)));
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CategoryUpdate_EventsReloadFails_ReloadsCache(bool cancelled) =>
+        AssertUpdateFailureReloadsAsync(cancelled,
+            (_, failure, _) => _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>())
+                .Returns(Task.FromException<IReadOnlyList<ApprovedEventView>>(failure)));
+
+    private async Task AssertUpdateFailureReloadsAsync(
+        bool cancelled, Action<EventCategory, Exception, EventCategoryView> breakStage)
     {
         var before = Approved("Sunset Yoga");
         var category = new EventCategoryView(before.CategoryId, "Music", "music", false, 1, true, 1);
@@ -297,19 +314,7 @@ public sealed class CachingEventServiceTests
             ? new OperationCanceledException()
             : new InvalidOperationException("Post-write dependency failed");
         var edit = new EventCategory { Id = category.Id, Name = "Music", Slug = "music", IsSensitive = true };
-        switch (stage)
-        {
-            case "mutation":
-                _inner.UpdateCategoryAsync(edit).Returns(Task.FromException(failure));
-                break;
-            case "category":
-                _inner.GetAllCategoriesAsync().Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure));
-                break;
-            default:
-                _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>())
-                    .Returns(Task.FromException<IReadOnlyList<ApprovedEventView>>(failure));
-                break;
-        }
+        breakStage(edit, failure, updatedCategory);
 
         Func<Task> update = () => _service.UpdateCategoryAsync(edit);
         (await update.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
@@ -319,6 +324,7 @@ public sealed class CachingEventServiceTests
         SeedApproved(after);
         (await _service.GetApprovedEventByIdAsync(before.Id))!.CategoryIsSensitive.Should().BeTrue();
         (await _service.GetCategoryAsync(category.Id))!.IsSensitive.Should().BeTrue();
+
     }
 
     [HumansFact]

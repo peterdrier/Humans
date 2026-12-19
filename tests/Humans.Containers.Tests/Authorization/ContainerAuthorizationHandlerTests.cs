@@ -208,9 +208,9 @@ public sealed class ContainerAuthorizationHandlerTests
         return context.HasSucceeded;
     }
 
-    private static EventSettingsInfo ActiveEvent(int year = 2027) => new(
-        Id: ActiveEventId, EventName: "Test", Year: year, TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(year, 7, 1), BuildStartOffset: -14, EventEndOffset: 6, StrikeEndOffset: 9,
+    private static EventSettingsInfo ActiveEvent() => new(
+        Id: ActiveEventId, EventName: "Test", Year: 2027, TimeZoneId: "Europe/Madrid",
+        GateOpeningDate: new LocalDate(2027, 7, 1), BuildStartOffset: -14, EventEndOffset: 6, StrikeEndOffset: 9,
         EarlyEntryCapacity: new Dictionary<int, int>(), BarriosEarlyEntryAllocation: null, EarlyEntryClose: null);
 
     private static CampInfo CreateCampInfo(Guid eventId, bool isLead) =>

@@ -176,16 +176,7 @@ public sealed class IssuesControllerTests
             ("AdditionalContext", "Validation_MaxLength", ["", 2000]));
     }
 
-    [HumansTheory]
-    [InlineData("status", true)]
-    [InlineData("assignee", true)]
-    [InlineData("section", true)]
-    [InlineData("github", true)]
-    [InlineData("status", false)]
-    [InlineData("assignee", false)]
-    [InlineData("section", false)]
-    [InlineData("github", false)]
-    public async Task Triage_InvalidBinding_DoesNotMutateOrBypassAuthorization(string field, bool allowed)
+    private static (IssuesController Controller, IIssuesService Issues, Guid IssueId) ArrangeInvalidTriage(string field, bool allowed)
     {
         var viewerId = Guid.NewGuid();
         var issueId = Guid.NewGuid();
@@ -221,18 +212,52 @@ public sealed class IssuesControllerTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         controller.ModelState.AddModelError(field, "Malformed input.");
-        var result = field switch
-        {
-            "status" => await controller.UpdateStatus(issueId, new UpdateIssueStatusModel()),
-            "assignee" => await controller.UpdateAssignee(issueId, new UpdateIssueAssigneeModel()),
-            "section" => await controller.UpdateSection(issueId, new UpdateIssueSectionModel { Section = new string('x', 65) }),
-            _ => await controller.SetGitHubIssue(issueId, new SetIssueGitHubIssueModel()),
-        };
+        return (controller, issues, issueId);
+    }
 
+    private static void AssertNothingMutated(IActionResult result, IIssuesService issues, bool allowed)
+    {
         if (allowed) result.Should().BeOfType<BadRequestObjectResult>();
         else result.Should().BeOfType<ForbidResult>();
         issues.ReceivedCalls().Where(call => call.GetMethodInfo().Name is "UpdateStatusAsync" or "UpdateAssigneeAsync" or "UpdateSectionAsync" or "SetGitHubIssueNumberAsync")
             .Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateStatus_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("status", allowed);
+        AssertNothingMutated(await controller.UpdateStatus(issueId, new UpdateIssueStatusModel()), issues, allowed);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAssignee_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("assignee", allowed);
+        AssertNothingMutated(await controller.UpdateAssignee(issueId, new UpdateIssueAssigneeModel()), issues, allowed);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateSection_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("section", allowed);
+        AssertNothingMutated(
+            await controller.UpdateSection(issueId, new UpdateIssueSectionModel { Section = new string('x', 65) }), issues, allowed);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetGitHubIssue_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("github", allowed);
+        AssertNothingMutated(await controller.SetGitHubIssue(issueId, new SetIssueGitHubIssueModel()), issues, allowed);
     }
 
     [HumansTheory]

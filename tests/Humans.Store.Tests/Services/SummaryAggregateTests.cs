@@ -193,7 +193,6 @@ public class SummaryAggregateTests
 
         var result = await _service.GetStoreSummaryAsync(null);
 
-        // By-item totals
         result.ByItem.Single(i => i.ProductId == productX).TotalQty.Should().Be(6);
         result.ByItem.Single(i => i.ProductId == productY).TotalQty.Should().Be(1);
 

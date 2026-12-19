@@ -217,9 +217,8 @@ public class ExpenseReportServiceGdprTests
         Guid subjectId,
         string description,
         Guid? actorUserId,
-        string subjectType = ExpensesAuditSubjectTypes.Report,
         Guid? targetId = null,
         string? targetType = null) =>
-        new(Guid.NewGuid(), FakeNow, action, actorUserId, null, subjectType, subjectId,
+        new(Guid.NewGuid(), FakeNow, action, actorUserId, null, ExpensesAuditSubjectTypes.Report, subjectId,
             null, null, null, null, null, targetId, targetType, description);
 }

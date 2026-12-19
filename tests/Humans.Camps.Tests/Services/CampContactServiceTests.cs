@@ -273,7 +273,7 @@ public class CampContactServiceTests : IDisposable
             _campId, "camp@example.com", "Camp", _senderId,
             "Alice", "alice@example.com", "Hello", false, [], "/Barrios/camp");
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("SMTP error");
 
         // Rate limit should be rolled back, so next attempt should not be rate-limited
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())

@@ -233,22 +233,28 @@ public sealed class RoleServiceTests
             _repository.Roles.Should().BeEmpty();
     }
 
+    public static TheoryData<string, int, SlotPriority[], SlotPriority[], bool> PostedPriorities
+    {
+        get
+        {
+            var rows = new TheoryData<string, int, SlotPriority[], SlotPriority[], bool>();
+            foreach (var update in new[] { false, true })
+            {
+                rows.Add("empty", 100, [], [.. Enumerable.Repeat(SlotPriority.None, 100)], update);
+                rows.Add("partial", 3, [SlotPriority.Important],
+                    [SlotPriority.Important, SlotPriority.None, SlotPriority.None], update);
+                rows.Add("surplus", 1, [SlotPriority.Critical, SlotPriority.Important], [SlotPriority.Critical], update);
+            }
+            return rows;
+        }
+    }
+
     [HumansTheory]
-    [InlineData("empty", false)]
-    [InlineData("empty", true)]
-    [InlineData("partial", false)]
-    [InlineData("partial", true)]
-    [InlineData("surplus", false)]
-    [InlineData("surplus", true)]
-    public async Task SaveAsync_PostedPriorities_NormalizesAfterValidation(string selection, bool update)
+    [MemberData(nameof(PostedPriorities))]
+    public async Task SaveAsync_PostedPriorities_NormalizesAfterValidation(
+        string selection, int slots, SlotPriority[] priorities, SlotPriority[] expected, bool update)
     {
         Arrange("system:RolesAdmin");
-        var (slots, priorities, expected) = selection switch
-        {
-            "empty" => (100, Array.Empty<SlotPriority>(), Enumerable.Repeat(SlotPriority.None, 100).ToArray()),
-            "partial" => (3, [SlotPriority.Important], [SlotPriority.Important, SlotPriority.None, SlotPriority.None]),
-            _ => (1, [SlotPriority.Critical, SlotPriority.Important], [SlotPriority.Critical]),
-        };
         var input = Input("Planner") with { SlotCount = slots, Priorities = priorities };
         var existing = Role(Cantina, "Existing");
         if (update) _repository.Seed(existing);
@@ -257,7 +263,7 @@ public sealed class RoleServiceTests
             ? await _service.UpdateAsync(existing.Id, input)
             : await _service.CreateAsync(Owner(Cantina), input);
 
-        result.Succeeded.Should().BeTrue();
+        result.Succeeded.Should().BeTrue(because: selection);
         result.Role!.Priorities.Should().Equal(expected);
         _repository.Roles.Single().Priorities.Should().Equal(expected);
     }
@@ -283,21 +289,25 @@ public sealed class RoleServiceTests
             _repository.Roles.Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData("link")]
-    [InlineData("description")]
-    [InlineData("priorities")]
-    [InlineData("unicode-name")]
-    public async Task CreateAsync_AcceptsValuesAtStoredLimits(string field)
+    [HumansFact]
+    public Task CreateAsync_LongLink_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("Planner") with { CustomSlug = new string('a', 100) });
+
+    [HumansFact]
+    public Task CreateAsync_LongDescription_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("Planner") with { Description = string.Concat(Enumerable.Repeat("😀", 2000)) });
+
+    [HumansFact]
+    public Task CreateAsync_MaxPriorities_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("Planner") with { SlotCount = 50, Priorities = [.. Enumerable.Repeat(SlotPriority.Important, 50)] });
+
+    [HumansFact]
+    public Task CreateAsync_UnicodeName_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("a" + string.Concat(Enumerable.Repeat("😀", 99))));
+
+    private async Task AssertCreatedAtLimitAsync(RoleInput input)
     {
         Arrange("system:RolesAdmin");
-        var input = field switch
-        {
-            "link" => Input("Planner") with { CustomSlug = new string('a', 100) },
-            "description" => Input("Planner") with { Description = string.Concat(Enumerable.Repeat("😀", 2000)) },
-            "priorities" => Input("Planner") with { SlotCount = 50, Priorities = [.. Enumerable.Repeat(SlotPriority.Important, 50)] },
-            _ => Input("a" + string.Concat(Enumerable.Repeat("😀", 99))),
-        };
 
         var result = await _service.CreateAsync(Owner(Cantina), input);
 
@@ -534,30 +544,25 @@ public sealed class RoleServiceTests
     }
 
     [HumansTheory]
-    [InlineData("slots")]
-    [InlineData("coordinator")]
-    [InlineData("public")]
-    public async Task ImportAsync_SameNameRoleThatDoesNotFit_Refuses(string mismatch)
+    [InlineData(true, false, true, "free slot")]
+    [InlineData(false, true, true, "coordinator")]
+    [InlineData(false, false, false, "public visibility")]
+    public async Task ImportAsync_SameNameRoleThatDoesNotFit_Refuses(
+        bool tooManyHolders, bool isCoordinator, bool isPublic, string expectedFragment)
     {
         var handMade = Role(Cantina, "Bar lead");
         _repository.Seed(handMade);
-        var import = Import(Guid.NewGuid(), "Bar lead", holders: string.Equals(mismatch, "slots", StringComparison.Ordinal)
+        var import = Import(Guid.NewGuid(), "Bar lead", holders: tooManyHolders
             ? [new(Guid.NewGuid(), 0, Instant.MinValue), new(Guid.NewGuid(), 1, Instant.MinValue)]
             : []) with
         {
-            IsCoordinator = string.Equals(mismatch, "coordinator", StringComparison.Ordinal),
-            IsPublic = !string.Equals(mismatch, "public", StringComparison.Ordinal),
+            IsCoordinator = isCoordinator,
+            IsPublic = isPublic,
             SlotCount = 2,
         };
 
         var refusal = await _service.ImportAsync(Owner(Cantina), import, _actor);
 
-        var expectedFragment = mismatch switch
-        {
-            "slots" => "free slot",
-            "coordinator" => "coordinator",
-            _ => "public visibility",
-        };
         refusal.Should().Contain(expectedFragment);
         handMade.Assignments.Should().BeEmpty();
     }

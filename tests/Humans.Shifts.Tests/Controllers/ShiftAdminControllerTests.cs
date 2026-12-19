@@ -334,12 +334,25 @@ public class ShiftAdminControllerTests
         }
     }
 
-    [HumansTheory]
-    [InlineData("ConfigureStaffing")]
-    [InlineData("GenerateShifts")]
-    [InlineData("CreateShift")]
-    [InlineData("MoveRota")]
-    public async Task StaffingMutations_DoNotPresentUnexpectedFailuresAsGuardrailRefusals(string action)
+    [HumansFact]
+    public Task ConfigureStaffing_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) => ctrl.ConfigureStaffing(Slug, rotaId, new StaffingGridModel()));
+
+    [HumansFact]
+    public Task GenerateShifts_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) => ctrl.GenerateShifts(Slug, rotaId, new GenerateEventShiftsModel()));
+
+    [HumansFact]
+    public Task CreateShift_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) =>
+            ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rotaId, StartTime = "09:00" }));
+
+    [HumansFact]
+    public Task MoveRota_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) =>
+            ctrl.MoveRota(Slug, rotaId, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }));
+
+    private async Task AssertUnexpectedFailureEscapesAsync(Func<ShiftAdminController, Guid, Task<IActionResult>> mutation)
     {
         var rota = MakeRota(TeamId);
         var failure = new InvalidOperationException("Unexpected persistence details");
@@ -352,30 +365,45 @@ public class ShiftAdminControllerTests
         _shiftMgmt.MoveRotaToTeamAsync(Arg.Any<MoveRotaInput>())
             .Returns(Task.FromException<RotaMoveResult>(failure));
         var ctrl = BuildSut();
-        var act = async () => action switch
-        {
-            "ConfigureStaffing" => await ctrl.ConfigureStaffing(Slug, rota.Id, new StaffingGridModel()),
-            "GenerateShifts" => await ctrl.GenerateShifts(Slug, rota.Id, new GenerateEventShiftsModel()),
-            "CreateShift" => await ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rota.Id, StartTime = "09:00" }),
-            "MoveRota" => await ctrl.MoveRota(Slug, rota.Id, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }),
-            _ => throw new ArgumentOutOfRangeException(nameof(action)),
-        };
+        var act = () => mutation(ctrl, rota.Id);
 
         (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         ctrl.TempData.Should().BeEmpty();
         _logger.ReceivedCalls().Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData("ConfigureStaffing")]
-    [InlineData("GenerateShifts")]
-    [InlineData("CreateShift")]
-    [InlineData("MoveRota")]
-    [InlineData("DeleteRota")]
-    [InlineData("BailRange")]
-    public async Task GuardrailRejection_LogsWarningWithReasonWithoutException(string action)
+    private const string GuardrailReason = "Shift operation rejected by a guardrail";
+
+    [HumansFact]
+    public Task ConfigureStaffing_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) => ctrl.ConfigureStaffing(Slug, rotaId, new StaffingGridModel()), GuardrailReason);
+
+    [HumansFact]
+    public Task GenerateShifts_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) => ctrl.GenerateShifts(Slug, rotaId, new GenerateEventShiftsModel()), GuardrailReason);
+
+    [HumansFact]
+    public Task CreateShift_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) =>
+            ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rotaId, StartTime = "09:00" }), GuardrailReason);
+
+    [HumansFact]
+    public Task MoveRota_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) =>
+            ctrl.MoveRota(Slug, rotaId, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }), GuardrailReason);
+
+    [HumansFact]
+    public Task DeleteRota_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) => ctrl.DeleteRota(Slug, rotaId), "Shifts_Delete_ConfirmedSignups");
+
+    [HumansFact]
+    public Task BailRange_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, _, signupBlockId) => ctrl.BailRange(Slug, signupBlockId, null), "Shifts_BailRange_NotAuthorized");
+
+    private async Task AssertGuardrailLoggedAsync(
+        Func<ShiftAdminController, Guid, Guid, Task<IActionResult>> mutation, string expectedLog)
     {
-        const string reason = "Shift operation rejected by a guardrail";
+        const string reason = GuardrailReason;
         var rota = MakeRota(TeamId);
         _shiftMgmt.GetRotaAsync(rota.Id).Returns(_ => ToInfo(rota));
         _shiftMgmt.CreateBuildStrikeShiftsAsync(Arg.Any<ConfigureBuildStrikeStaffingInput>())
@@ -392,16 +420,7 @@ public class ShiftAdminControllerTests
         _localizer["Shifts_BailRange_NotAuthorized"].Returns(new LocalizedString("Shifts_BailRange_NotAuthorized", reason));
         var ctrl = BuildSut();
 
-        var result = action switch
-        {
-            "ConfigureStaffing" => await ctrl.ConfigureStaffing(Slug, rota.Id, new StaffingGridModel()),
-            "GenerateShifts" => await ctrl.GenerateShifts(Slug, rota.Id, new GenerateEventShiftsModel()),
-            "CreateShift" => await ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rota.Id, StartTime = "09:00" }),
-            "MoveRota" => await ctrl.MoveRota(Slug, rota.Id, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }),
-            "DeleteRota" => await ctrl.DeleteRota(Slug, rota.Id),
-            "BailRange" => await ctrl.BailRange(Slug, signupBlockId, null),
-            _ => throw new ArgumentOutOfRangeException(nameof(action)),
-        };
+        var result = await mutation(ctrl, rota.Id, signupBlockId);
 
         result.Should().BeOfType<RedirectToActionResult>();
         ctrl.TempData["ErrorMessage"].Should().Be(reason);
@@ -409,12 +428,7 @@ public class ShiftAdminControllerTests
             string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)).Subject.GetArguments();
         arguments[0].Should().Be(LogLevel.Warning);
         arguments[3].Should().BeNull();
-        arguments[2]!.ToString().Should().Contain(action switch
-        {
-            "BailRange" => "Shifts_BailRange_NotAuthorized",
-            "DeleteRota" => "Shifts_Delete_ConfirmedSignups",
-            _ => reason,
-        });
+        arguments[2]!.ToString().Should().Contain(expectedLog);
     }
 
     [HumansTheory]

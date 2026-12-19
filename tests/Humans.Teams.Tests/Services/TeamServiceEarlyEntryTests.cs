@@ -285,33 +285,25 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("missing")]
-    [Xunit.InlineData("deleted")]
-    [Xunit.InlineData("merged")]
-    public async Task AddEarlyEntryGrantAsync_UnavailablePerson_DoesNotWriteOrAudit(string unavailable)
+    [Xunit.InlineData(null, "does not exist")]
+    [Xunit.InlineData(UserState.Deleted, "deleted account")]
+    [Xunit.InlineData(UserState.Merged, "merged into another")]
+    public async Task AddEarlyEntryGrantAsync_UnavailablePerson_DoesNotWriteOrAudit(UserState? state, string expectedRefusal)
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(new Team { Id = teamId, EarlyEntryEnabled = true });
-        UserInfo? person = unavailable switch
-        {
-            "deleted" => UserInfo.Create(new User { Id = userId, State = UserState.Deleted }, [], [], null),
-            "merged" => UserInfo.Create(new User { Id = userId, State = UserState.Merged }, [], [], null),
-            _ => null,
-        };
+        UserInfo? person = state is { } unavailable
+            ? UserInfo.Create(new User { Id = userId, State = unavailable }, [], [], null)
+            : null;
         _users.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);
 
         var result = await _service.As(_caller, Guid.NewGuid()).AddEarlyEntryGrantAsync(teamId, userId, new LocalDate(2026, 7, 6),
             "Project", _eventId);
 
         result.Succeeded.Should().BeFalse();
-        result.Refusal.Should().Contain(unavailable switch
-        {
-            "missing" => "does not exist",
-            "merged" => "merged into another",
-            _ => "deleted account",
-        });
+        result.Refusal.Should().Contain(expectedRefusal);
         await _repo.DidNotReceive().AddEarlyEntryGrantAsync(Arg.Any<TeamEarlyEntryGrant>(), Arg.Any<CancellationToken>());
         _audit.ReceivedCalls().Should().BeEmpty();
     }

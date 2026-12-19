@@ -55,8 +55,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return await query.ToListAsync(ct);
     }
 
-    public async Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Camps.AnyAsync(b => b.Slug == slug, ct), ct);
+    public Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Camps.AnyAsync(b => b.Slug == slug, ct), ct);
 
     public async Task CreateCampAsync(
         Camp camp,
@@ -181,16 +181,16 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return true;
     }
 
-    public async Task<bool> SeasonExistsAsync(
+    public Task<bool> SeasonExistsAsync(
         Guid campId, Guid eventSettingsId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampSeasons
+        RunAsync(ctx => ctx.CampSeasons
             .AsNoTracking()
             .AnyAsync(s => s.CampId == campId
                 && s.EventSettingsId == eventSettingsId, ct), ct);
 
-    public async Task<CampSeason?> GetLatestSeasonAsync(
+    public Task<CampSeason?> GetLatestSeasonAsync(
         Guid campId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampSeasons
+        RunAsync(ctx => ctx.CampSeasons
             .AsNoTracking()
             .Where(s => s.CampId == campId)
             .OrderByDescending(s => s.Year) // arch:db-sort-ok latest-season selector by identity (FirstOrDefault)
@@ -210,8 +210,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .AnyAsync(s => s.CampId == campId && approvedStatuses.Contains(s.Status), ct);
     }
 
-    public async Task AddSeasonAsync(CampSeason season, CancellationToken ct = default) =>
-        await InsertAsync(season, ct);
+    public Task AddSeasonAsync(CampSeason season, CancellationToken ct = default) =>
+        InsertAsync(season, ct);
 
     public async Task<int> SetNameLockDateForEventAsync(
         Guid eventSettingsId, LocalDate lockDate, CancellationToken ct = default)
@@ -252,9 +252,9 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return [.. rows.Select(r => (r.Year, r.EventSettingsId, r.LockDate))];
     }
 
-    public async Task<CampSeason?> GetSeasonByIdAsync(
+    public Task<CampSeason?> GetSeasonByIdAsync(
         Guid campSeasonId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampSeasons
+        RunAsync(ctx => ctx.CampSeasons
             .AsNoTracking()
             .Include(s => s.Camp)
             .FirstOrDefaultAsync(s => s.Id == campSeasonId, ct), ct);
@@ -273,16 +273,16 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .ToListAsync(ct);
     }
 
-    public async Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampRoleAssignments
+    public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampRoleAssignments
             .AsNoTracking()
             .AnyAsync(a => a.CampMember.UserId == userId
                 && a.Definition.SpecialRole == CampSpecialRole.Lead
                 && a.Definition.DeactivatedAt == null, ct), ct);
 
-    public async Task AddHistoricalNameAsync(
+    public Task AddHistoricalNameAsync(
         CampHistoricalName historicalName, CancellationToken ct = default) =>
-        await InsertAsync(historicalName, ct);
+        InsertAsync(historicalName, ct);
 
     public async Task<bool> RemoveHistoricalNameAsync(
         Guid historicalNameId, CancellationToken ct = default)
@@ -299,8 +299,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return true;
     }
 
-    public async Task<int> CountImagesAsync(Guid campId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampImages
+    public Task<int> CountImagesAsync(Guid campId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampImages
             .AsNoTracking()
             .CountAsync(i => i.CampId == campId, ct), ct);
 
@@ -368,8 +368,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<CampSettings?> GetSettingsReadOnlyAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampSettings
+    public Task<CampSettings?> GetSettingsReadOnlyAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampSettings
             .AsNoTracking()
             .OrderBy(s => s.Id) // arch:db-sort-ok deterministic camp-settings selector by identity
             .FirstOrDefaultAsync(ct), ct);
@@ -683,8 +683,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return await query.ToListAsync(ct);
     }
 
-    public async Task<CampRoleDefinition?> GetDefinitionByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampRoleDefinitions.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct), ct);
+    public Task<CampRoleDefinition?> GetDefinitionByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampRoleDefinitions.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct), ct);
 
     public async Task<CampRoleDefinition?> GetDefinitionBySlugAsync(string slug, CancellationToken ct = default)
     {
@@ -729,8 +729,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return names.Exists(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    public async Task AddDefinitionAsync(CampRoleDefinition definition, CancellationToken ct = default) =>
-        await InsertAsync(definition, ct);
+    public Task AddDefinitionAsync(CampRoleDefinition definition, CancellationToken ct = default) =>
+        InsertAsync(definition, ct);
 
     public async Task<bool> UpdateDefinitionAsync(Guid id, Action<CampRoleDefinition> mutate, CancellationToken ct = default)
     {
@@ -749,17 +749,17 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Where(a => a.CampSeasonId == campSeasonId)
             .ToListAsync(ct), ct);
 
-    public async Task<CampRoleAssignment?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
+    public Task<CampRoleAssignment?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
             .Include(a => a.CampMember)
             .FirstOrDefaultAsync(a => a.Id == assignmentId, ct), ct);
 
-    public async Task<int> CountRoleAssignmentsAsync(Guid campSeasonId, Guid definitionId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
+    public Task<int> CountRoleAssignmentsAsync(Guid campSeasonId, Guid definitionId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
             .CountAsync(a => a.CampSeasonId == campSeasonId && a.CampRoleDefinitionId == definitionId, ct), ct);
 
-    public async Task<bool> AssignmentExistsAsync(Guid campSeasonId, Guid definitionId, Guid campMemberId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
+    public Task<bool> AssignmentExistsAsync(Guid campSeasonId, Guid definitionId, Guid campMemberId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
             .AnyAsync(a => a.CampSeasonId == campSeasonId
                         && a.CampRoleDefinitionId == definitionId
                         && a.CampMemberId == campMemberId, ct), ct);

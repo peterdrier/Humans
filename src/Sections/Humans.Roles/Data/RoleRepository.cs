@@ -12,8 +12,8 @@ internal sealed class RoleRepository(
     public async Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default) =>
         await RunAsync(db => db.Roles.AsNoTracking().Include(r => r.Assignments).ToListAsync(ct), ct);
 
-    public async Task AddAsync(Role role, CancellationToken ct = default) =>
-        await InsertAsync(role, ct);
+    public Task AddAsync(Role role, CancellationToken ct = default) =>
+        InsertAsync(role, ct);
 
     public async Task UpdateAsync(Role role, CancellationToken ct = default)
     {

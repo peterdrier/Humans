@@ -86,8 +86,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
 
     private static ExternalLoginInfo MakeLoginInfo(
         string providerKey,
-        string email = "user@example.com",
-        bool emailVerified = true,
+        string email,
         string? displayName = "Test Human")
     {
         var claims = new List<Claim>
@@ -97,8 +96,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
         };
         if (displayName is not null)
             claims.Add(new Claim(ClaimTypes.Name, displayName));
-        if (emailVerified)
-            claims.Add(new Claim("email_verified", "true"));
+        claims.Add(new Claim("email_verified", "true"));
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
         return new ExternalLoginInfo(principal, Provider, providerKey, Provider);

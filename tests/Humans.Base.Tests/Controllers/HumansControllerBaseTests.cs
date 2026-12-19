@@ -40,7 +40,7 @@ public sealed class HumansControllerBaseTests
 
         var read = () => controller.Id;
 
-        read.Should().Throw<InvalidOperationException>();
+        read.Should().Throw<InvalidOperationException>().WithMessage("*No signed-in user id*");
     }
 
     private static TestController Controller(params Claim[] claims) =>

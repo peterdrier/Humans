@@ -37,16 +37,16 @@ public sealed class HoldedPublicReadsTests
         new LocalDate(2026, month, day).AtStartOfDayInZone(Madrid).ToInstant();
 
     private static HoldedLedgerLine Line(int entry, int line, int account, string? type,
-        decimal debit = 0m, decimal credit = 0m, Instant? date = null, string? description = null,
+        decimal debit = 0m, decimal credit = 0m,
         string? entryId = null, bool? isChecked = null) => new()
         {
             Id = Guid.NewGuid(),
             EntryNumber = entry,
             Line = line,
             AccountNum = account,
-            Date = date ?? Day(3, 1),
+            Date = Day(3, 1),
             Type = type,
-            Description = description,
+            Description = null,
             Debit = debit,
             Credit = credit,
             EntryId = entryId,
@@ -55,19 +55,18 @@ public sealed class HoldedPublicReadsTests
             LastSyncedAt = FixedNow,
         };
 
-    private static HoldedAccount Account(int number, string name, decimal balance = 0m, bool archived = false,
-        bool posted = false) => new()
-        {
-            Number = number,
-            HoldedId = $"id-{number}",
-            Name = name,
-            Group = "Holded group",
-            Debit = posted || balance > 0 ? Math.Max(balance, 1m) : 0m,
-            Credit = posted || balance < 0 ? Math.Max(-balance, posted && balance >= 0 ? Math.Max(balance, 1m) : 0m) : 0m,
-            Balance = balance,
-            Archived = archived,
-            SyncedAt = FixedNow,
-        };
+    private static HoldedAccount Account(int number, string name, decimal balance = 0m, bool archived = false) => new()
+    {
+        Number = number,
+        HoldedId = $"id-{number}",
+        Name = name,
+        Group = "Holded group",
+        Debit = balance > 0 ? Math.Max(balance, 1m) : 0m,
+        Credit = balance < 0 ? -balance : 0m,
+        Balance = balance,
+        Archived = archived,
+        SyncedAt = FixedNow,
+    };
 
     private Task SeedAsync(params HoldedLedgerLine[] lines) =>
         _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow);

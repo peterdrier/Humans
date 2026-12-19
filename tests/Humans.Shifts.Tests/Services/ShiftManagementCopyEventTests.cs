@@ -403,11 +403,11 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         return rota;
     }
 
-    private async Task<List<Rota>> TargetRotasAsync() =>
-        await ShiftsDb.Rotas.AsNoTracking().Where(r => r.EventSettingsId == _target.Id).ToListAsync();
+    private Task<List<Rota>> TargetRotasAsync() =>
+        ShiftsDb.Rotas.AsNoTracking().Where(r => r.EventSettingsId == _target.Id).ToListAsync();
 
-    private async Task<List<Shift>> TargetShiftsAsync() =>
-        await ShiftsDb.Shifts.AsNoTracking().Where(s => s.Rota.EventSettingsId == _target.Id).ToListAsync();
+    private Task<List<Shift>> TargetShiftsAsync() =>
+        ShiftsDb.Shifts.AsNoTracking().Where(s => s.Rota.EventSettingsId == _target.Id).ToListAsync();
 
     private static TeamInfo ToTeamInfo(Team team) =>
         new(

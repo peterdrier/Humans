@@ -54,8 +54,7 @@ public class PersonSearchMatcherTests
         string? contactLabel = null,
         bool isRejected = false,
         IEnumerable<(string Value, ContactFieldVisibility Vis)>? contactFields = null,
-        IEnumerable<(string Email, bool Verified, ContactFieldVisibility? Vis)>? emails = null,
-        IEnumerable<(string EventName, string? Description)>? cv = null)
+        IEnumerable<(string Email, bool Verified, ContactFieldVisibility? Vis)>? emails = null)
     {
         var userId = Guid.NewGuid();
         var profileId = Guid.NewGuid();
@@ -116,18 +115,6 @@ public class PersonSearchMatcherTests
             })
             .ToList();
 
-        var cvEntities = (cv ?? [])
-            .Select(v => new VolunteerHistoryEntry
-            {
-                Id = Guid.NewGuid(),
-                Date = new LocalDate(2025, 7, 1),
-                EventName = v.EventName,
-                Description = v.Description,
-                CreatedAt = At,
-                UpdatedAt = At,
-            })
-            .ToList();
-
         return UserInfoFactory.Create(
             user: user,
             userEmails: emailEntities,
@@ -135,7 +122,7 @@ public class PersonSearchMatcherTests
             profile: profile,
             contactFields: contactEntities,
             profileLanguages: [],
-            volunteerHistory: cvEntities);
+            volunteerHistory: []);
     }
 
     [HumansFact]

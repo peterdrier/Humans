@@ -768,7 +768,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         SetActiveEventYear(null);
 
         var act = () => _sut.OpenPlacementAsync(NewUserId());
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*No active event*");
 
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(0);
     }

@@ -938,11 +938,10 @@ public class VolunteerTrackingServiceTests
         IReadOnlyList<VolunteerBuildStatus>? buildStatuses = null,
         IReadOnlyList<EventParticipationInfo>? participations = null,
         IReadOnlyList<GeneralAvailability>? availabilities = null,
-        Instant? now = null,
         FakeVolunteerTrackingRepository? trackingRepo = null,
         IAuditLogService? audit = null)
     {
-        var clock = new FakeClock(now ?? TestNow);
+        var clock = new FakeClock(TestNow);
 
         var shiftMgmt = Substitute.For<IShiftManagementRepository>();
         shiftMgmt.GetEligibleBuildSignupsAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -992,14 +991,14 @@ public class VolunteerTrackingServiceTests
             audit ?? Substitute.For<IAuditLogService>());
     }
 
-    private static TestEventCalendar MakeEvent(int buildStartOffset = -5, LocalDate? gateOpening = null)
+    private static TestEventCalendar MakeEvent(int buildStartOffset = -5)
         => new()
         {
             Id = Guid.NewGuid(),
             EventName = "Test Event",
             Year = 2026,
             TimeZoneId = "Europe/Madrid",
-            GateOpeningDate = gateOpening ?? DefaultGateOpening,
+            GateOpeningDate = DefaultGateOpening,
             BuildStartOffset = buildStartOffset,
             EventEndOffset = 6,
             StrikeEndOffset = 9,

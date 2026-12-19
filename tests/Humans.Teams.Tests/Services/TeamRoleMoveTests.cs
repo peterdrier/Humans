@@ -141,30 +141,40 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         (await TeamsDb.TeamRoleDefinitions.CountAsync(Ct)).Should().Be(1);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("same-link")]
-    [Xunit.InlineData("no-link")]
-    [Xunit.InlineData("slug-clash")]
-    [Xunit.InlineData("second-coordinator")]
-    [Xunit.InlineData("name-differs-on-public")]
-    [Xunit.InlineData("name-too-few-slots")]
-    public async Task MoveRolesAsync_BlockedRole_StaysListedWithReason(string blocker)
+    [HumansFact]
+    public Task MoveRolesAsync_SameLinkRole_StaysListed() =>
+        AssertBlockedAsync("Shift lead", false, true, _ => []);
+
+    [HumansFact]
+    public Task MoveRolesAsync_NoLink_StaysListed() =>
+        AssertBlockedAsync("!!!", false, false, _ => []);
+
+    [HumansFact]
+    public Task MoveRolesAsync_SlugClash_StaysListed() => AssertBlockedAsync("Shift lead", false, false,
+        teamId => [RolesRole(teamId, "Lead of shifts") with { CustomSlug = "shift-lead" }]);
+
+    [HumansFact]
+    public Task MoveRolesAsync_SecondCoordinator_StaysListed() => AssertBlockedAsync("Shift lead", true, false,
+        teamId => [RolesRole(teamId, "Leads") with { IsCoordinator = true }]);
+
+    [HumansFact]
+    public Task MoveRolesAsync_PublicNameDiffers_StaysListed() => AssertBlockedAsync("Shift lead", false, false,
+        teamId => [RolesRole(teamId, "shift lead") with { IsPublic = false }]);
+
+    [HumansFact]
+    public Task MoveRolesAsync_TooFewSlots_StaysListed() => AssertBlockedAsync("Shift lead", false, false,
+        teamId => [RolesRole(teamId, "SHIFT LEAD") with { Holders = [new(Guid.NewGuid(), 0)] }]);
+
+    private async Task AssertBlockedAsync(
+        string roleName, bool management, bool addSameLink, Func<Guid, IReadOnlyList<RoleInfo>> publicRoles)
     {
         var team = SeedTeam("Kitchen");
         var holder = SeedTeamMember(team.Id, SeedUser("Chef").Id);
-        var name = string.Equals(blocker, "no-link", StringComparison.Ordinal) ? "!!!" : "Shift lead";
-        SeedRole(team, name, slots: 1, management: string.Equals(blocker, "second-coordinator", StringComparison.Ordinal), (holder, 0));
-        if (string.Equals(blocker, "same-link", StringComparison.Ordinal))
+        SeedRole(team, roleName, slots: 1, management: management, (holder, 0));
+        if (addSameLink)
             SeedRole(team, "Shift-lead");
         await SaveAllAsync(Ct);
-        _roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(blocker switch
-        {
-            "slug-clash" => [RolesRole(team.Id, "Lead of shifts") with { CustomSlug = "shift-lead" }],
-            "second-coordinator" => [RolesRole(team.Id, "Leads") with { IsCoordinator = true }],
-            "name-differs-on-public" => [RolesRole(team.Id, "shift lead") with { IsPublic = false }],
-            "name-too-few-slots" => [RolesRole(team.Id, "SHIFT LEAD") with { Holders = [new(Guid.NewGuid(), 0)] }],
-            _ => [],
-        });
+        _roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(publicRoles(team.Id));
 
         var moved = await _service.MoveRolesAsync(_actor, Ct);
 

@@ -21,7 +21,7 @@ public class AdminSectionNameViewComponentTests
         ];
     }
 
-    private static string Name(string controller, string action, string? title = null, ISectionAdminNav? nav = null)
+    private static string Name(string controller, string action, string? title, ISectionAdminNav? nav = null)
     {
         var viewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
         {

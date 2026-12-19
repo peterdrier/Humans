@@ -57,23 +57,39 @@ public class TeamResourcesControllerTests
     }
 
     [HumansTheory]
-    [InlineData("permission", "foreign")]
-    [InlineData("permission", "missing")]
-    [InlineData("permission", "own")]
-    [InlineData("permission", "denied")]
-    [InlineData("restriction", "foreign")]
-    [InlineData("restriction", "missing")]
-    [InlineData("restriction", "own")]
-    [InlineData("restriction", "denied")]
-    [InlineData("unlink", "foreign")]
-    [InlineData("unlink", "missing")]
-    [InlineData("unlink", "own")]
-    [InlineData("unlink", "denied")]
-    [InlineData("sync", "foreign")]
-    [InlineData("sync", "missing")]
-    [InlineData("sync", "own")]
-    [InlineData("sync", "denied")]
-    public async Task ResourceMutation_RequiresResourceFromAuthorizedTeam(string action, string scenario)
+    [InlineData("foreign")]
+    [InlineData("missing")]
+    [InlineData("own")]
+    [InlineData("denied")]
+    public Task PermissionLevel_RequiresResourceFromAuthorizedTeam(string scenario) =>
+        AssertResourceMutationAsync(scenario, false, (c, id) => c.UpdatePermissionLevel(_team.Slug, id, DrivePermissionLevel.Viewer));
+
+    [HumansTheory]
+    [InlineData("foreign")]
+    [InlineData("missing")]
+    [InlineData("own")]
+    [InlineData("denied")]
+    public Task RestrictInheritedAccess_RequiresResourceFromAuthorizedTeam(string scenario) =>
+        AssertResourceMutationAsync(scenario, false, (c, id) => c.ToggleRestrictInheritedAccess(_team.Slug, id, false));
+
+    [HumansTheory]
+    [InlineData("foreign")]
+    [InlineData("missing")]
+    [InlineData("own")]
+    [InlineData("denied")]
+    public Task UnlinkResource_RequiresResourceFromAuthorizedTeam(string scenario) =>
+        AssertResourceMutationAsync(scenario, false, (c, id) => c.UnlinkResource(_team.Slug, id));
+
+    [HumansTheory]
+    [InlineData("foreign")]
+    [InlineData("missing")]
+    [InlineData("own")]
+    [InlineData("denied")]
+    public Task SyncResource_RequiresResourceFromAuthorizedTeam(string scenario) =>
+        AssertResourceMutationAsync(scenario, true, (c, id) => c.SyncResource(_team.Slug, id));
+
+    private async Task AssertResourceMutationAsync(
+        string scenario, bool isSync, Func<TeamResourcesController, Guid, Task<IActionResult>> submit)
     {
         var resourceId = Guid.NewGuid();
         Manages(_team.Id, !string.Equals(scenario, "denied", StringComparison.Ordinal));
@@ -88,13 +104,7 @@ public class TeamResourcesControllerTests
             .Returns(new ResourceSyncDiff { ResourceId = resourceId });
         var controller = BuildSut();
 
-        var result = action switch
-        {
-            "permission" => await controller.UpdatePermissionLevel(_team.Slug, resourceId, DrivePermissionLevel.Viewer),
-            "restriction" => await controller.ToggleRestrictInheritedAccess(_team.Slug, resourceId, false),
-            "unlink" => await controller.UnlinkResource(_team.Slug, resourceId),
-            _ => await controller.SyncResource(_team.Slug, resourceId),
-        };
+        var result = await submit(controller, resourceId);
 
         if (string.Equals(scenario, "denied", StringComparison.Ordinal)) Assert.IsType<ForbidResult>(result);
         else if (!string.Equals(scenario, "own", StringComparison.Ordinal)) Assert.IsType<NotFoundResult>(result);
@@ -102,7 +112,7 @@ public class TeamResourcesControllerTests
         var mutationCalls = _resources.ReceivedCalls().Where(c => !IsRead(c.GetMethodInfo().Name)).ToList();
         if (string.Equals(scenario, "own", StringComparison.Ordinal))
         {
-            if (string.Equals(action, "sync", StringComparison.Ordinal))
+            if (isSync)
             {
                 Assert.Single(_sync.ReceivedCalls());
                 Assert.Empty(mutationCalls);
@@ -118,6 +128,7 @@ public class TeamResourcesControllerTests
             Assert.Empty(mutationCalls);
             Assert.Empty(_sync.ReceivedCalls());
         }
+
     }
 
     [HumansTheory]

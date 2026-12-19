@@ -283,7 +283,7 @@ public sealed class CampaignRepositoryTests
         ImportedAt = _clock.GetCurrentInstant(),
     };
 
-    private async Task<CampaignGrant> ReloadGrantAsync(Guid grantId) =>
-        await _db.CampaignGrants.AsNoTracking()
+    private Task<CampaignGrant> ReloadGrantAsync(Guid grantId) =>
+        _db.CampaignGrants.AsNoTracking()
             .SingleAsync(g => g.Id == grantId);
 }

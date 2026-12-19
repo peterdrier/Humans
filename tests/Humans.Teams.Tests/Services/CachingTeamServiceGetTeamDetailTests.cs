@@ -278,7 +278,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     }
 
     [HumansFact]
-    public async Task TeamPage_SubteamRoleTitles_UsePublicManagementDefinitionsFromTheMemberSnapshot()
+    public async Task TeamPage_SubteamRoleTitles_UseSnapshotDefinitions()
     {
         using var culture = new CultureScope("de");
         var parent = MakeTeam("Department");

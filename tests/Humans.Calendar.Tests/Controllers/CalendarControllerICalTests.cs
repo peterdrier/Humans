@@ -144,6 +144,14 @@ public class CalendarControllerICalTests
         }
     }
 
+    private static readonly Func<CalendarController, Guid, bool, object, Task<IActionResult>>[] FormSubmissions =
+    [
+        (c, _, _, form) => c.Create((CalendarEventFormViewModel)form),
+        (c, id, _, form) => c.Edit(id, (CalendarEventFormViewModel)form),
+        (c, id, allDay, form) => c.EditOccurrence(id, allDay ? "2026-06-02" : "2026-06-02T10:00:00Z",
+            (OccurrenceOverrideFormViewModel)form),
+    ];
+
     [HumansTheory]
     [Xunit.InlineData(0, false, false, false)]
     [Xunit.InlineData(0, false, true, false)]
@@ -223,13 +231,7 @@ public class CalendarControllerICalTests
         await binder.BindModelAsync(binding);
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", binding.Result.Model);
 
-        var result = action switch
-        {
-            0 => await controller.Create((CalendarEventFormViewModel)binding.Result.Model!),
-            1 => await controller.Edit(id, (CalendarEventFormViewModel)binding.Result.Model!),
-            _ => await controller.EditOccurrence(id, allDay ? "2026-06-02" : "2026-06-02T10:00:00Z",
-                (OccurrenceOverrideFormViewModel)binding.Result.Model!),
-        };
+        var result = await FormSubmissions[action](controller, id, allDay, binding.Result.Model!);
 
         if (!allDay && !postedZone)
         {
@@ -465,6 +467,14 @@ public class CalendarControllerICalTests
             .Which.Month.Should().Be(new YearMonth(year, month));
     }
 
+    private static readonly Dictionary<string, (LocalDate? From, LocalDate? To, bool BindingError)> InvalidAgendaRanges = new(StringComparer.Ordinal)
+    {
+        ["binding"] = (null, new LocalDate(2026, 6, 2), true),
+        ["reversed"] = (new LocalDate(2026, 6, 1), new LocalDate(2026, 5, 31), false),
+        ["minimum"] = (LocalDate.MinIsoValue, new LocalDate(2026, 6, 2), false),
+        ["maximum"] = (new LocalDate(2026, 6, 1), LocalDate.MaxIsoValue, false),
+    };
+
     [HumansTheory]
     [Xunit.InlineData("binding")]
     [Xunit.InlineData("reversed")]
@@ -473,24 +483,8 @@ public class CalendarControllerICalTests
     public async Task Agenda_InvalidRange_RejectsBeforeReadingEvents(string failure)
     {
         var controller = CreateController();
-        LocalDate? from = new LocalDate(2026, 6, 1);
-        LocalDate? to = new LocalDate(2026, 6, 2);
-        switch (failure)
-        {
-            case "binding":
-                controller.ModelState.AddModelError("from", "Not a date.");
-                from = null;
-                break;
-            case "reversed":
-                to = from.Value.PlusDays(-1);
-                break;
-            case "minimum":
-                from = LocalDate.MinIsoValue;
-                break;
-            case "maximum":
-                to = LocalDate.MaxIsoValue;
-                break;
-        }
+        var (from, to, bindingError) = InvalidAgendaRanges[failure];
+        if (bindingError) controller.ModelState.AddModelError("from", "Not a date.");
 
         (await controller.Agenda(from, to, null))
             .Should().BeOfType<BadRequestResult>();

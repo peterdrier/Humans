@@ -288,31 +288,40 @@ public class MembershipRequiredFilterTests
     }
 
     [HumansTheory]
-    [InlineData(UserState.Bare, "ProfileEmails", "Index", "OnboardingWidget")]
-    [InlineData(UserState.Suspended, "ProfileEmails", "Status", "User")]
-    [InlineData(UserState.AdminSuspended, "ProfileEmails", "Status", "User")]
-    [InlineData(UserState.Rejected, "ProfileEmails", "Status", "User")]
-    [InlineData(UserState.Deleted, "ProfileEmails", "Status", "User")]
-    [InlineData(UserState.Merged, "ProfileEmails", "Status", "User")]
-    [InlineData(UserState.DeletePending, "ProfileEmails", "Deletion", "User")]
-    [InlineData(UserState.Bare, "ProfileView", "Index", "OnboardingWidget")]
-    [InlineData(UserState.Suspended, "ProfileView", "Status", "User")]
-    [InlineData(UserState.AdminSuspended, "ProfileView", "Status", "User")]
-    [InlineData(UserState.Rejected, "ProfileView", "Status", "User")]
-    [InlineData(UserState.Deleted, "ProfileView", "Status", "User")]
-    [InlineData(UserState.Merged, "ProfileView", "Status", "User")]
-    [InlineData(UserState.DeletePending, "ProfileView", "Deletion", "User")]
-    public async Task OnAuthorization_InactiveUser_BlocksOthersProfiles(
-        UserState state, string controllerName, string redirectAction, string redirectController)
+    [InlineData(UserState.Bare, "Index", "OnboardingWidget")]
+    [InlineData(UserState.Suspended, "Status", "User")]
+    [InlineData(UserState.AdminSuspended, "Status", "User")]
+    [InlineData(UserState.Rejected, "Status", "User")]
+    [InlineData(UserState.Deleted, "Status", "User")]
+    [InlineData(UserState.Merged, "Status", "User")]
+    [InlineData(UserState.DeletePending, "Deletion", "User")]
+    public Task OnAuthorization_InactiveUser_BlocksOthersEmailAdmin(
+        UserState state, string redirectAction, string redirectController) =>
+        AssertBlocksAsync(AdminEmailActions(), state, redirectAction, redirectController);
+
+    [HumansTheory]
+    [InlineData(UserState.Bare, "Index", "OnboardingWidget")]
+    [InlineData(UserState.Suspended, "Status", "User")]
+    [InlineData(UserState.AdminSuspended, "Status", "User")]
+    [InlineData(UserState.Rejected, "Status", "User")]
+    [InlineData(UserState.Deleted, "Status", "User")]
+    [InlineData(UserState.Merged, "Status", "User")]
+    [InlineData(UserState.DeletePending, "Deletion", "User")]
+    public Task OnAuthorization_InactiveUser_BlocksOthersProfiles(
+        UserState state, string redirectAction, string redirectController) =>
+        AssertBlocksAsync(ProfileViewActions(), state, redirectAction, redirectController);
+
+    private static List<System.Reflection.MethodInfo> AdminEmailActions() =>
+        [.. typeof(ProfileEmailsController).GetMethods().Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal))];
+
+    private static List<System.Reflection.MethodInfo> ProfileViewActions() =>
+        [.. typeof(ProfileViewController).GetMethods()
+            .Where(m => m.DeclaringType == typeof(ProfileViewController)
+                && !m.IsDefined(typeof(AllowAnonymousAttribute), true))];
+
+    private async Task AssertBlocksAsync(
+        List<System.Reflection.MethodInfo> actions, UserState state, string redirectAction, string redirectController)
     {
-        var actions = controllerName switch
-        {
-            "ProfileEmails" => typeof(ProfileEmailsController).GetMethods()
-                .Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal)).ToList(),
-            _ => [.. typeof(ProfileViewController).GetMethods()
-                .Where(m => m.DeclaringType == typeof(ProfileViewController)
-                    && !m.IsDefined(typeof(AllowAnonymousAttribute), true))],
-        };
         Assert.NotEmpty(actions);
 
         foreach (var method in actions)
@@ -478,7 +487,7 @@ public class MembershipRequiredFilterTests
         string? role,
         string authenticationType,
         MethodInfo? actionMethod,
-        Type? explicitControllerType = null)
+        Type? explicitControllerType)
     {
         ClaimsIdentity identity;
         if (authenticated)

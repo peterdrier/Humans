@@ -152,8 +152,8 @@ themes:
     title: "Chaff SLOP0001: Doc comment restates the declaration"
     detect: "build:SLOP0001"
     review: light
-    last_swept: never
-    remaining: 4
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
@@ -161,8 +161,8 @@ themes:
     title: "Chaff SLOP0003: Trivial async/await pass-through"
     detect: "build:SLOP0003"
     review: light
-    last_swept: never
-    remaining: 246
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
@@ -170,8 +170,8 @@ themes:
     title: "Chaff SLOP0004: Parameterized test branches on its parameter"
     detect: "build:SLOP0004"
     review: light
-    last_swept: never
-    remaining: 146
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
@@ -179,8 +179,8 @@ themes:
     title: "Chaff SLOP0005: Throw assertion checks only a broad type"
     detect: "build:SLOP0005"
     review: light
-    last_swept: never
-    remaining: 72
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
@@ -188,8 +188,8 @@ themes:
     title: "Chaff SLOP0006: Comment restates the next statement"
     detect: "build:SLOP0006"
     review: light
-    last_swept: never
-    remaining: 2
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
@@ -197,8 +197,8 @@ themes:
     title: "Chaff SLOP0007: Sentence-length or And-joined method/test names"
     detect: "build:SLOP0007"
     review: light
-    last_swept: never
-    remaining: 256
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
@@ -206,8 +206,8 @@ themes:
     title: "Chaff SLOP0009: Dead speculative optional parameter"
     detect: "build:SLOP0009"
     review: light
-    last_swept: never
-    remaining: 119
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
@@ -215,8 +215,8 @@ themes:
     title: "Chaff SLOP0011: Redundant null guard or null-coalesce"
     detect: "build:SLOP0011"
     review: light
-    last_swept: never
-    remaining: 1
+    last_swept: 2026-12-19
+    remaining: 0
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.

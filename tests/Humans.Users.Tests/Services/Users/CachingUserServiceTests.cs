@@ -176,9 +176,9 @@ public class CachingUserServiceTests
             scopeFactory, NullLogger<CachingUserService>.Instance);
     }
 
-    private static User SampleUser(Guid? id = null) => new()
+    private static User SampleUser() => new()
     {
-        Id = id ?? Guid.NewGuid(),
+        Id = Guid.NewGuid(),
         PreferredLanguage = "en",
         CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
     };
@@ -297,71 +297,80 @@ public class CachingUserServiceTests
         (await sut.GetUserInfoAsync(userId))!.Profile.Should().NotBeNull();
     }
 
-    [HumansTheory]
-    [InlineData("add")]
-    [InlineData("update")]
-    [InlineData("remove")]
-    public async Task CommittedEmailWrite_FinishesCacheRefreshDespiteRequestCancellation(string operation)
+    [HumansFact]
+    public Task CommittedEmailAdd_FinishesCacheRefreshDespiteCancellation() => AssertWriteRefreshedAsync(
+        existing: false, after: email => [email],
+        write: async (cached, userId, email, probe) =>
+        {
+            _inner.AddUserEmailAsync(userId, Arg.Any<UserEmailAddCommand>(), probe.Request.Token)
+                .Returns(call => probe.CommitAsync(new UserEmailAddResult(email.Id, true, false), call.Arg<CancellationToken>()));
+            (await cached.AddUserEmailAsync(userId, new UserEmailAddCommand(email.Email), probe.Request.Token)).Added.Should().BeTrue();
+        });
+
+    [HumansFact]
+    public Task CommittedEmailUpdate_FinishesCacheRefreshDespiteCancellation() => AssertWriteRefreshedAsync(
+        existing: true, after: email => [email with { IsVerified = true }],
+        write: async (cached, userId, email, probe) =>
+        {
+            _inner.UpdateUserEmailAsync(userId, email.Id, Arg.Any<UserEmailUpdateCommand>(), probe.Request.Token)
+                .Returns(call => probe.CommitAsync(new UpdateEmailResult(true), call.Arg<CancellationToken>()));
+            (await cached.UpdateUserEmailAsync(userId, email.Id, new UserEmailUpdateCommand(MarkVerified: true), probe.Request.Token))
+                .Succeeded.Should().BeTrue();
+        });
+
+    [HumansFact]
+    public Task CommittedEmailRemove_FinishesCacheRefreshDespiteCancellation() => AssertWriteRefreshedAsync(
+        existing: true, after: _ => [],
+        write: async (cached, userId, email, probe) =>
+        {
+            _inner.RemoveUserEmailAsync(userId, email.Id, Arg.Any<UserEmailRemoveCommand>(), probe.Request.Token)
+                .Returns(call => probe.CommitAsync(true, call.Arg<CancellationToken>()));
+            (await cached.RemoveUserEmailAsync(userId, email.Id, new UserEmailRemoveCommand(UserEmailRemovalMode.PlainEmail), probe.Request.Token))
+                .Should().BeTrue();
+        });
+
+    private async Task AssertWriteRefreshedAsync(
+        bool existing, Func<UserEmailInfo, UserEmailInfo[]> after,
+        Func<CachingUserService, Guid, UserEmailInfo, CommitProbe, Task> write)
     {
         var userId = Guid.NewGuid();
         var now = Instant.FromUtc(2026, 1, 1, 0, 0);
         var email = new UserEmailInfo(Guid.NewGuid(), "member@example.com", false, false,
             null, null, null, null, now, now);
-        var original = SampleUserInfo(userId) with
-        {
-            UserEmails = string.Equals(operation, "add", StringComparison.Ordinal) ? [] : [email],
-        };
-        var expected = original with
-        {
-            UserEmails = operation switch
-            {
-                "remove" => [],
-                "update" => [email with { IsVerified = true }],
-                _ => [email],
-            },
-        };
+        var original = SampleUserInfo(userId) with { UserEmails = existing ? [email] : [] };
+        var expected = original with { UserEmails = after(email) };
         var cached = CreateSut();
         await PrimeAsync(cached, original);
-        using var request = new CancellationTokenSource();
-        var committed = false;
-        async Task<T> CommitAsync<T>(T result, CancellationToken writeCt)
-        {
-            writeCt.Should().Be(request.Token);
-            writeCt.ThrowIfCancellationRequested();
-            committed = true;
-            await request.CancelAsync();
-            return result;
-        }
+        using var probe = new CommitProbe();
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            committed.Should().BeTrue();
+            probe.Committed.Should().BeTrue();
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new ValueTask<UserInfo?>(expected);
         });
-        switch (operation)
-        {
-            case "add":
-                _inner.AddUserEmailAsync(userId, Arg.Any<UserEmailAddCommand>(), request.Token)
-                    .Returns(call => CommitAsync(new UserEmailAddResult(email.Id, true, false), call.Arg<CancellationToken>()));
-                (await cached.AddUserEmailAsync(userId, new UserEmailAddCommand(email.Email), request.Token)).Added.Should().BeTrue();
-                break;
-            case "update":
-                _inner.UpdateUserEmailAsync(userId, email.Id, Arg.Any<UserEmailUpdateCommand>(), request.Token)
-                    .Returns(call => CommitAsync(new UpdateEmailResult(true), call.Arg<CancellationToken>()));
-                (await cached.UpdateUserEmailAsync(userId, email.Id, new UserEmailUpdateCommand(MarkVerified: true), request.Token))
-                    .Succeeded.Should().BeTrue();
-                break;
-            default:
-                _inner.RemoveUserEmailAsync(userId, email.Id, Arg.Any<UserEmailRemoveCommand>(), request.Token)
-                    .Returns(call => CommitAsync(true, call.Arg<CancellationToken>()));
-                (await cached.RemoveUserEmailAsync(userId, email.Id, new UserEmailRemoveCommand(UserEmailRemovalMode.PlainEmail), request.Token))
-                    .Should().BeTrue();
-                break;
-        }
+
+        await write(cached, userId, email, probe);
 
         var refreshed = await cached.GetUserInfoAsync(userId);
         refreshed!.UserEmails.Should().BeEquivalentTo(expected.UserEmails);
-        original.UserEmails.Should().BeEquivalentTo(string.Equals(operation, "add", StringComparison.Ordinal) ? [] : new[] { email });
+        original.UserEmails.Should().BeEquivalentTo(existing ? new[] { email } : []);
+    }
+
+    private sealed class CommitProbe : IDisposable
+    {
+        public CancellationTokenSource Request { get; } = new();
+        public bool Committed { get; private set; }
+
+        public async Task<T> CommitAsync<T>(T result, CancellationToken writeCt)
+        {
+            writeCt.Should().Be(Request.Token);
+            writeCt.ThrowIfCancellationRequested();
+            Committed = true;
+            await Request.CancelAsync();
+            return result;
+        }
+
+        public void Dispose() => Request.Dispose();
     }
 
     [HumansFact]
@@ -787,14 +796,10 @@ public class CachingUserServiceTests
         string? burnerName = null,
         string? city = null,
         string? bio = null,
-        string? pronouns = null,
-        string? contributionInterests = null,
         bool isSuspended = false,
         bool isRejected = false,
         bool hasProfile = true,
-        IReadOnlyList<(string Email, bool IsVerified, bool IsPrimary)>? emails = null,
-        IReadOnlyList<(string EventName, string? Description)>? volunteerHistory = null,
-        IReadOnlyList<(ContactFieldType Type, string Value, ContactFieldVisibility Visibility)>? contactFields = null)
+        IReadOnlyList<(string Email, bool IsVerified, bool IsPrimary)>? emails = null)
     {
         var user = new User
         {
@@ -825,41 +830,16 @@ public class CachingUserServiceTests
             UserId = userId,
             City = city,
             Bio = bio,
-            Pronouns = pronouns,
-            ContributionInterests = contributionInterests,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         };
 
-        var cfRows = (contactFields ?? [])
-            .Select((cf, i) => new ContactField
-            {
-                Id = Guid.NewGuid(),
-                UserId = profile.UserId,
-                FieldType = cf.Type,
-                Value = cf.Value,
-                Visibility = cf.Visibility,
-                DisplayOrder = i,
-            })
-            .ToList();
-
-        var vhRows = (volunteerHistory ?? [])
-            .Select(v => new VolunteerHistoryEntry
-            {
-                Id = Guid.NewGuid(),
-                UserId = profile.UserId,
-                Date = new LocalDate(2025, 1, 1),
-                EventName = v.EventName,
-                Description = v.Description,
-            })
-            .ToList();
-
         return UserInfoFactory.Create(
             user, userEmails,
             externalLogins: [],
-            hasProfile ? profile : null, cfRows,
+            hasProfile ? profile : null, [],
             profileLanguages: [],
-            volunteerHistory: vhRows);
+            volunteerHistory: []);
     }
 
     private async Task PrimeAsync(CachingUserService sut, UserInfo info)

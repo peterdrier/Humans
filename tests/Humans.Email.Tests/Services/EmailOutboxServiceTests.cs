@@ -130,7 +130,7 @@ public sealed class EmailOutboxServiceTests
         Func<Task> mutate = () => discard
             ? _service.DiscardMessageAsync(id)
             : _service.RetryMessageAsync(id);
-        await mutate.Should().ThrowAsync<InvalidOperationException>();
+        await mutate.Should().ThrowAsync<InvalidOperationException>().WithMessage("save failed");
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 

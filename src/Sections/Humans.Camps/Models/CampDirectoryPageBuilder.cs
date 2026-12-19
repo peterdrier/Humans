@@ -97,7 +97,7 @@ internal sealed class CampDirectoryPageBuilder(
     private static CampCardViewModel MapCampCard(
         CampInfo camp,
         CampSeasonInfo season,
-        IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>? roleSummaries = null) => new()
+        IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>? roleSummaries) => new()
         {
             Id = camp.Id,
             SeasonId = season.Id,

@@ -192,7 +192,7 @@ public sealed class EventTests
 
         var action = () => guideEvent.ApplyModerationAction((EventModerationActionType)999, _clock);
 
-        action.Should().Throw<ArgumentOutOfRangeException>();
+        action.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("actionType");
     }
 
     [HumansTheory]

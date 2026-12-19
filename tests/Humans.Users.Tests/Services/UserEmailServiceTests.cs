@@ -1228,18 +1228,36 @@ public class UserEmailServiceTests
             nameof(User), userId, Arg.Any<string>(), actorId, rowId, nameof(UserEmail));
     }
 
+    private static readonly (string Operation, bool Orphan, AuditActionDefinition Action, Func<UserEmailServiceTests, Guid, Guid, Guid, Task> Run)[] AuditedMutations =
+    [
+        ("primary", false, UsersAuditActions.UserEmailPrimarySet,
+            (t, actor, user, row) => t._service.As(t.Caller, actor).SetPrimaryAsync(user, row)),
+        ("visibility", false, UsersAuditActions.UserEmailVisibilityChanged,
+            (t, actor, user, row) => t._service.As(t.Caller, actor).SetVisibilityAsync(user, row, ContactFieldVisibility.BoardOnly)),
+        ("delete", false, UsersAuditActions.UserEmailDeleted,
+            (t, actor, user, row) => t._service.As(t.Caller, actor).DeleteEmailAsync(user, row)),
+        ("verified", false, UsersAuditActions.UserEmailAdded,
+            (t, actor, user, _) => t._service.As(t.Caller, actor).AdminAddVerifiedEmailAsync(user, "added@example.com")),
+        ("orphan", true, UsersAuditActions.OrphanUserEmailDeleted,
+            (t, actor, _, row) => t._service.As(t.Caller, actor).DeleteByIdAsync(row)),
+    ];
+
+    public static Xunit.TheoryData<string, bool, bool, AuditActionDefinition, Func<UserEmailServiceTests, Guid, Guid, Guid, Task>> AuditedMutationCases()
+    {
+        var cases = new Xunit.TheoryData<string, bool, bool, AuditActionDefinition, Func<UserEmailServiceTests, Guid, Guid, Guid, Task>>();
+        foreach (var (operation, orphan, action, run) in AuditedMutations)
+        {
+            cases.Add(operation, orphan, true, action, run);
+            cases.Add(operation, orphan, false, action, run);
+        }
+        return cases;
+    }
+
     [HumansTheory]
-    [Xunit.InlineData("primary", true)]
-    [Xunit.InlineData("primary", false)]
-    [Xunit.InlineData("visibility", true)]
-    [Xunit.InlineData("visibility", false)]
-    [Xunit.InlineData("delete", true)]
-    [Xunit.InlineData("delete", false)]
-    [Xunit.InlineData("verified", true)]
-    [Xunit.InlineData("verified", false)]
-    [Xunit.InlineData("orphan", true)]
-    [Xunit.InlineData("orphan", false)]
-    public async Task EmailMutations_Success_AuditActorWithRow(string operation, bool succeeds)
+    [Xunit.MemberData(nameof(AuditedMutationCases))]
+    public async Task EmailMutations_Success_AuditActorWithRow(
+        string operation, bool orphan, bool succeeds, AuditActionDefinition action,
+        Func<UserEmailServiceTests, Guid, Guid, Guid, Task> mutate)
     {
         var userId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
@@ -1253,32 +1271,18 @@ public class UserEmailServiceTests
             .Returns(succeeds);
         _userService.AddUserEmailAsync(userId, Arg.Any<UserEmailAddCommand>(), Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(rowId, succeeds, false));
-        switch (operation)
-        {
-            case "primary": await _service.As(Caller, actorId).SetPrimaryAsync(userId, rowId); break;
-            case "visibility": await _service.As(Caller, actorId).SetVisibilityAsync(userId, rowId, ContactFieldVisibility.BoardOnly); break;
-            case "delete": await _service.As(Caller, actorId).DeleteEmailAsync(userId, rowId); break;
-            case "verified": await _service.As(Caller, actorId).AdminAddVerifiedEmailAsync(userId, row.Email); break;
-            case "orphan": await _service.As(Caller, actorId).DeleteByIdAsync(rowId); break;
-        }
+        await mutate(this, actorId, userId, rowId);
+
         if (!succeeds)
         {
-            _auditLogService.ReceivedCalls().Should().BeEmpty();
+            _auditLogService.ReceivedCalls().Should().BeEmpty(because: operation);
             return;
         }
-        var action = operation switch
-        {
-            "primary" => UsersAuditActions.UserEmailPrimarySet,
-            "visibility" => UsersAuditActions.UserEmailVisibilityChanged,
-            "delete" => UsersAuditActions.UserEmailDeleted,
-            "verified" => UsersAuditActions.UserEmailAdded,
-            _ => UsersAuditActions.OrphanUserEmailDeleted,
-        };
         _auditLogService.ReceivedCalls().Should().ContainSingle();
         await _auditLogService.Received(1).LogAsync(action,
-            operation is "orphan" ? nameof(UserEmail) : nameof(User),
-            operation is "orphan" ? rowId : userId, Arg.Any<string>(), actorId,
-            operation is "orphan" ? null : rowId, operation is "orphan" ? null : nameof(UserEmail));
+            orphan ? nameof(UserEmail) : nameof(User),
+            orphan ? rowId : userId, Arg.Any<string>(), actorId,
+            orphan ? null : rowId, orphan ? null : nameof(UserEmail));
     }
 
     [HumansFact]

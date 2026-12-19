@@ -87,7 +87,7 @@ public sealed class MetersServiceTests
 
         var act = () => meters.Declare("  ", Meta);
 
-        act.Should().Throw<ArgumentException>();
+        act.Should().Throw<ArgumentException>().WithParameterName("name");
     }
 
     // Spins up a short-lived MeterListener, triggers one measurement

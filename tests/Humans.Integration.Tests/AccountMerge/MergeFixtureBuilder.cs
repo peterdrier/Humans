@@ -387,13 +387,11 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    internal MergeFixtureBuilder WithSourceTeamJoinRequest(
-        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending)
-        => AddTeamJoinRequest(SourceUserId, teamId, status);
+    internal MergeFixtureBuilder WithSourceTeamJoinRequest(Guid teamId)
+        => AddTeamJoinRequest(SourceUserId, teamId, TeamJoinRequestStatus.Pending);
 
-    internal MergeFixtureBuilder WithTargetTeamJoinRequest(
-        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending)
-        => AddTeamJoinRequest(TargetUserId, teamId, status);
+    internal MergeFixtureBuilder WithTargetTeamJoinRequest(Guid teamId)
+        => AddTeamJoinRequest(TargetUserId, teamId, TeamJoinRequestStatus.Pending);
 
     private MergeFixtureBuilder AddTeamJoinRequest(
         Guid userId, Guid teamId, TeamJoinRequestStatus status)

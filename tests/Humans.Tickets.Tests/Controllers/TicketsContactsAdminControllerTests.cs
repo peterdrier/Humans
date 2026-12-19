@@ -18,9 +18,9 @@ namespace Humans.Tickets.Tests.Controllers;
 public class TicketsContactsAdminControllerTests
 {
     private static (TicketsContactsAdminController Ctrl, User CurrentUser)
-        NewController(IAttendeeContactImportService import, IUserService? suppliedUsers = null)
+        NewController(IAttendeeContactImportService import)
     {
-        var users = suppliedUsers ?? Substitute.For<IUserService>();
+        var users = Substitute.For<IUserService>();
         var currentUser = new User { Id = Guid.NewGuid() };
         users.GetUserInfoAsync(currentUser.Id, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(UserInfo.Create(

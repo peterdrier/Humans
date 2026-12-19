@@ -521,7 +521,7 @@ public class DriveActivityMonitorServiceTests
         var act = async () => await _service.CheckForAnomalousActivityAsync(
 );
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*all 1 resource(s) failed*");
         await _auditLog.Received(1).LogAsync(
             GoogleAuditActions.AnomalousPermissionDetected,
             TeamGoogleResource.AuditSubjectType,

@@ -34,8 +34,8 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
         return true;
     }
 
-    public async Task<TeamGoogleResource?> GetByIdAsync(Guid resourceId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.GoogleResources
+    public Task<TeamGoogleResource?> GetByIdAsync(Guid resourceId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.GoogleResources
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == resourceId, ct), ct);
 
@@ -105,27 +105,27 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
             .Where(r => r.IsActive && r.ResourceType == resourceType)
             .ToListAsync(ct), ct);
 
-    public async Task<int> GetCountAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.GoogleResources.AsNoTracking().CountAsync(ct), ct);
+    public Task<int> GetCountAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.GoogleResources.AsNoTracking().CountAsync(ct), ct);
 
-    public async Task<TeamGoogleResource?> FindActiveByGoogleIdAsync(
+    public Task<TeamGoogleResource?> FindActiveByGoogleIdAsync(
         Guid teamId,
         string googleId,
         GoogleResourceType type,
         CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.GoogleResources
+        RunAsync(ctx => ctx.GoogleResources
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.TeamId == teamId
                 && r.GoogleId == googleId
                 && r.ResourceType == type
                 && r.IsActive, ct), ct);
 
-    public async Task<TeamGoogleResource?> FindInactiveByGoogleIdAsync(
+    public Task<TeamGoogleResource?> FindInactiveByGoogleIdAsync(
         Guid teamId,
         string googleId,
         GoogleResourceType type,
         CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.GoogleResources
+        RunAsync(ctx => ctx.GoogleResources
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.TeamId == teamId
                 && r.GoogleId == googleId
@@ -161,8 +161,8 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
             || (normalizedGroupUrl is not null && string.Equals(r.Url, normalizedGroupUrl, StringComparison.OrdinalIgnoreCase)));
     }
 
-    public async Task AddAsync(TeamGoogleResource resource, CancellationToken ct = default) =>
-        await InsertAsync(resource, ct);
+    public Task AddAsync(TeamGoogleResource resource, CancellationToken ct = default) =>
+        InsertAsync(resource, ct);
 
     public async Task<TeamGoogleResource?> ReactivateAsync(
         Guid resourceId,

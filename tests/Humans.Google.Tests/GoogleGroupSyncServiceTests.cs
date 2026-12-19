@@ -1488,7 +1488,7 @@ public sealed class GoogleGroupSyncServiceTests
         }
     }
 
-    private static TeamInfo MakeTeamInfo(Guid id, string name, string slug, string? googleGroupPrefix = null) =>
+    private static TeamInfo MakeTeamInfo(Guid id, string name, string slug, string? googleGroupPrefix) =>
         new(id, name, null, slug, IsActive: true, IsSystemTeam: false,
             SystemTeamType.None, RequiresApproval: false, IsPublicPage: false, IsHidden: false,
             IsPromotedToDirectory: false, SystemClock.Instance.GetCurrentInstant(), [],

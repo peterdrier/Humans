@@ -617,34 +617,31 @@ public class ServiceIssueInvoiceTests
         await _repo.DidNotReceive().SaveIssuedInvoiceAsync(Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData("lookup")]
-    [InlineData("chart")]
-    [InlineData("issue")]
-    [InlineData("save")]
-    public async Task Issue_DependencyInvalidOperation_Propagates(string stage)
+    [HumansFact]
+    public Task Issue_LookupInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _holded.FindSalesDocumentsByTagAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<IReadOnlyList<(HoldedSalesDocumentKind, HoldedSalesDocumentDto)>>(failure)));
+
+    [HumansFact]
+    public Task Issue_ChartSyncInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _holdedService.SyncChartAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(failure)));
+
+    [HumansFact]
+    public Task Issue_DocumentInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _holded.IssueSalesDocumentAsync(Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<HoldedSalesDocumentDto>(failure)));
+
+    [HumansFact]
+    public Task Issue_SaveInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _repo.SaveIssuedInvoiceAsync(Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(failure)));
+
+    private async Task AssertFaultPropagatesAsync(Action<InvalidOperationException> arrangeFault)
     {
         var order = CampOrder();
         Arrange(order, IceProduct());
         var failure = new InvalidOperationException("Private Holded diagnostic");
-        switch (stage)
-        {
-            case "lookup":
-                _holded.FindSalesDocumentsByTagAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException<IReadOnlyList<(HoldedSalesDocumentKind, HoldedSalesDocumentDto)>>(failure));
-                break;
-            case "chart":
-                _holdedService.SyncChartAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
-                break;
-            case "issue":
-                _holded.IssueSalesDocumentAsync(Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException<HoldedSalesDocumentDto>(failure));
-                break;
-            case "save":
-                _repo.SaveIssuedInvoiceAsync(Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException(failure));
-                break;
-        }
+        arrangeFault(failure);
         Func<Task> action = async () => await _service.As(Caller, _actor).IssueInvoiceAsync(order.Id);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
     }

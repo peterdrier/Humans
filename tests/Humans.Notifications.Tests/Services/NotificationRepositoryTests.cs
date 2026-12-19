@@ -289,8 +289,7 @@ public class NotificationRepositoryTests : IDisposable
 
     private Notification CreateNotification(
         Guid userId,
-        NotificationClass cls = NotificationClass.Informational,
-        Instant? createdAt = null)
+        NotificationClass cls = NotificationClass.Informational)
     {
         var n = new Notification
         {
@@ -299,7 +298,7 @@ public class NotificationRepositoryTests : IDisposable
             Source = TestSources.TeamUpdate.Name,
             Class = cls,
             Priority = NotificationPriority.Normal,
-            CreatedAt = createdAt ?? _now,
+            CreatedAt = _now,
         };
         n.Recipients.Add(new NotificationRecipient
         {

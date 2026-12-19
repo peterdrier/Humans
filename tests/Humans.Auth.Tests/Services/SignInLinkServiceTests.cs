@@ -209,7 +209,7 @@ public sealed class SignInLinkServiceTests
         var send = async () => await _service.SendSignInLinkAsync(
             "newperson@example.com", null);
 
-        await send.Should().ThrowAsync<InvalidOperationException>();
+        await send.Should().ThrowAsync<InvalidOperationException>().WithMessage("SMTP down");
         _rateLimiter.Received(1).ReleaseSignupReservation("newperson@example.com");
     }
 
@@ -268,7 +268,7 @@ public sealed class SignInLinkServiceTests
         var send = async () => await _service.SendSignInLinkAsync(
             "alice@gmail.com", null);
 
-        await send.Should().ThrowAsync<InvalidOperationException>();
+        await send.Should().ThrowAsync<InvalidOperationException>().WithMessage("SMTP down");
         _rateLimiter.Received(1).ReleaseUserSendReservation(userId);
     }
 

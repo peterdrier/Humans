@@ -17,14 +17,13 @@ public sealed class CantinaCsvWritersTests
 
     private static RosterPersonDto Person(
         string burnerName,
-        string? dietary = "Omnivore",
         IReadOnlyList<string>? allergies = null,
         string? allergyOther = null) =>
         new(
             BurnerName: burnerName,
             ArrivesOn: WeekStart,
             NoShift: [],
-            DietaryPreference: dietary,
+            DietaryPreference: "Omnivore",
             Allergies: allergies ?? [],
             AllergyOtherText: allergyOther,
             Intolerances: [],

@@ -181,31 +181,23 @@ public sealed class CampaignServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("csv")]
-    [Xunit.InlineData("txt")]
-    [Xunit.InlineData("multiline")]
-    [Xunit.InlineData("plain")]
-    public async Task ImportCodes_ReadsUploadedCodeValues(string format)
+    [Xunit.InlineData("\"A,One\"\r\n\"B\"\"Two\"\r\n", "codes.CSV", "A,One", "B\"Two")]
+    [Xunit.InlineData("A,One\r\nB\"Two\r\n", "codes.txt", "A,One", "B\"Two")]
+    [Xunit.InlineData("\"A,\nOne\"\r\n\"B\"\"Two\"\r\n", "codes.CSV", "A,\nOne", "B\"Two")]
+    [Xunit.InlineData("AOne\r\nBTwo\r\n", "codes.CSV", "AOne", "BTwo")]
+    public async Task ImportCodes_ReadsUploadedCodeValues(string content, string fileName, string first, string second)
     {
         var campaign = await SeedCampaignAsync();
         var controller = CreateImportController();
-        var content = format switch
-        {
-            "csv" => "\"A,One\"\r\n\"B\"\"Two\"\r\n",
-            "multiline" => "\"A,\nOne\"\r\n\"B\"\"Two\"\r\n",
-            "plain" => "AOne\r\nBTwo\r\n",
-            _ => "A,One\r\nB\"Two\r\n",
-        };
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(content));
-        var file = new FormFile(stream, 0, stream.Length, "file", string.Equals(format, "txt", StringComparison.Ordinal) ? "codes.txt" : "codes.CSV");
+        var file = new FormFile(stream, 0, stream.Length, "file", fileName);
 
         var result = await controller.ImportCodes(campaign.Id, file);
 
         result.Should().BeOfType<RedirectToActionResult>();
         var codes = await _campaignsDb.CampaignCodes.AsNoTracking().Where(c => c.CampaignId == campaign.Id)
             .OrderBy(c => c.ImportOrder).Select(c => c.Code).ToListAsync();
-        codes.Should().Equal(format switch { "multiline" => "A,\nOne", "plain" => "AOne", _ => "A,One" },
-            format is "plain" ? "BTwo" : "B\"Two");
+        codes.Should().Equal(first, second);
         controller.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeFalse();
     }
 
@@ -405,25 +397,23 @@ public sealed class CampaignServiceTests
         inDb.Status.Should().Be(CampaignStatus.Draft);
     }
 
+    public static IEnumerable<object[]> InvalidFormText()
+    {
+        const string title = "Changed title", description = "Changed description", subject = "Changed subject", replyTo = "reply@example.com";
+        yield return [new string('x', 201), description, subject, replyTo, "title"];
+        yield return [title, new string('x', 2001), subject, replyTo, "description"];
+        yield return [title, description, new string('x', 1001), replyTo, "emailSubject"];
+        yield return [title, description, subject, new string('x', 310) + "@example.com", "replyToAddress"];
+        yield return [title, description, subject, "not-an-email", "replyToAddress"];
+    }
+
     [HumansTheory]
-    [Xunit.InlineData("TitleTooLong", "title")]
-    [Xunit.InlineData("DescriptionTooLong", "description")]
-    [Xunit.InlineData("EmailSubjectTooLong", "emailSubject")]
-    [Xunit.InlineData("ReplyToAddressTooLong", "replyToAddress")]
-    [Xunit.InlineData("ReplyToAddressInvalid", "replyToAddress")]
-    public async Task CampaignForms_InvalidText_AreRejected(string errorKey, string field)
+    [Xunit.MemberData(nameof(InvalidFormText))]
+    public async Task CampaignForms_InvalidText_AreRejected(
+        string title, string description, string subject, string replyTo, string field)
     {
         var viewer = SeedUser();
         var existing = await SeedCampaignAsync();
-        var title = string.Equals(errorKey, "TitleTooLong", StringComparison.Ordinal) ? new string('x', 201) : "Changed title";
-        var description = string.Equals(errorKey, "DescriptionTooLong", StringComparison.Ordinal) ? new string('x', 2001) : "Changed description";
-        var subject = string.Equals(errorKey, "EmailSubjectTooLong", StringComparison.Ordinal) ? new string('x', 1001) : "Changed subject";
-        var replyTo = errorKey switch
-        {
-            "ReplyToAddressTooLong" => new string('x', 310) + "@example.com",
-            "ReplyToAddressInvalid" => "not-an-email",
-            _ => "reply@example.com",
-        };
         var userRead = Substitute.For<IUserService>();
         userRead.GetUserInfoAsync(viewer.Id, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(viewer));
         CampaignController Controller()
@@ -816,8 +806,7 @@ public sealed class CampaignServiceTests
     public async Task SendWaveAsync_TeamMember_GetsGrant()
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["CODE-A", "CODE-B"],
-            emailSubject: "Hi {{Name}}, here is your code",
-            emailBodyTemplate: "<p>Hi {{Name}}, your code is {{Code}}</p>");
+            emailSubject: "Hi {{Name}}, here is your code");
 
         var user = SeedUser(displayName: "Alice");
         var team = SeedTeam("Alpha");
@@ -918,8 +907,7 @@ public sealed class CampaignServiceTests
         // CampaignService forwards the raw subject/body/code/name to CampaignsEmails,
         // which does the substitution and HTML-encoding before SendAsync sees it.
         var campaign = await SeedActiveCampaignWithCodesAsync(["A<B>C"],
-            emailSubject: "Hi {{Name}}, your code",
-            emailBodyTemplate: "<p>Hi {{Name}}, your code is {{Code}}</p>");
+            emailSubject: "Hi {{Name}}, your code");
 
         var user = SeedUser(displayName: "O'Brien & Co");
         var team = SeedTeam("Gamma");
@@ -1116,11 +1104,23 @@ public sealed class CampaignServiceTests
             Arg.Any<string>(), _actorId, user.Id, "User");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("user")]
-    [Xunit.InlineData("address")]
-    [Xunit.InlineData("enqueue")]
-    public async Task ResendToGrantAsync_EnqueueFails_KeepsGrant(string failure)
+    [HumansFact]
+    public async Task ResendToGrantAsync_UserUnavailable_KeepsGrant() =>
+        await AssertResendFailsKeepingGrantAsync(user => _people.Remove(user.Id), "*unavailable*");
+
+    [HumansFact]
+    public async Task ResendToGrantAsync_NoEmailAddress_KeepsGrant() =>
+        await AssertResendFailsKeepingGrantAsync(
+            user => _people[user.Id] = user.WithEmail(null), "*No notification email*");
+
+    [HumansFact]
+    public async Task ResendToGrantAsync_EnqueueFails_KeepsGrant() =>
+        await AssertResendFailsKeepingGrantAsync(
+            _ => _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromException(new InvalidOperationException("enqueue unavailable"))),
+            "enqueue unavailable");
+
+    private async Task AssertResendFailsKeepingGrantAsync(Action<UserInfo> breakDelivery, string message)
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["RESEND-FAILED"]);
         var user = SeedUser();
@@ -1130,16 +1130,10 @@ public sealed class CampaignServiceTests
         await _service.SendWaveAsync(campaign.Id, team.Id);
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         _emailService.ClearReceivedCalls();
-        if (string.Equals(failure, "user", StringComparison.Ordinal))
-            _people.Remove(user.Id);
-        else if (string.Equals(failure, "address", StringComparison.Ordinal))
-            _people[user.Id] = user.WithEmail(null);
-        else
-            _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException(new InvalidOperationException("enqueue unavailable")));
+        breakDelivery(user);
 
         var act = () => _service.ResendToGrantAsync(grant.Id);
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage(message);
 
         ClearAllTrackers();
         (await _campaignsDb.CampaignGrants.FindAsync(grant.Id))
@@ -1289,7 +1283,7 @@ public sealed class CampaignServiceTests
 
         var act = () => _service.ResendToGrantAsync(grant.Id);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*unavailable*");
         _emailService.ReceivedCalls().Should().BeEmpty();
         (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(1);
     }
@@ -1461,8 +1455,7 @@ public sealed class CampaignServiceTests
 
     private async Task<Campaign> SeedCampaignAsync(
         CampaignStatus status = CampaignStatus.Draft,
-        string emailSubject = "Your code: {{Code}}",
-        string emailBodyTemplate = "<p>Hi {{Name}}, your code is {{Code}}</p>")
+        string emailSubject = "Your code: {{Code}}")
     {
         var creatorId = Guid.NewGuid();
         SeedUser(creatorId, "Creator");
@@ -1472,7 +1465,7 @@ public sealed class CampaignServiceTests
             Id = Guid.NewGuid(),
             Title = "Test Campaign",
             EmailSubject = emailSubject,
-            EmailBodyTemplate = emailBodyTemplate,
+            EmailBodyTemplate = "<p>Hi {{Name}}, your code is {{Code}}</p>",
             Status = status,
             CreatedAt = _clock.GetCurrentInstant(),
             CreatedByUserId = creatorId,
@@ -1485,13 +1478,11 @@ public sealed class CampaignServiceTests
 
     private async Task<Campaign> SeedActiveCampaignWithCodesAsync(
         string[] codes,
-        string emailSubject = "Your code: {{Code}}",
-        string emailBodyTemplate = "<p>Hi {{Name}}, your code is {{Code}}</p>")
+        string emailSubject = "Your code: {{Code}}")
     {
         var campaign = await SeedCampaignAsync(
             CampaignStatus.Active,
-            emailSubject,
-            emailBodyTemplate);
+            emailSubject);
 
         var now = _clock.GetCurrentInstant();
         for (var i = 0; i < codes.Length; i++)

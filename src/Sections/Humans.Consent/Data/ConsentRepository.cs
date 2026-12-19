@@ -6,8 +6,8 @@ namespace Humans.Consent.Data;
 
 internal sealed class ConsentRepository(IDbContextFactory<LegalDbContext> factory) : SectionRepository<LegalDbContext>(factory), IConsentRepository
 {
-    public async Task AddAsync(ConsentRecord record, CancellationToken ct = default) =>
-        await InsertAsync(record, ct);
+    public Task AddAsync(ConsentRecord record, CancellationToken ct = default) =>
+        InsertAsync(record, ct);
 
     public async Task<bool> ExistsForVersionAsync(
         IReadOnlyCollection<Guid> userIds, Guid documentVersionId, CancellationToken ct = default)

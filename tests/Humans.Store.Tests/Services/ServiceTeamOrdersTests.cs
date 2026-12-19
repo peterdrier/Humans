@@ -202,10 +202,11 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>()).Returns(teamOrder);
         _repo.StripePaymentIntentExistsAsync("pi_x", Arg.Any<CancellationToken>()).Returns(false);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
                 "evt_team", StoreCheckoutEventKind.CheckoutSessionCompleted,
                 new StoreCheckoutSessionData("cs_team", orderId, "pi_x", 10m, PaymentStatus: "paid"))));
+        ex.Message.Should().Contain("non-billable");
     }
 
     [HumansFact]

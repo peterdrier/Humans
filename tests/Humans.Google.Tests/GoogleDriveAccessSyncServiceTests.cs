@@ -273,18 +273,57 @@ public sealed class GoogleDriveAccessSyncServiceTests
             ct: Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("create")]
-    [Xunit.InlineData("update")]
-    [Xunit.InlineData("delete")]
-    public async Task ReconcileOneAsync_MutationFinishesBookkeepingAfterCallerCancellation(string mutation)
+    [HumansFact]
+    public async Task ReconcileOneAsync_CreateAfterCallerCancellation_FinishesBookkeeping()
+    {
+        var userId = Guid.NewGuid();
+
+        var resource = await ReconcileCancelledAsync(userId, [(userId, DrivePermissionLevel.Contributor)], null,
+            cancel => _drivePermissions.CreatePermissionAsync("folder-1", "alice@nobodies.team", "writer", Arg.Any<CancellationToken>())
+                .Returns(_ => { cancel(); return new DrivePermissionMutationResult(DrivePermissionCreateOutcome.Created, null); }));
+
+        await _drivePermissions.Received(1).CreatePermissionAsync("folder-1", "alice@nobodies.team", "writer", CancellationToken.None);
+        await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessGranted, resource.Id, Arg.Any<string>(),
+            nameof(GoogleDriveAccessSyncService), "alice@nobodies.team", "writer", GoogleSyncSource.ScheduledSync,
+            success: true, errorMessage: null, userId: userId, ct: CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task ReconcileOneAsync_UpdateAfterCallerCancellation_FinishesBookkeeping()
+    {
+        var userId = Guid.NewGuid();
+
+        var resource = await ReconcileCancelledAsync(userId, [(userId, DrivePermissionLevel.Viewer)],
+            new DrivePermission("perm-1", "user", "organizer", "alice@nobodies.team", false),
+            cancel => _drivePermissions.UpdatePermissionAsync("folder-1", "perm-1", "reader", Arg.Any<CancellationToken>())
+                .Returns(_ => { cancel(); return (GoogleClientError?)null; }));
+
+        await _drivePermissions.Received(1).UpdatePermissionAsync("folder-1", "perm-1", "reader", CancellationToken.None);
+        await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessRevoked, resource.Id, Arg.Any<string>(),
+            nameof(GoogleDriveAccessSyncService), "alice@nobodies.team", "reader", GoogleSyncSource.ScheduledSync,
+            success: true, errorMessage: null, userId: userId, ct: CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task ReconcileOneAsync_DeleteAfterCallerCancellation_FinishesBookkeeping()
+    {
+        var resource = await ReconcileCancelledAsync(Guid.NewGuid(), [],
+            new DrivePermission("perm-1", "user", "reader", "old@nobodies.team", false),
+            cancel => _drivePermissions.DeletePermissionAsync("folder-1", "perm-1", Arg.Any<CancellationToken>())
+                .Returns(_ => { cancel(); return new DrivePermissionDeleteResult(DrivePermissionDeleteOutcome.Deleted, null); }));
+
+        await _drivePermissions.Received(1).DeletePermissionAsync("folder-1", "perm-1", CancellationToken.None);
+        await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessRevoked, resource.Id, Arg.Any<string>(),
+            nameof(GoogleDriveAccessSyncService), "old@nobodies.team", "MEMBER", GoogleSyncSource.ScheduledSync,
+            success: true, errorMessage: null, userId: null, ct: CancellationToken.None);
+        await _removalNotifications.Received(1).NotifyRemovalAsync("old@nobodies.team", GoogleResourceType.DriveFolder,
+            "Team folder", Arg.Any<string?>(), SyncRemovalReason.Reconciliation, CancellationToken.None);
+    }
+
+    private async Task<TeamGoogleResource> ReconcileCancelledAsync(
+        Guid userId, (Guid, DrivePermissionLevel)[] access, DrivePermission? permission, Action<Action> stubMutation)
     {
         using var cancellation = new CancellationTokenSource();
-        var ct = cancellation.Token;
-        var userId = Guid.NewGuid();
-        var access = string.Equals(mutation, "delete", StringComparison.Ordinal)
-            ? Array.Empty<(Guid, DrivePermissionLevel)>()
-            : [(userId, string.Equals(mutation, "update", StringComparison.Ordinal) ? DrivePermissionLevel.Viewer : DrivePermissionLevel.Contributor)];
         var service = CreateService(new StaticSource("folder-1", access));
         var resource = new TeamGoogleResource
         {
@@ -296,52 +335,15 @@ public sealed class GoogleDriveAccessSyncServiceTests
             DrivePermissionLevel = DrivePermissionLevel.Contributor,
         };
         _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns([resource]);
-        if (!string.Equals(mutation, "delete", StringComparison.Ordinal)) StubUsers((userId, "Alice", "alice@nobodies.team"));
-        var permission = mutation switch
-        {
-            "update" => new DrivePermission("perm-1", "user", "organizer", "alice@nobodies.team", false),
-            "delete" => new DrivePermission("perm-1", "user", "reader", "old@nobodies.team", false),
-            _ => null,
-        };
+        if (access.Length > 0) StubUsers((userId, "Alice", "alice@nobodies.team"));
         StubFolder("folder-1", permission is null ? [] : [permission]);
+        stubMutation(cancellation.Cancel);
 
-        if (string.Equals(mutation, "create", StringComparison.Ordinal))
-            _drivePermissions.CreatePermissionAsync("folder-1", "alice@nobodies.team", "writer", Arg.Any<CancellationToken>())
-                .Returns(_ => { cancellation.Cancel(); return new DrivePermissionMutationResult(DrivePermissionCreateOutcome.Created, null); });
-        else if (string.Equals(mutation, "update", StringComparison.Ordinal))
-            _drivePermissions.UpdatePermissionAsync("folder-1", "perm-1", "reader", Arg.Any<CancellationToken>())
-                .Returns(_ => { cancellation.Cancel(); return (GoogleClientError?)null; });
-        else
-            _drivePermissions.DeletePermissionAsync("folder-1", "perm-1", Arg.Any<CancellationToken>())
-                .Returns(_ => { cancellation.Cancel(); return new DrivePermissionDeleteResult(DrivePermissionDeleteOutcome.Deleted, null); });
+        await service.ReconcileOneAsync("folder-1", SyncAction.Execute, cancellation.Token);
 
-        await service.ReconcileOneAsync("folder-1", SyncAction.Execute, ct);
-
-        if (string.Equals(mutation, "create", StringComparison.Ordinal))
-        {
-            await _drivePermissions.Received(1).CreatePermissionAsync("folder-1", "alice@nobodies.team", "writer", CancellationToken.None);
-            await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessGranted, resource.Id, Arg.Any<string>(),
-                nameof(GoogleDriveAccessSyncService), "alice@nobodies.team", "writer", GoogleSyncSource.ScheduledSync,
-                success: true, errorMessage: null, userId: userId, ct: CancellationToken.None);
-        }
-        else if (string.Equals(mutation, "update", StringComparison.Ordinal))
-        {
-            await _drivePermissions.Received(1).UpdatePermissionAsync("folder-1", "perm-1", "reader", CancellationToken.None);
-            await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessRevoked, resource.Id, Arg.Any<string>(),
-                nameof(GoogleDriveAccessSyncService), "alice@nobodies.team", "reader", GoogleSyncSource.ScheduledSync,
-                success: true, errorMessage: null, userId: userId, ct: CancellationToken.None);
-        }
-        else
-        {
-            await _drivePermissions.Received(1).DeletePermissionAsync("folder-1", "perm-1", CancellationToken.None);
-            await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessRevoked, resource.Id, Arg.Any<string>(),
-                nameof(GoogleDriveAccessSyncService), "old@nobodies.team", "MEMBER", GoogleSyncSource.ScheduledSync,
-                success: true, errorMessage: null, userId: null, ct: CancellationToken.None);
-            await _removalNotifications.Received(1).NotifyRemovalAsync("old@nobodies.team", GoogleResourceType.DriveFolder,
-                "Team folder", Arg.Any<string?>(), SyncRemovalReason.Reconciliation, CancellationToken.None);
-        }
         await _resources.Received(1).MarkSyncedManyAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(resource.Id)),
             Arg.Any<Instant>(), CancellationToken.None);
+        return resource;
     }
 
     [HumansFact]

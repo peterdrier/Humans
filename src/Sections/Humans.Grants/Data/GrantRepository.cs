@@ -13,11 +13,11 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
     public async Task<IReadOnlyList<GrantProgram>> GetProgramsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ProgramsWithChildren(ctx).ToListAsync(ct), ct);
 
-    public async Task<GrantProgram?> GetProgramAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ProgramsWithChildren(ctx).FirstOrDefaultAsync(p => p.Id == id, ct), ct);
+    public Task<GrantProgram?> GetProgramAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ProgramsWithChildren(ctx).FirstOrDefaultAsync(p => p.Id == id, ct), ct);
 
-    public async Task<Grant?> GetGrantAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Grants.AsNoTrackingWithIdentityResolution()
+    public Task<Grant?> GetGrantAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Grants.AsNoTrackingWithIdentityResolution()
             .Include(g => g.Program).ThenInclude(p => p.Managers)
             .FirstOrDefaultAsync(g => g.Id == id, ct), ct);
 
@@ -39,8 +39,8 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
         return await ctx.Managers.AsNoTracking().AnyAsync(m => userIds.Contains(m.UserId), ct);
     }
 
-    public async Task AddProgramAsync(GrantProgram program, CancellationToken ct = default) =>
-        await InsertAsync(program, ct);
+    public Task AddProgramAsync(GrantProgram program, CancellationToken ct = default) =>
+        InsertAsync(program, ct);
 
     public async Task UpdateProgramAsync(
         GrantProgram program, IReadOnlyList<GrantProgramManager> toAdd, IReadOnlyList<Guid> toRemove,

@@ -114,7 +114,7 @@ public class StripeServiceContractTests
         var act = () => svc.CreateCheckoutSessionAsync(
             Guid.NewGuid(), amountEur, "https://x/ok", "https://x/no", null, "Order");
 
-        await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        await act.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("amountEur");
     }
 
     [HumansFact]
@@ -125,7 +125,7 @@ public class StripeServiceContractTests
         var act = () => svc.CreateCheckoutSessionAsync(
             Guid.NewGuid(), 10m, "https://x/ok", "https://x/no", null, "Order");
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Store key*");
     }
 
     [HumansTheory]
@@ -383,6 +383,7 @@ public class StripeServiceContractTests
         var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
             Options.Create(new StripeMirrorOptions { Accounts = [store] }));
 
-        await svc.Invoking(s => s.ListStoreRefundsAsync("pi_x")).Should().ThrowAsync<InvalidOperationException>();
+        await svc.Invoking(s => s.ListStoreRefundsAsync("pi_x")).Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*does not declare EUR*");
     }
 }

@@ -22,9 +22,9 @@ internal sealed class RideshareRepository(IDbContextFactory<RideshareDbContext> 
         return new RideshareEventGraph(settings, trips, requests);
     }
 
-    public async Task<RideshareSettings?> GetSettingsAsync(
+    public Task<RideshareSettings?> GetSettingsAsync(
         Guid eventSettingsId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Settings.AsNoTracking().FirstOrDefaultAsync(s => s.EventSettingsId == eventSettingsId, ct), ct);
+        RunAsync(ctx => ctx.Settings.AsNoTracking().FirstOrDefaultAsync(s => s.EventSettingsId == eventSettingsId, ct), ct);
 
     public async Task UpsertSettingsAsync(RideshareSettings settings, CancellationToken ct = default)
     {
@@ -49,13 +49,13 @@ internal sealed class RideshareRepository(IDbContextFactory<RideshareDbContext> 
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<RideshareTrip?> GetTripAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Trips.AsNoTracking()
+    public Task<RideshareTrip?> GetTripAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Trips.AsNoTracking()
             .Include(t => t.Interests)
             .FirstOrDefaultAsync(t => t.Id == id, ct), ct);
 
-    public async Task<RideshareRequest?> GetRequestAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Requests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct), ct);
+    public Task<RideshareRequest?> GetRequestAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Requests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct), ct);
 
     public async Task<RideshareInterest?> GetInterestAsync(Guid id, CancellationToken ct = default)
     {
@@ -84,8 +84,8 @@ internal sealed class RideshareRepository(IDbContextFactory<RideshareDbContext> 
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddRequestAsync(RideshareRequest request, CancellationToken ct = default) =>
-        await InsertAsync(request, ct);
+    public Task AddRequestAsync(RideshareRequest request, CancellationToken ct = default) =>
+        InsertAsync(request, ct);
 
     public async Task UpdateRequestAsync(RideshareRequest request, CancellationToken ct = default)
     {
@@ -95,8 +95,8 @@ internal sealed class RideshareRepository(IDbContextFactory<RideshareDbContext> 
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddInterestAsync(RideshareInterest interest, CancellationToken ct = default) =>
-        await InsertAsync(interest, ct);
+    public Task AddInterestAsync(RideshareInterest interest, CancellationToken ct = default) =>
+        InsertAsync(interest, ct);
 
     public async Task UpdateInterestAsync(RideshareInterest interest, CancellationToken ct = default)
     {

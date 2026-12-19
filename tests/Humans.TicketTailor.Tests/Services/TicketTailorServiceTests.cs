@@ -7,21 +7,22 @@ namespace Humans.TicketTailor.Tests.Services;
 
 public class TicketTailorServiceTests
 {
-    [HumansTheory]
-    [Xunit.InlineData("GetEventSummaryAsync")]
-    [Xunit.InlineData("GenerateDiscountCodesAsync")]
-    public async Task VendorOperation_ApiError_ThrowsHttpRequestException(string operation)
+    [HumansFact]
+    public Task GetEventSummary_ApiError_ThrowsHttpRequestException() =>
+        AssertApiErrorThrowsAsync(service => service.GetEventSummaryAsync("ev_test"));
+
+    [HumansFact]
+    public Task GenerateDiscountCodes_ApiError_ThrowsHttpRequestException() =>
+        AssertApiErrorThrowsAsync(service => service.GenerateDiscountCodesAsync(
+            new DiscountCodeSpec(Count: 1, DiscountType: DiscountType.Percentage, DiscountValue: 25m, ExpiresAt: null)));
+
+    private static async Task AssertApiErrorThrowsAsync(Func<ITicketVendorService, Task> operation)
     {
         var handler = new RecordingHttpHandler();
         handler.EnqueueResponse(HttpStatusCode.Unauthorized, new { error = "Invalid API key" });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        Func<Task> act = operation switch
-        {
-            "GetEventSummaryAsync" => () => service.GetEventSummaryAsync("ev_test"),
-            _ => () => service.GenerateDiscountCodesAsync(
-                new DiscountCodeSpec(Count: 1, DiscountType: DiscountType.Percentage, DiscountValue: 25m, ExpiresAt: null)),
-        };
+        Func<Task> act = () => operation(service);
 
         await act.Should().ThrowExactlyAsync<HttpRequestException>();
     }

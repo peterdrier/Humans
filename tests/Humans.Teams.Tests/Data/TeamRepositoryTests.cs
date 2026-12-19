@@ -151,11 +151,19 @@ public sealed class TeamRepositoryTests : IDisposable
         counter.Saves.Should().Be(1);
     }
 
-    [HumansTheory]
-    [InlineData(nameof(CallToAction.Text))]
-    [InlineData(nameof(CallToAction.Url))]
-    [InlineData(nameof(CallToAction.Style))]
-    public async Task CallsToActionChangeTracking_OnlyMarksChangedValues(string changedField)
+    [HumansFact]
+    public Task CallsToActionTracking_ChangedText_MarksModified() =>
+        AssertChangeTrackedAsync(action => action.Text = "Volunteer");
+
+    [HumansFact]
+    public Task CallsToActionTracking_ChangedUrl_MarksModified() =>
+        AssertChangeTrackedAsync(action => action.Url = "/volunteer");
+
+    [HumansFact]
+    public Task CallsToActionTracking_ChangedStyle_MarksModified() =>
+        AssertChangeTrackedAsync(action => action.Style = CallToActionStyle.Primary);
+
+    private async Task AssertChangeTrackedAsync(Action<CallToAction> change)
     {
         var team = await SeedTeamAsync("Page");
         var action = new CallToAction { Text = "Join", Url = "/join", Style = CallToActionStyle.Secondary };
@@ -166,12 +174,7 @@ public sealed class TeamRepositoryTests : IDisposable
         _dbContext.Entry(team).Property(t => t.CallsToAction).IsModified.Should().BeFalse();
         (await _dbContext.SaveChangesAsync()).Should().Be(0);
 
-        switch (changedField)
-        {
-            case nameof(CallToAction.Text): action.Text = "Volunteer"; break;
-            case nameof(CallToAction.Url): action.Url = "/volunteer"; break;
-            case nameof(CallToAction.Style): action.Style = CallToActionStyle.Primary; break;
-        }
+        change(action);
 
         _dbContext.ChangeTracker.DetectChanges();
         _dbContext.Entry(team).Property(t => t.CallsToAction).IsModified.Should().BeTrue();
@@ -320,7 +323,7 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task MarkMemberLeftAsync_SetsLeftAtAndRemovesAssignments()
+    public async Task MarkMemberLeftAsync_ClosesMembership()
     {
         var team = await SeedTeamAsync("Test");
         var user = await SeedUserAsync();
@@ -507,7 +510,7 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RevokeAllMembershipsAsync_ClosesEveryActiveMembershipAndRemovesAssignments()
+    public async Task RevokeAllMembershipsAsync_ClosesActiveMemberships()
     {
         var team1 = await SeedTeamAsync("Team A");
         var team2 = await SeedTeamAsync("Team B");

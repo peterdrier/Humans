@@ -369,18 +369,18 @@ public class GateServiceTests
 
     private static readonly Guid StubEventId = Guid.NewGuid();
 
-    private void StubActiveEvent(int year = 2026) =>
+    private void StubActiveEvent() =>
         _burn.GetActiveEventSettings().Returns(BurnFixtures.Burn(
             id: StubEventId,
             eventName: "Test",
-            year: year,
-            gateOpeningDate: new LocalDate(year, 3, 1)));
+            year: 2026,
+            gateOpeningDate: new LocalDate(2026, 3, 1)));
 
     [HumansFact]
     public async Task RecordDecision_Admit_MarksParticipationAttended()
     {
         StubTicket(matchedUserId: GuestId);
-        StubActiveEvent(year: 2026);
+        StubActiveEvent();
 
         var r = await RecordAsync(idConfirmed: true);
 
@@ -903,8 +903,8 @@ public class GateServiceTests
 
     // Find a ticket by name (G3).
 
-    private IssuedTicketInfo IssuedFor(string name, Guid? holder = null, Guid? entryUser = null, bool valid = true, string? barcode = null) =>
-        new(Guid.NewGuid(), _activeEvent.Id, barcode ?? "H" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), name,
+    private IssuedTicketInfo IssuedFor(string name, Guid? holder = null, Guid? entryUser = null, bool valid = true) =>
+        new(Guid.NewGuid(), _activeEvent.Id, "H" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), name,
             holder, entryUser ?? holder, "Wave 1", valid, InResaleQueue: false);
 
     private void StubPeople(string query, params Guid[] ids) =>

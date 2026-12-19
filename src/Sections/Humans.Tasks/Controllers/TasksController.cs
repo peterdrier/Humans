@@ -163,50 +163,50 @@ internal sealed class TasksController(
 
     [HttpPost("{id:guid}/Assign")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Assign(Guid id, Guid userId) =>
-        await ChangeAsync(id, () => tasks.AssignAsync(id, userId), _ => "Tasks_Assigned");
+    public Task<IActionResult> Assign(Guid id, Guid userId) =>
+        ChangeAsync(id, () => tasks.AssignAsync(id, userId), _ => "Tasks_Assigned");
 
     [HttpPost("{id:guid}/Unassign")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Unassign(Guid id, Guid userId) =>
-        await ChangeAsync(id, () => tasks.UnassignAsync(id, userId), _ => "Tasks_Unassigned");
+    public Task<IActionResult> Unassign(Guid id, Guid userId) =>
+        ChangeAsync(id, () => tasks.UnassignAsync(id, userId), _ => "Tasks_Unassigned");
 
     [HttpPost("{id:guid}/Waits/Add")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, () => tasks.AddDependencyAsync(id, dependsOn), _ => "Tasks_DependencyAdded");
+    public Task<IActionResult> AddDependency(Guid id, Guid dependsOn) =>
+        ChangeAsync(id, () => tasks.AddDependencyAsync(id, dependsOn), _ => "Tasks_DependencyAdded");
 
     [HttpPost("{id:guid}/Waits/Remove")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RemoveDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, () => tasks.RemoveDependencyAsync(id, dependsOn), _ => "Tasks_DependencyRemoved");
+    public Task<IActionResult> RemoveDependency(Guid id, Guid dependsOn) =>
+        ChangeAsync(id, () => tasks.RemoveDependencyAsync(id, dependsOn), _ => "Tasks_DependencyRemoved");
 
     // The service refuses a full, finished or already-held task in words, which a stale page needs more than a 403.
     [HttpPost("{id:guid}/Claim")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Claim(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.ClaimAsync(id),
+    public Task<IActionResult> Claim(Guid id, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.ClaimAsync(id),
             task => task.NeedsApproval ? "Tasks_Requested" : "Tasks_Claimed", returnUrl);
 
     [HttpPost("{id:guid}/Release")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Release(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.ReleaseAsync(id), _ => "Tasks_Released", returnUrl);
+    public Task<IActionResult> Release(Guid id, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.ReleaseAsync(id), _ => "Tasks_Released", returnUrl);
 
     [HttpPost("{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Withdraw(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.WithdrawRequestAsync(id), _ => "Tasks_Withdrawn", returnUrl);
+    public Task<IActionResult> Withdraw(Guid id, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.WithdrawRequestAsync(id), _ => "Tasks_Withdrawn", returnUrl);
 
     [HttpPost("{id:guid}/Approve")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(Guid id, Guid userId, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.ApproveRequestAsync(id, userId), _ => "Tasks_Approved", returnUrl);
+    public Task<IActionResult> Approve(Guid id, Guid userId, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.ApproveRequestAsync(id, userId), _ => "Tasks_Approved", returnUrl);
 
     [HttpPost("{id:guid}/Decline")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Decline(Guid id, Guid userId, string? reason, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.DeclineRequestAsync(id, userId, reason), _ => "Tasks_Declined", returnUrl);
+    public Task<IActionResult> Decline(Guid id, Guid userId, string? reason, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.DeclineRequestAsync(id, userId, reason), _ => "Tasks_Declined", returnUrl);
 
     [HttpPost("{id:guid}/Delete")]
     [ValidateAntiForgeryToken]

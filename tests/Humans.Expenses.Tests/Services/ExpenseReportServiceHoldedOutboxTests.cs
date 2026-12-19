@@ -1058,26 +1058,25 @@ public class ExpenseReportServiceHoldedOutboxTests
         }
     }
 
+    public static TheoryData<Exception, int> UnexpectedFailures => new()
+    {
+        { new IOException("Storage unavailable"), 0 },
+        { new IOException("Storage unavailable"), 9 },
+        { new InvalidOperationException("Attachment could not be read"), 0 },
+        { new InvalidOperationException("Attachment could not be read"), 9 },
+        { new OperationCanceledException("Provider cancelled"), 0 },
+        { new OperationCanceledException("Provider cancelled"), 9 },
+    };
+
     [HumansTheory]
-    [InlineData("storage", 0)]
-    [InlineData("storage", 9)]
-    [InlineData("dependency", 0)]
-    [InlineData("dependency", 9)]
-    [InlineData("provider-cancel", 0)]
-    [InlineData("provider-cancel", 9)]
-    public async Task ReportFailure_Unexpected_NextReportStillRuns(string kind, int retries)
+    [MemberData(nameof(UnexpectedFailures))]
+    public async Task ReportFailure_Unexpected_NextReportStillRuns(Exception failure, int retries)
     {
         var broken = MakeReport();
         var healthy = MakeReport();
         var failedEvent = MakeEvent(broken.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
         failedEvent.RetryCount = retries;
         var healthyEvent = MakeEvent(healthy.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
-        Exception failure = kind switch
-        {
-            "storage" => new IOException("Storage unavailable"),
-            "dependency" => new InvalidOperationException("Attachment could not be read"),
-            _ => new OperationCanceledException("Provider cancelled"),
-        };
         _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), BatchSize).Returns([failedEvent, healthyEvent]);
         _repo.GetByIdAsync(broken.Id).Returns(broken);
         _repo.GetByIdAsync(healthy.Id).Returns(healthy);

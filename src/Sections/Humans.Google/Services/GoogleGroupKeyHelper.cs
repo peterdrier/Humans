@@ -20,7 +20,7 @@ internal static class GoogleGroupKeyHelper
             : null;
     }
 
-    private static string? TryDeriveGroupEmail(string? url, string? configuredDomain = null)
+    private static string? TryDeriveGroupEmail(string? url, string? configuredDomain)
     {
         if (string.IsNullOrWhiteSpace(url))
             return null;

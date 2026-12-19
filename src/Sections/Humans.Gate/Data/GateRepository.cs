@@ -8,8 +8,8 @@ namespace Humans.Gate.Data;
 
 internal sealed class GateRepository(IDbContextFactory<GateDbContext> factory) : SectionRepository<GateDbContext>(factory), IGateRepository
 {
-    public async Task<GateScanEvent?> GetAdmitForBarcodeAsync(string admitDedupeKey, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Set<GateScanEvent>()
+    public Task<GateScanEvent?> GetAdmitForBarcodeAsync(string admitDedupeKey, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Set<GateScanEvent>()
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.AdmitDedupeKey == admitDedupeKey, ct), ct);
 

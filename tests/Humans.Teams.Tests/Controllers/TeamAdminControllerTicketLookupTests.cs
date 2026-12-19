@@ -10,7 +10,7 @@ namespace Humans.Teams.Tests.Controllers;
 
 public class TeamAdminControllerTicketLookupTests
 {
-    private static TicketAttendeeInfo Attendee(string barcode, Guid? matchedUserId = null) =>
+    private static TicketAttendeeInfo Attendee(string barcode, Guid? matchedUserId) =>
         new(
             Id: Guid.NewGuid(),
             AttendeeName: "Ada Lovelace",

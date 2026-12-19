@@ -966,16 +966,30 @@ public sealed class IssuesServiceTests
             Arg.Any<CancellationToken>());
     }
 
+    private static readonly (string Field, Func<IIssueTriage, Guid, Guid, Task<IssueMutationResult>> Call)[] TriageMutations =
+    [
+        ("Status", (s, issueId, _) => s.UpdateStatusAsync(issueId, IssueStatus.Resolved)),
+        ("Assignee", (s, issueId, assigneeId) => s.UpdateAssigneeAsync(issueId, assigneeId)),
+        ("Section", (s, issueId, _) => s.UpdateSectionAsync(issueId, "Teams")),
+        ("GitHub", (s, issueId, _) => s.SetGitHubIssueNumberAsync(issueId, 1234)),
+    ];
+
+    public static TheoryData<string, Func<IIssueTriage, Guid, Guid, Task<IssueMutationResult>>, bool> PersistenceFailures
+    {
+        get
+        {
+            var rows = new TheoryData<string, Func<IIssueTriage, Guid, Guid, Task<IssueMutationResult>>, bool>();
+            foreach (var (name, call) in TriageMutations)
+                foreach (var failDuringLookup in new[] { false, true })
+                    rows.Add(name, call, failDuringLookup);
+            return rows;
+        }
+    }
+
     [HumansTheory]
-    [InlineData("Status", false)]
-    [InlineData("Status", true)]
-    [InlineData("Assignee", false)]
-    [InlineData("Assignee", true)]
-    [InlineData("Section", false)]
-    [InlineData("Section", true)]
-    [InlineData("GitHub", false)]
-    [InlineData("GitHub", true)]
-    public async Task MutationResults_DoNotMisclassifyPersistenceDiagnostics(string field, bool failDuringLookup)
+    [MemberData(nameof(PersistenceFailures))]
+    public async Task MutationResults_DoNotMisclassifyPersistenceDiagnostics(
+        string mutation, Func<IIssueTriage, Guid, Guid, Task<IssueMutationResult>> mutate, bool failDuringLookup)
     {
         var repo = Substitute.For<IIssuesRepository>();
         var issue = new Issue { Id = Guid.NewGuid(), Status = IssueStatus.Open, Section = "Tickets" };
@@ -991,15 +1005,9 @@ public sealed class IssuesServiceTests
         await _db.SaveChangesAsync();
 
         ActAs(Admin);
-        var result = field switch
-        {
-            "Status" => await service.UpdateStatusAsync(issue.Id, IssueStatus.Resolved),
-            "Assignee" => await service.UpdateAssigneeAsync(issue.Id, assignee.Id),
-            "Section" => await service.UpdateSectionAsync(issue.Id, "Teams"),
-            _ => await service.SetGitHubIssueNumberAsync(issue.Id, 1234),
-        };
+        var result = await mutate(service, issue.Id, assignee.Id);
 
-        result.Succeeded.Should().BeFalse();
+        result.Succeeded.Should().BeFalse(mutation);
         result.NotFound.Should().BeFalse();
         result.Rejected.Should().BeFalse();
         result.ErrorMessage.Should().NotContain(failure.Message);
@@ -1033,15 +1041,22 @@ public sealed class IssuesServiceTests
         (await service.GetActionableCountAsync()).Should().Be(0);
     }
 
-    [HumansTheory]
-    [InlineData("Submit")]
-    [InlineData("Comment")]
-    [InlineData("Status")]
-    [InlineData("Assignee")]
-    [InlineData("Section")]
-    public async Task CommittedMutation_CompletesFollowUpDespiteRequestCancellation(string operation)
+    private sealed class CommittedScene : IDisposable
     {
-        using var request = new CancellationTokenSource();
+        public required CancellationTokenSource Request { get; init; }
+        public required Guid ReporterId { get; init; }
+        public required Guid IssueId { get; init; }
+        public required Guid AssigneeId { get; init; }
+        public required IssueViewer Reporter { get; init; }
+        public required IssuesApplicationService Service { get; init; }
+
+        public void Dispose() => Request.Dispose();
+    }
+
+    // Each commit cancels the request token, so the follow-up work must not depend on it.
+    private async Task<CommittedScene> ArrangeCommittedAsync()
+    {
+        var request = new CancellationTokenSource();
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
         var issue = (await _repository.GetByIdAsync(issueId))!;
         var handler = SeedUser();
@@ -1086,70 +1101,102 @@ public sealed class IssuesServiceTests
             repo, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
             _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
-
-        switch (operation)
+        return new CommittedScene
         {
-            case "Submit":
-                var submitted = await service.As(_caller, reporterId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
-                    "Tickets", null, null, null, null, ct: request.Token);
-                submitted.Issue.Should().NotBeNull();
-                break;
-            case "Comment":
-                ActAs(Admin, Admin.UserId);
-                (await service.PostCommentAsync(issueId, "Fixed", true, request.Token)).Comment.Should().NotBeNull();
-                break;
-            case "Status":
-                ActAs(Admin, Admin.UserId);
-                (await service.UpdateStatusAsync(issueId, IssueStatus.Resolved, request.Token)).Succeeded.Should().BeTrue();
-                break;
-            case "Assignee":
-                ActAs(Admin, Admin.UserId);
-                (await service.UpdateAssigneeAsync(issueId, assignee.Id, request.Token)).Succeeded.Should().BeTrue();
-                break;
-            default:
-                ActAs(Admin, Admin.UserId);
-                (await service.UpdateSectionAsync(issueId, "Teams", request.Token)).Succeeded.Should().BeTrue();
-                break;
-        }
+            Request = request,
+            ReporterId = reporterId,
+            IssueId = issueId,
+            AssigneeId = assignee.Id,
+            Reporter = reporter,
+            Service = service,
+        };
+    }
 
-        request.IsCancellationRequested.Should().BeTrue();
-        var stored = (await _repository.GetByIdAsync(issue.Id))!;
+    private async Task<Issue> AssertCommittedAsync(
+        CommittedScene scene, Guid storedId, int actionable, NotificationSourceDefinition? source = null)
+    {
+        scene.Request.IsCancellationRequested.Should().BeTrue();
+        var stored = (await _repository.GetByIdAsync(storedId))!;
         stored.Should().NotBeNull();
-        ActAs(reporter);
-        (await _service.GetActionableCountAsync()).Should().Be(operation switch
+        ActAs(scene.Reporter);
+        (await _service.GetActionableCountAsync()).Should().Be(actionable);
+        if (source is not null)
         {
-            "Submit" => 2,
-            "Comment" or "Status" => 0,
-            _ => 1,
-        });
-        if (operation is "Comment" or "Status" or "Assignee")
-        {
-            var source = operation switch
-            {
-                "Submit" => IssuesNotificationSources.IssueAssignmentPrompt,
-                "Comment" => IssuesNotificationSources.IssueDecisionNotice,
-                "Status" => IssuesNotificationSources.IssueDecisionNotice,
-                _ => IssuesNotificationSources.IssueAssignmentPrompt,
-            };
             _notificationService.ReceivedCalls().Should().Contain(call =>
                 (NotificationSourceDefinition)call.GetArguments()[0]! == source
                 && (CancellationToken)call.GetArguments()[10]! == CancellationToken.None);
         }
-        switch (operation)
-        {
-            case "Comment":
-                stored.Comments.Should().ContainSingle().Which.Content.Should().Be("Fixed");
-                await _emailService.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
-                goto case "Status";
-            case "Status":
-                stored.Status.Should().Be(IssueStatus.Resolved);
-                await _notificationInbox.Received(1).ResolveBySourceKeyAsync(IssuesNotificationSources.IssueAssignmentPrompt,
-                    issue.Id.ToString(), Admin.UserId, CancellationToken.None);
-                break;
-            case "Assignee": stored.AssigneeUserId.Should().Be(assignee.Id); break;
-            case "Section": stored.Section.Should().Be("Teams"); break;
-            default: stored.Title.Should().Be("New issue"); break;
-        }
+        return stored;
+    }
+
+    private async Task AssertResolvedAsync(CommittedScene scene, Issue stored)
+    {
+        stored.Status.Should().Be(IssueStatus.Resolved);
+        await _notificationInbox.Received(1).ResolveBySourceKeyAsync(IssuesNotificationSources.IssueAssignmentPrompt,
+            scene.IssueId.ToString(), Admin.UserId, CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task Submit_CancelledAfterCommit_CompletesFollowUp()
+    {
+        using var scene = await ArrangeCommittedAsync();
+
+        var submitted = await scene.Service.As(_caller, scene.ReporterId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
+            "Tickets", null, null, null, null, ct: scene.Request.Token);
+        submitted.Issue.Should().NotBeNull();
+
+        var stored = await AssertCommittedAsync(scene, submitted.Issue!.Id, actionable: 2);
+        stored.Title.Should().Be("New issue");
+    }
+
+    [HumansFact]
+    public async Task PostComment_CancelledAfterCommit_CompletesFollowUp()
+    {
+        using var scene = await ArrangeCommittedAsync();
+
+        ActAs(Admin, Admin.UserId);
+        (await scene.Service.PostCommentAsync(scene.IssueId, "Fixed", true, scene.Request.Token)).Comment.Should().NotBeNull();
+
+        var stored = await AssertCommittedAsync(scene, scene.IssueId, actionable: 0, IssuesNotificationSources.IssueDecisionNotice);
+        stored.Comments.Should().ContainSingle().Which.Content.Should().Be("Fixed");
+        await _emailService.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
+        await AssertResolvedAsync(scene, stored);
+    }
+
+    [HumansFact]
+    public async Task UpdateStatus_CancelledAfterCommit_CompletesFollowUp()
+    {
+        using var scene = await ArrangeCommittedAsync();
+
+        ActAs(Admin, Admin.UserId);
+        (await scene.Service.UpdateStatusAsync(scene.IssueId, IssueStatus.Resolved, scene.Request.Token)).Succeeded.Should().BeTrue();
+
+        var stored = await AssertCommittedAsync(scene, scene.IssueId, actionable: 0, IssuesNotificationSources.IssueDecisionNotice);
+        await AssertResolvedAsync(scene, stored);
+    }
+
+    [HumansFact]
+    public async Task UpdateAssignee_CancelledAfterCommit_CompletesFollowUp()
+    {
+        using var scene = await ArrangeCommittedAsync();
+
+        ActAs(Admin, Admin.UserId);
+        (await scene.Service.UpdateAssigneeAsync(scene.IssueId, scene.AssigneeId, scene.Request.Token)).Succeeded.Should().BeTrue();
+
+        var stored = await AssertCommittedAsync(scene, scene.IssueId, actionable: 1, IssuesNotificationSources.IssueAssignmentPrompt);
+        stored.AssigneeUserId.Should().Be(scene.AssigneeId);
+    }
+
+    [HumansFact]
+    public async Task UpdateSection_CancelledAfterCommit_CompletesFollowUp()
+    {
+        using var scene = await ArrangeCommittedAsync();
+
+        ActAs(Admin, Admin.UserId);
+        (await scene.Service.UpdateSectionAsync(scene.IssueId, "Teams", scene.Request.Token)).Succeeded.Should().BeTrue();
+
+        var stored = await AssertCommittedAsync(scene, scene.IssueId, actionable: 1);
+        stored.Section.Should().Be("Teams");
     }
 
     [HumansTheory]
@@ -1183,23 +1230,18 @@ public sealed class IssuesServiceTests
         stored.ResolvedByUserId.Should().Be(actorId);
     }
 
+    public static TheoryData<string, Func<IIssueTriage, Guid, Guid, Task<IssueMutationResult>>> MissingIssueMutations
+        => [.. TriageMutations.Select(m => (m.Field, m.Call))];
+
     [HumansTheory]
-    [InlineData("Status")]
-    [InlineData("Assignee")]
-    [InlineData("Section")]
-    [InlineData("GitHub")]
-    public async Task Mutations_MissingIssue_ReturnNotFound(string field)
+    [MemberData(nameof(MissingIssueMutations))]
+    public async Task Mutations_MissingIssue_ReturnNotFound(
+        string mutation, Func<IIssueTriage, Guid, Guid, Task<IssueMutationResult>> mutate)
     {
         ActAs(Admin, Guid.NewGuid());
-        var result = field switch
-        {
-            "Status" => await _service.UpdateStatusAsync(Guid.NewGuid(), IssueStatus.Resolved),
-            "Assignee" => await _service.UpdateAssigneeAsync(Guid.NewGuid(), Guid.NewGuid()),
-            "Section" => await _service.UpdateSectionAsync(Guid.NewGuid(), "Teams"),
-            _ => await _service.SetGitHubIssueNumberAsync(Guid.NewGuid(), 1234),
-        };
+        var result = await mutate(_service, Guid.NewGuid(), Guid.NewGuid());
 
-        result.Succeeded.Should().BeFalse();
+        result.Succeeded.Should().BeFalse(mutation);
         result.NotFound.Should().BeTrue();
         result.ErrorMessage.Should().NotBeNullOrWhiteSpace();
         _logger.ReceivedCalls().Should().ContainSingle(call =>
@@ -2470,48 +2512,68 @@ public sealed class IssuesServiceTests
         stored.AssigneeUserId.Should().Be(survivorId);
     }
 
-    [HumansTheory]
-    [InlineData("Submit")]
-    [InlineData("Comment")]
-    [InlineData("Status")]
-    [InlineData("Assigned")]
-    public async Task IssueNotices_ExcludeTheResolvedActorAcrossMergeAliases(string operation)
+    private async Task<(Guid ArchivedId, Guid IssueId, User Survivor)> ArrangeAliasedActorAsync(bool survivorAssigned)
     {
         var (archivedId, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var survivor = SeedUser(displayName: "Survivor");
         StubResolution(archivedId, survivor.Id);
         _roleService.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([survivor.Id]));
-        if (operation is not "Assigned")
+        if (survivorAssigned)
         {
             var issue = (await _repository.GetByIdAsync(issueId))!;
             issue.AssigneeUserId = survivor.Id;
             await _repository.SaveTrackedIssueAsync(issue);
         }
-
-        switch (operation)
-        {
-            case "Submit":
-                (await _service.As(_caller, archivedId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
-                    null, null, null, null, null)).Issue.Should().NotBeNull();
-                break;
-            case "Comment":
-                ActAs(Admin, archivedId);
-                (await _service.PostCommentAsync(issueId, "An update")).Comment.Should().NotBeNull();
-                break;
-            case "Status":
-                ActAs(Admin, archivedId);
-                (await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress)).Succeeded.Should().BeTrue();
-                break;
-            default:
-                ActAs(Admin, archivedId);
-                (await _service.UpdateAssigneeAsync(issueId, survivor.Id)).Succeeded.Should().BeTrue();
-                break;
-        }
-
-        _notificationService.ReceivedCalls().Should().BeEmpty("the actor and recipient resolve to the same human");
+        return (archivedId, issueId, survivor);
     }
 
+    private void AssertNoNoticeForResolvedActor() =>
+        _notificationService.ReceivedCalls().Should().BeEmpty("the actor and recipient resolve to the same human");
+
+    [HumansFact]
+    public async Task Submit_AliasedActorIsHandler_SendsNoNotice()
+    {
+        var (archivedId, _, _) = await ArrangeAliasedActorAsync(survivorAssigned: true);
+
+        (await _service.As(_caller, archivedId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
+            null, null, null, null, null)).Issue.Should().NotBeNull();
+
+        AssertNoNoticeForResolvedActor();
+    }
+
+    [HumansFact]
+    public async Task PostComment_AliasedActorIsAssignee_SendsNoNotice()
+    {
+        var (archivedId, issueId, _) = await ArrangeAliasedActorAsync(survivorAssigned: true);
+
+        ActAs(Admin, archivedId);
+        (await _service.PostCommentAsync(issueId, "An update")).Comment.Should().NotBeNull();
+
+        AssertNoNoticeForResolvedActor();
+    }
+
+    [HumansFact]
+    public async Task UpdateStatus_AliasedActorIsAssignee_SendsNoNotice()
+    {
+        var (archivedId, issueId, _) = await ArrangeAliasedActorAsync(survivorAssigned: true);
+
+        ActAs(Admin, archivedId);
+        (await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress)).Succeeded.Should().BeTrue();
+
+        AssertNoNoticeForResolvedActor();
+    }
+
+    [HumansFact]
+    public async Task UpdateAssignee_AliasedActorIsNewAssignee_SendsNoNotice()
+    {
+        var (archivedId, issueId, survivor) = await ArrangeAliasedActorAsync(survivorAssigned: false);
+
+        ActAs(Admin, archivedId);
+        (await _service.UpdateAssigneeAsync(issueId, survivor.Id)).Succeeded.Should().BeTrue();
+
+        AssertNoNoticeForResolvedActor();
+    }
 
     [HumansFact]
     public async Task SubmitIssue_NewIssue_CreatesWorkWithoutAlert()

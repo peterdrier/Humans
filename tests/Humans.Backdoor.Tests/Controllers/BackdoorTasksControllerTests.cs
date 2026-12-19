@@ -65,7 +65,7 @@ public sealed class BackdoorTasksControllerTests
     private static TeamInfo Team(Guid id, string slug) => new(
         id, slug, null, slug, true, false, SystemTeamType.None, false, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), []);
 
-    private static ApiBulkTasksModel Payload(bool dryRun = false, params string[] teams) => new()
+    private static ApiBulkTasksModel Payload(bool dryRun, params string[] teams) => new()
     {
         DryRun = dryRun,
         Tasks = [.. teams.Select((t, i) => new ApiBulkTaskModel { Key = $"k{i}", Team = t, Title = $"Task {i}" })],

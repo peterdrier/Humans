@@ -56,10 +56,10 @@ public class RequestScopedCancellationOnExternalWriteAnalyzerTests
             StringComparison.Ordinal);
 
     private static Task<System.Collections.Immutable.ImmutableArray<Diagnostic>> RunAsync(
-        string source, string assemblyName = "Humans.Web") =>
+        string source) =>
         AnalyzerTestHarness.RunAsync(
             new RequestScopedCancellationOnExternalWriteAnalyzer(),
-            assemblyName,
+            "Humans.Web",
             Stubs + source);
 
     /// <summary>Wraps a controller body in the production namespace shape.</summary>

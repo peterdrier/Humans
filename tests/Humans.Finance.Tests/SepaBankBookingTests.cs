@@ -2537,7 +2537,7 @@ public class SepaBankBookingTests
         new(Account, "Creditor", null, false, -owed),
     ];
 
-    private SepaPayoutTransfer Transfer(decimal amount, Instant? bookedAt = null) =>
+    private SepaPayoutTransfer Transfer(decimal amount, Instant? bookedAt) =>
         new()
         {
             Id = TransferId,

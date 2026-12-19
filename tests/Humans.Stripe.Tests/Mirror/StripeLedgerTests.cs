@@ -8,13 +8,13 @@ public sealed class StripeLedgerTests
 {
     private static int _next;
 
-    internal static StripeBalanceTransaction Row(long amount, LocalDate availableOn, string category = StripeLedger.RiskReserve,
+    internal static StripeBalanceTransaction Row(long amount, LocalDate availableOn,
         LocalDate? created = null) => new()
         {
             Id = $"txn_{++_next}",
             AccountId = "acct_t",
-            Type = string.Equals(category, StripeLedger.RiskReserve, StringComparison.Ordinal) ? "reserved_funds" : category,
-            ReportingCategory = category,
+            Type = "reserved_funds",
+            ReportingCategory = StripeLedger.RiskReserve,
             Currency = "EUR",
             Amount = amount,
             Net = amount,

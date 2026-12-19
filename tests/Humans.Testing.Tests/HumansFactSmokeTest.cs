@@ -12,10 +12,10 @@ public class HumansFactSmokeTest
         Assert.False(TestContext.Current.CancellationToken.IsCancellationRequested);
 
     [HumansFact]
-    public async Task AsyncTest_DefaultTimeout_Runs()
+    public Task AsyncTest_DefaultTimeout_Runs()
     {
-        await Task.CompletedTask;
         Assert.True(true);
+        return Task.CompletedTask;
     }
 
     [HumansTheory]
@@ -40,12 +40,14 @@ public class HumansFactSmokeTest
     [HumansFact]
     public void HumansFact_NegativeTimeout_IsRejected()
     {
-        Assert.Throws<ArgumentException>(() => new HumansFactAttribute { Timeout = -1 });
+        var ex = Assert.Throws<ArgumentException>(() => new HumansFactAttribute { Timeout = -1 });
+        Assert.Equal("value", ex.ParamName);
     }
 
     [HumansFact]
     public void HumansTheory_ZeroTimeout_IsRejected()
     {
-        Assert.Throws<ArgumentException>(() => new HumansTheoryAttribute { Timeout = 0 });
+        var ex = Assert.Throws<ArgumentException>(() => new HumansTheoryAttribute { Timeout = 0 });
+        Assert.Equal("value", ex.ParamName);
     }
 }

@@ -231,7 +231,7 @@ internal sealed class GoogleDriveAccessSyncService(
         }
     }
 
-    private static ResourceSyncDiff BuildDiff(FolderClaim claim, List<MemberSyncStatus> members, string? error = null)
+    private static ResourceSyncDiff BuildDiff(FolderClaim claim, List<MemberSyncStatus> members, string? error)
     {
         var primary = claim.Resources.FirstOrDefault();
         return new ResourceSyncDiff

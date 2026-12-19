@@ -77,8 +77,8 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
         return await scope.ServiceProvider.GetRequiredService<DemoWorldRunner>().RunAsync(reset, actorId, CancellationToken.None);
     }
 
-    private async Task<IReadOnlyList<DemoLedgerEntry>> LedgerAsync() =>
-        await _demoHost.Services.GetRequiredService<IDemoLedgerRepository>().GetAllAsync(CancellationToken.None);
+    private Task<IReadOnlyList<DemoLedgerEntry>> LedgerAsync() =>
+        _demoHost.Services.GetRequiredService<IDemoLedgerRepository>().GetAllAsync(CancellationToken.None);
 
     private async Task<List<Guid>> MadeCrowdAsync(int generation) =>
         [.. (await LedgerAsync())

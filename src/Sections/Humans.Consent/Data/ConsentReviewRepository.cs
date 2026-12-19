@@ -7,8 +7,8 @@ namespace Humans.Consent.Data;
 internal sealed class ConsentReviewRepository(IDbContextFactory<LegalDbContext> factory)
     : SectionRepository<LegalDbContext>(factory), IConsentReviewRepository
 {
-    public async Task<ConsentReview?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ConsentReviews.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId, ct), ct);
+    public Task<ConsentReview?> GetAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.ConsentReviews.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId, ct), ct);
 
     public async Task<IReadOnlyList<ConsentReview>> GetAllAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.ConsentReviews.AsNoTracking().ToListAsync(ct), ct);

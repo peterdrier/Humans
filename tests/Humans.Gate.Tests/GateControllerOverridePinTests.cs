@@ -48,7 +48,7 @@ public class GateControllerOverridePinTests
         return controller;
     }
 
-    private Task<IActionResult> DecideAsync(GateController c, bool overrideEarly = false, bool child = false, string? pin = null) =>
+    private Task<IActionResult> DecideAsync(GateController c, bool overrideEarly, bool child, string? pin) =>
         c.Decision(Barcode, idConfirmed: false, childWithAdult: child, overrideEarly: overrideEarly,
             supervisorPin: pin, laneId: null);
 

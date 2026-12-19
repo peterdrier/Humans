@@ -623,12 +623,11 @@ public sealed class CachingCalendarServiceTests
     }
 
     private static CalendarEventInfo BuildInfo(
-        Guid? id = null,
         Guid? teamId = null,
         string title = "Test",
         Instant? start = null,
         Instant? end = null) => new(
-            Id: id ?? Guid.NewGuid(),
+            Id: Guid.NewGuid(),
             Title: title,
             Description: null,
             Location: null,

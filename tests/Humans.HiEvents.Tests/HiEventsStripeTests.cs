@@ -36,7 +36,7 @@ public sealed class HiEventsStripeTests
         new(id, Now, category, amount, fee, null, intent is null ? null : new StripeLedgerPayment(intent, null,
             new Dictionary<string, string>(StringComparer.Ordinal) { ["event_id"] = $"{eventId}", ["order_id"] = $"{orderId}" }));
 
-    private static object PaidOrder(int id, string? externalReference, string createdAt = "2027-01-02T09:58:00.000000Z") => new
+    private static object PaidOrder(int id, string? externalReference) => new
     {
         data = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -46,7 +46,7 @@ public sealed class HiEventsStripeTests
             ["currency"] = "EUR",
             ["total_gross"] = 225m,
             ["external_reference"] = externalReference,
-            ["created_at"] = createdAt,
+            ["created_at"] = "2027-01-02T09:58:00.000000Z",
         },
     };
 

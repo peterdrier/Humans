@@ -8,8 +8,8 @@ namespace Humans.Cantina.Data;
 internal sealed class DietaryProfileRepository(IDbContextFactory<CantinaDbContext> factory)
     : SectionRepository<CantinaDbContext>(factory), IDietaryProfileRepository
 {
-    public async Task<DietaryProfile?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.DietaryProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
+    public Task<DietaryProfile?> GetAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.DietaryProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
 
     public async Task<IReadOnlyList<DietaryProfile>> GetManyAsync(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)

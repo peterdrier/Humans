@@ -544,6 +544,17 @@ public sealed class ServiceImageTests
         updated.Images.Should().BeEmpty();
     }
 
+    private static readonly Dictionary<string, Func<Service, Guid, Guid, Task>> ImageWriteOperations = new(StringComparer.Ordinal)
+    {
+        ["update"] = (service, containerId, imageId) =>
+            service.UpdateAsync(containerId, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, imageId])),
+        ["delete"] = (service, containerId, _) => service.DeleteAsync(containerId),
+        ["replace-placement"] = (service, containerId, _) =>
+            service.UpdatePlacementNotesAsync(containerId, TestEvents.Event.Id, "Updated", FakeImages(1)[0], false),
+        ["remove-placement"] = (service, containerId, _) =>
+            service.UpdatePlacementNotesAsync(containerId, TestEvents.Event.Id, "Updated", null, true),
+    };
+
     [HumansTheory]
     [InlineData("update", "before")]
     [InlineData("update", "after")]
@@ -632,17 +643,7 @@ public sealed class ServiceImageTests
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new Service(repo, _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
-        Func<Task> action = async () =>
-        {
-            if (string.Equals(operation, "delete", StringComparison.Ordinal))
-                await service.DeleteAsync(container.Id);
-            else if (string.Equals(operation, "update", StringComparison.Ordinal))
-                await service.UpdateAsync(container.Id, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, images[0].Id]));
-            else
-                await service.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "Updated",
-                    string.Equals(operation, "replace-placement", StringComparison.Ordinal) ? FakeImages(1)[0] : null,
-                    string.Equals(operation, "remove-placement", StringComparison.Ordinal));
-        };
+        Func<Task> action = () => ImageWriteOperations[operation](service, container.Id, images[0].Id);
         (await action.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         await using var verify = new ContainersDbContext(_containersOptions);

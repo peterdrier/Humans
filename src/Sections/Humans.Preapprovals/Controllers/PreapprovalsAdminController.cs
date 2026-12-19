@@ -189,9 +189,9 @@ internal sealed class PreapprovalsAdminController(
         return RedirectToAction(nameof(Program), new { programId });
     }
 
-    private async Task<IActionResult> ManageAsync<T>(
+    private Task<IActionResult> ManageAsync<T>(
         Guid programId, Func<Task<PreapprovalMutationResult<T>>> act, string success) =>
-        await ManageAsync(programId, async () => (PreapprovalMutationResult)await act(), success);
+        ManageAsync(programId, async () => (PreapprovalMutationResult)await act(), success);
 
     private async Task<ProgramFormViewModel> FillAsync(ProgramFormViewModel model)
     {

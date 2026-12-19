@@ -11,8 +11,8 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
 {
     private const int LastErrorMaxLength = 4000;
 
-    public async Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken ct = default) =>
-        await InsertAsync(outboxEvent, ct);
+    public Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken ct = default) =>
+        InsertAsync(outboxEvent, ct);
 
     public async Task AddRangeAsync(
         IReadOnlyCollection<GoogleSyncOutboxEvent> outboxEvents,
@@ -26,8 +26,8 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<int> CountPendingAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
+    public Task<int> CountPendingAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.GoogleSyncOutboxEvents
             .AsNoTracking()
             .CountAsync(e => e.ProcessedAt == null, ct), ct);
 

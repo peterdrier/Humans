@@ -513,9 +513,9 @@ internal sealed class IssuesService(
         }
     }
 
-    private async Task LogAuditAsync(
+    private Task LogAuditAsync(
         AuditActionDefinition action, Guid issueId, Guid actorUserId, string description) =>
-        await audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, actorUserId);
+        audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, actorUserId);
 
     internal const string Issues = "Issues";
     internal const string IssueComments = "IssueComments";

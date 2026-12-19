@@ -1203,7 +1203,7 @@ public sealed class EventServiceTests
 
         var act = () => _service.SubmitEventAsync(guideEvent, lifecycleActionUrl: null);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Recurrence days*");
         _repo.Events.Should().NotContain(guideEvent);
     }
 
@@ -1217,7 +1217,7 @@ public sealed class EventServiceTests
         var act = () => _service.ResubmitAsync(
             guideEvent.Id, EditOf(guideEvent) with { IsRecurring = true, RecurrenceDays = "2,2" });
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Recurrence days*");
         guideEvent.Status.Should().Be(EventStatus.Rejected);
         _repo.SaveChangesCount.Should().Be(0);
     }
@@ -1232,7 +1232,7 @@ public sealed class EventServiceTests
         var act = () => _service.AdminUpdateAsync(
             guideEvent.Id, EditOf(guideEvent) with { IsRecurring = true, RecurrenceDays = "7" }, null);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Recurrence days*");
         _repo.EventModerationActions.Should().BeEmpty();
     }
 
@@ -1245,7 +1245,7 @@ public sealed class EventServiceTests
         var act = () => _service.AdminUpdateAsync(
             guideEvent.Id, EditOf(guideEvent) with { VenueId = Guid.Empty }, null);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*requires a venue*");
         _repo.EventModerationActions.Should().BeEmpty();
     }
 
@@ -2052,10 +2052,10 @@ public sealed class EventServiceTests
 
     private static BulkCsvRow Row(
         Guid? id = null, string title = "My Event", string description = "Desc",
-        string category = "Workshop", string date = "2026-07-08", string startTime = "09:30",
+        string date = "2026-07-08", string startTime = "09:30",
         int duration = 60, string? location = null, string? host = null,
         bool isRecurring = false, string? recurrenceDays = null, int? priority = 1, int rowNumber = 2)
-        => new(rowNumber, id, title, description, category, date, startTime, duration, location, host, isRecurring, recurrenceDays, priority);
+        => new(rowNumber, id, title, description, "Workshop", date, startTime, duration, location, host, isRecurring, recurrenceDays, priority);
 
     private Event ExistingEvent(Guid campId, Guid categoryId, EventStatus status)
     {

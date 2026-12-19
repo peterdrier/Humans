@@ -508,6 +508,13 @@ public sealed class BudgetServiceTests
             descriptor, metadata, value: null);
     }
 
+    private static readonly Dictionary<string, Func<BudgetServiceTests, BudgetAdminController, Task<IActionResult>>> ControllerYearMutations = new(StringComparer.Ordinal)
+    {
+        ["status"] = (t, c) => c.UpdateYearStatus(t._yearId, BudgetYearStatus.Active),
+        ["update"] = (t, c) => c.UpdateYear(t._yearId, "2026", "Budget", null),
+        ["archive"] = (t, c) => c.ArchiveYear(t._yearId),
+    };
+
     [HumansTheory]
     [InlineData("status", false)]
     [InlineData("update", false)]
@@ -525,12 +532,7 @@ public sealed class BudgetServiceTests
         budget.As(Caller, actor).UpdateYearStatusAsync(_yearId, BudgetYearStatus.Active).Returns(_ => OutcomeAsync());
         budget.As(Caller, actor).UpdateYearAsync(_yearId, "2026", "Budget", null).Returns(_ => OutcomeAsync());
         budget.As(Caller, actor).ArchiveYearAsync(_yearId).Returns(_ => OutcomeAsync());
-        Task<IActionResult> ActAsync() => action switch
-        {
-            "status" => controller.UpdateYearStatus(_yearId, BudgetYearStatus.Active),
-            "update" => controller.UpdateYear(_yearId, "2026", "Budget", null),
-            _ => controller.ArchiveYear(_yearId),
-        };
+        Task<IActionResult> ActAsync() => ControllerYearMutations[action](this, controller);
 
         if (refused)
         {
@@ -572,6 +574,24 @@ public sealed class BudgetServiceTests
         return (controller, budget, viewerId);
     }
 
+    private static readonly (string Name, string AmountField,
+        Func<BudgetServiceTests, BudgetAdminController, Task<IActionResult>> Call,
+        Func<BudgetServiceTests, IBudgetManagement, Task> Verify)[] FinancialFormActions =
+    [
+        (nameof(BudgetAdminController.CreateCategory), "allocatedAmount",
+            (t, c) => c.CreateCategory(t._yearId, "Category", 0m, default, null, t._yearId),
+            (t, b) => b.Received(1).CreateCategoryAsync(t._yearId, "Category", 0m, default, null)),
+        (nameof(BudgetAdminController.UpdateCategory), "allocatedAmount",
+            (t, c) => c.UpdateCategory(t._yearId, "Category", 0m, default),
+            (t, b) => b.Received(1).UpdateCategoryAsync(t._yearId, "Category", 0m, default)),
+        (nameof(BudgetAdminController.CreateLineItem), "amount",
+            (t, c) => c.CreateLineItem(t._yearId, "Item", 0m, null, null, null, 0),
+            (t, b) => b.Received(1).CreateLineItemAsync(t._yearId, "Item", 0m, null, null, null, 0)),
+        (nameof(BudgetAdminController.UpdateLineItem), "amount",
+            (t, c) => c.UpdateLineItem(t._yearId, "Item", 0m, null, null, null, 0, t._yearId),
+            (t, b) => b.Received(1).UpdateLineItemAsync(t._yearId, "Item", 0m, null, null, null, 0)),
+    ];
+
     [HumansTheory]
     [InlineData(0, "amount", false)]
     [InlineData(0, null, false)]
@@ -592,41 +612,20 @@ public sealed class BudgetServiceTests
     public async Task FinancialForm_InvalidOrMissingBinding_DoesNotMutate(int action, string? invalidField, bool missingValue)
     {
         var (controller, budget, viewerId) = CreateAdminController();
+        var form = FinancialFormActions[action];
         if (missingValue)
         {
-            var actionName = action switch
-            {
-                0 => nameof(BudgetAdminController.CreateCategory),
-                1 => nameof(BudgetAdminController.UpdateCategory),
-                2 => nameof(BudgetAdminController.CreateLineItem),
-                _ => nameof(BudgetAdminController.UpdateLineItem),
-            };
-            await BindMissingParameterAsync(controller, actionName,
-                invalidField is "expenditureType" or "vatRate" ? invalidField : action < 2 ? "allocatedAmount" : "amount");
+            await BindMissingParameterAsync(controller, form.Name,
+                invalidField is "expenditureType" or "vatRate" ? invalidField : form.AmountField);
         }
         else if (invalidField is not null)
-            controller.ModelState.AddModelError(action < 2 ? "allocatedAmount" : invalidField, "Invalid number.");
+            controller.ModelState.AddModelError(form.AmountField, "Invalid number.");
 
-        var result = action switch
-        {
-            0 => await controller.CreateCategory(_yearId, "Category", 0m, default, null, _yearId),
-            1 => await controller.UpdateCategory(_yearId, "Category", 0m, default),
-            2 => await controller.CreateLineItem(_yearId, "Item", 0m, null, null, null, 0),
-            _ => await controller.UpdateLineItem(_yearId, "Item", 0m, null, null, null, 0, _yearId),
-        };
+        var result = await form.Call(this, controller);
         if (invalidField is not null) Assert.IsType<BadRequestObjectResult>(result);
         else Assert.IsType<RedirectToActionResult>(result);
         if (invalidField is not null) Assert.Empty(budget.ReceivedCalls());
-        else
-        {
-            switch (action)
-            {
-                case 0: await budget.Received(1).CreateCategoryAsync(_yearId, "Category", 0m, default, null); break;
-                case 1: await budget.Received(1).UpdateCategoryAsync(_yearId, "Category", 0m, default); break;
-                case 2: await budget.Received(1).CreateLineItemAsync(_yearId, "Item", 0m, null, null, null, 0); break;
-                default: await budget.Received(1).UpdateLineItemAsync(_yearId, "Item", 0m, null, null, null, 0); break;
-            }
-        }
+        else await form.Verify(this, budget);
     }
 
     [HumansTheory]
@@ -688,6 +687,13 @@ public sealed class BudgetServiceTests
         }
     }
 
+    private static readonly Dictionary<string, Func<BudgetServiceTests, BudgetController, Task<IActionResult>>> LineFailureActions = new(StringComparer.Ordinal)
+    {
+        ["Create"] = (t, c) => c.CreateLineItem(t._yearId, "Item", 0m, null, null, null, 0),
+        ["Update"] = (t, c) => c.UpdateLineItem(t._yearId, "Item", 0m, null, null, null, 0),
+        ["Delete"] = (t, c) => c.DeleteLineItem(t._yearId),
+    };
+
     [HumansTheory]
     [InlineData("Create", "Budget_Flash_LineCreateFailed", false)]
     [InlineData("Update", "Budget_Flash_LineUpdateFailed", false)]
@@ -736,12 +742,7 @@ public sealed class BudgetServiceTests
             Url = admin.Url,
         };
 
-        var result = action switch
-        {
-            "Create" => await controller.CreateLineItem(_yearId, "Item", 0m, null, null, null, 0),
-            "Update" => await controller.UpdateLineItem(_yearId, "Item", 0m, null, null, null, 0),
-            _ => await controller.DeleteLineItem(_yearId),
-        };
+        var result = await LineFailureActions[action](this, controller);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(nameof(BudgetController.CategoryDetail));
@@ -756,6 +757,16 @@ public sealed class BudgetServiceTests
         else log[3].Should().BeSameAs(failure);
     }
 
+    private static readonly Dictionary<string, (string Entity, Func<BudgetServiceTests, BudgetAdminController, Guid, Task<IActionResult>> Mutate)> MissingTargetMutations = new(StringComparer.Ordinal)
+    {
+        ["update-group"] = ("group", (t, c, id) => c.UpdateGroup(id, "Group", 0, false)),
+        ["delete-group"] = ("group", (t, c, id) => c.DeleteGroup(id)),
+        ["update-category"] = ("category", (t, c, id) => c.UpdateCategory(id, "Category", 0m, ExpenditureType.OpEx)),
+        ["delete-category"] = ("category", (t, c, id) => c.DeleteCategory(id, t._yearId)),
+        ["update-line"] = ("line item", (t, c, id) => c.UpdateLineItem(id, "Line", 0m, null, null, null, 0, t._yearId)),
+        ["delete-line"] = ("line item", (t, c, id) => c.DeleteLineItem(id, t._yearId)),
+    };
+
     [HumansTheory]
     [InlineData("update-group")]
     [InlineData("delete-group")]
@@ -767,19 +778,10 @@ public sealed class BudgetServiceTests
     {
         var missingId = Guid.NewGuid();
         var (controller, _, _) = CreateAdminController(_service);
-        var result = operation switch
-        {
-            "update-group" => await controller.UpdateGroup(missingId, "Group", 0, false),
-            "delete-group" => await controller.DeleteGroup(missingId),
-            "update-category" => await controller.UpdateCategory(missingId, "Category", 0m, ExpenditureType.OpEx),
-            "delete-category" => await controller.DeleteCategory(missingId, _yearId),
-            "update-line" => await controller.UpdateLineItem(missingId, "Line", 0m, null, null, null, 0, _yearId),
-            _ => await controller.DeleteLineItem(missingId, _yearId),
-        };
+        var (entity, mutate) = MissingTargetMutations[operation];
+        var result = await mutate(this, controller, missingId);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        var entity = operation.EndsWith("group", StringComparison.Ordinal) ? "group"
-            : operation.EndsWith("category", StringComparison.Ordinal) ? "category" : "line item";
         controller.TempData["ErrorMessage"].Should().Be($"Budget {entity} {missingId} not found");
         controller.TempData.ContainsKey("SuccessMessage").Should().BeFalse();
         await using var db = await _budgetDbFactory.CreateDbContextAsync();
@@ -1323,6 +1325,14 @@ public sealed class BudgetServiceTests
             .Should().Be(0);
     }
 
+    // Keyed lookups keep internal types out of the public test signatures.
+    private static readonly Dictionary<string, Func<BudgetServiceTests, Guid, Guid, Task<BudgetYearMutationResult>>> ServiceYearMutations = new(StringComparer.Ordinal)
+    {
+        ["status"] = (t, id, actor) => t._service.As(t.Caller, actor).UpdateYearStatusAsync(id, BudgetYearStatus.Active),
+        ["update"] = (t, id, actor) => t._service.As(t.Caller, actor).UpdateYearAsync(id, "2026", "Budget", null),
+        ["archive"] = (t, id, actor) => t._service.As(t.Caller, actor).ArchiveYearAsync(id),
+    };
+
     [HumansTheory]
     [InlineData("status")]
     [InlineData("update")]
@@ -1331,12 +1341,7 @@ public sealed class BudgetServiceTests
     {
         var id = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        var result = action switch
-        {
-            "status" => await _service.As(Caller, actor).UpdateYearStatusAsync(id, BudgetYearStatus.Active),
-            "update" => await _service.As(Caller, actor).UpdateYearAsync(id, "2026", "Budget", null),
-            _ => await _service.As(Caller, actor).ArchiveYearAsync(id),
-        };
+        var result = await ServiceYearMutations[action](this, id, actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be($"Budget year {id} not found");
@@ -2290,21 +2295,32 @@ public sealed class BudgetServiceTests
         json.Should().NotContain("stranger").And.NotContain("automation");
     }
 
-    public static TheoryData<string> ClosedYearMutations => new()
+    private sealed record ClosedYearTargets(
+        Guid GroupId, Guid CategoryId, Guid LineItemId, Guid TicketingGroupId, List<BudgetAuditEntry> Changes, Instant Now);
+
+    private static readonly Dictionary<string, Func<BudgetServiceTests, ClosedYearTargets, Task>> ClosedYearCalls = new(StringComparer.Ordinal)
     {
-        "create-group", "update-group", "delete-group",
-        "create-category", "update-category", "delete-category",
-        "create-line-item", "update-line-item", "delete-line-item",
-        "sync-departments", "ensure-ticketing-group", "update-ticketing-projection",
-        "update-year", "sync-ticketing-actuals",
+        ["create-group"] = (t, x) => t._repository.CreateGroupAsync(t._yearId, "New", false, x.Changes, x.Now),
+        ["update-group"] = (t, x) => t._repository.UpdateGroupAsync(x.GroupId, "Renamed", 1, false, x.Changes, x.Now),
+        ["delete-group"] = (t, x) => t._repository.DeleteGroupAsync(x.GroupId, x.Changes, x.Now),
+        ["create-category"] = (t, x) => t._repository.CreateCategoryAsync(x.GroupId, "New", 0m, ExpenditureType.OpEx, null, x.Changes, x.Now),
+        ["update-category"] = (t, x) => t._repository.UpdateCategoryAsync(x.CategoryId, "Renamed", 1m, ExpenditureType.OpEx, x.Changes, x.Now),
+        ["delete-category"] = (t, x) => t._repository.DeleteCategoryAsync(x.CategoryId, x.Changes, x.Now),
+        ["create-line-item"] = (t, x) => t._repository.CreateLineItemAsync(new BudgetLineItemDraft(x.CategoryId, "New", 1m, null, null, null, 0), x.Changes, x.Now),
+        ["update-line-item"] = (t, x) => t._repository.UpdateLineItemAsync(new BudgetLineItemUpdate(x.LineItemId, "Renamed", 2m, null, null, null, 0), x.Changes, x.Now),
+        ["delete-line-item"] = (t, x) => t._repository.DeleteLineItemAsync(x.LineItemId, x.Changes, x.Now),
+        ["sync-departments"] = (t, x) => t._repository.SyncDepartmentCategoriesAsync(t._yearId, [new BudgetableTeamRef(Guid.NewGuid(), "Team")], x.Changes, x.Now),
+        ["ensure-ticketing-group"] = (t, x) => t._repository.EnsureTicketingGroupAsync(t._yearId, x.Changes, x.Now),
+        ["update-ticketing-projection"] = (t, x) => t._repository.UpdateTicketingProjectionAsync(new TicketingProjectionUpdate(x.TicketingGroupId, null, null, 0, 0m, 0m, 10, 0m, 0m, 0m), x.Changes, x.Now),
+        ["sync-ticketing-actuals"] = (t, x) => t._repository.SyncTicketingActualsAsync(t._yearId, [], t._clock.GetCurrentInstant().InUtc().Date, x.Changes, x.Now),
     };
 
-    [HumansTheory]
-    [MemberData(nameof(ClosedYearMutations))]
-    public async Task Mutations_ClosedYear_AreRefused(string mutation)
+    public static TheoryData<string> ClosedYearMutations => new(ClosedYearCalls.Keys);
+
+    // One closed year carrying a normal group + category + line item and a
+    // ticketing group with a projection row, so every mutation has a target.
+    private async Task<ClosedYearTargets> SeedClosedYearAsync()
     {
-        // One closed year carrying a normal group + category + line item and a
-        // ticketing group with a projection row, so every mutation has a target.
         var groupId = Guid.NewGuid();
         var categoryId = Guid.NewGuid();
         var lineItemId = Guid.NewGuid();
@@ -2320,35 +2336,30 @@ public sealed class BudgetServiceTests
             await ctx.SaveChangesAsync();
         }
 
-        var changes = new List<BudgetAuditEntry>();
-        var now = _clock.GetCurrentInstant();
-        if (string.Equals(mutation, "update-year", StringComparison.Ordinal))
-        {
-            var result = await _repository.UpdateYearAsync(_yearId, "2027", "Renamed", null, changes, now);
-            result.Succeeded.Should().BeFalse();
-            result.Refusal.Should().Be("Cannot modify a closed budget year.");
-            changes.Should().BeEmpty();
-            return;
-        }
-        Func<Task> act = mutation switch
-        {
-            "create-group" => () => _repository.CreateGroupAsync(_yearId, "New", false, changes, now),
-            "update-group" => () => _repository.UpdateGroupAsync(groupId, "Renamed", 1, false, changes, now),
-            "delete-group" => () => _repository.DeleteGroupAsync(groupId, changes, now),
-            "create-category" => () => _repository.CreateCategoryAsync(groupId, "New", 0m, ExpenditureType.OpEx, null, changes, now),
-            "update-category" => () => _repository.UpdateCategoryAsync(categoryId, "Renamed", 1m, ExpenditureType.OpEx, changes, now),
-            "delete-category" => () => _repository.DeleteCategoryAsync(categoryId, changes, now),
-            "create-line-item" => () => _repository.CreateLineItemAsync(new BudgetLineItemDraft(categoryId, "New", 1m, null, null, null, 0), changes, now),
-            "update-line-item" => () => _repository.UpdateLineItemAsync(new BudgetLineItemUpdate(lineItemId, "Renamed", 2m, null, null, null, 0), changes, now),
-            "delete-line-item" => () => _repository.DeleteLineItemAsync(lineItemId, changes, now),
-            "sync-departments" => () => _repository.SyncDepartmentCategoriesAsync(_yearId, [new BudgetableTeamRef(Guid.NewGuid(), "Team")], changes, now),
-            "ensure-ticketing-group" => () => _repository.EnsureTicketingGroupAsync(_yearId, changes, now),
-            "update-ticketing-projection" => () => _repository.UpdateTicketingProjectionAsync(new TicketingProjectionUpdate(ticketingGroupId, null, null, 0, 0m, 0m, 10, 0m, 0m, 0m), changes, now),
-            "sync-ticketing-actuals" => () => _repository.SyncTicketingActualsAsync(_yearId, [], _clock.GetCurrentInstant().InUtc().Date, changes, now),
-            _ => throw new ArgumentOutOfRangeException(nameof(mutation), mutation, null),
-        };
+        return new ClosedYearTargets(groupId, categoryId, lineItemId, ticketingGroupId, [], _clock.GetCurrentInstant());
+    }
+
+    [HumansTheory]
+    [MemberData(nameof(ClosedYearMutations))]
+    public async Task Mutations_ClosedYear_AreRefused(string mutation)
+    {
+        var targets = await SeedClosedYearAsync();
+
+        Func<Task> act = () => ClosedYearCalls[mutation](this, targets);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*closed*");
+    }
+
+    [HumansFact]
+    public async Task UpdateYear_ClosedYear_IsRefused()
+    {
+        var targets = await SeedClosedYearAsync();
+
+        var result = await _repository.UpdateYearAsync(_yearId, "2027", "Renamed", null, targets.Changes, targets.Now);
+
+        result.Succeeded.Should().BeFalse();
+        result.Refusal.Should().Be("Cannot modify a closed budget year.");
+        targets.Changes.Should().BeEmpty();
     }
 
     [HumansTheory]

@@ -66,8 +66,8 @@ internal sealed class Repository(IDbContextFactory<StripeDbContext> factory) : S
             })
             .ToListAsync(ct), ct);
 
-    public async Task<StripeBalanceTransaction?> GetTransactionAsync(string id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.StripeBalanceTransactions.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct), ct);
+    public Task<StripeBalanceTransaction?> GetTransactionAsync(string id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.StripeBalanceTransactions.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct), ct);
 
     public async Task<IReadOnlyList<StripePayout>> GetPayoutsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.StripePayouts.AsNoTracking().ToListAsync(ct), ct);

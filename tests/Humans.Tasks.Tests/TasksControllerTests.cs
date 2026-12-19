@@ -215,7 +215,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Index_LinksAManagerToEachTeamTheyManage_EvenWithoutTasks()
+    public async Task Index_LinksManagedTeams_EvenWithoutTasks()
     {
         static IReadOnlyList<TeamChoice> Teams(IActionResult r) =>
             r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.ManagedTeams;
@@ -239,7 +239,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Details_AHiddenTaskIsNotFoundForAPlainHumanButShowsToItsPeople()
+    public async Task Details_HiddenTask_ShowsOnlyToItsPeople()
     {
         var task = await TaskOnAsync(TaskTestKit.Production, hidden: true, confirmed: _me);
         var other = await TaskOnAsync(TaskTestKit.Production, hidden: true);
@@ -293,7 +293,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Team_AHiddenTeamIsNotFoundForThoseWhoCannotSeeIt()
+    public async Task Team_HiddenTeam_IsNotFound()
     {
         await TaskOnAsync(TaskTestKit.HiddenTeam);
 
@@ -303,7 +303,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Team_OffersTheAddFormOnlyToManagersOfAnActiveTeam()
+    public async Task Team_AddForm_OnlyForActiveTeamManagers()
     {
         static bool CanAdd(IActionResult r) =>
             r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.CanAdd;
@@ -367,7 +367,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Edit_AFieldThatDidNotBindIsRefused_NotTakenAsNone()
+    public async Task Edit_UnboundField_IsRefusedNotCleared()
     {
         var task = await _kit.CreateAsync(TaskTestKit.Input(eventId: TaskTestKit.Spring));
         var form = TaskForm.From(task);
@@ -396,7 +396,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Edit_NeedsManageOnTheTasksTeam_AndOnBothTeamsToMove()
+    public async Task Edit_WithoutManageOnTeams_IsDenied()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
@@ -421,7 +421,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Edit_AHiddenTaskIsNotFoundForSomeoneWhoCannotSeeIt()
+    public async Task Edit_HiddenTask_IsNotFound()
     {
         var task = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
@@ -513,7 +513,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Dependencies_NeedManageOnTheWaitingTask_AndCannotPointAtATaskTheManagerCannotSee()
+    public async Task Dependencies_NeedManageOnWaitingTask()
     {
         var waiting = await TaskOnAsync(TaskTestKit.Production);
         var other = await TaskOnAsync(TaskTestKit.Art);
@@ -541,9 +541,9 @@ public sealed class TasksControllerTests
         return (controller, page);
     }
 
-    private async Task<TaskInfo> RequestedAsync(Guid asker, int slots = 1)
+    private async Task<TaskInfo> RequestedAsync(Guid asker)
     {
-        var task = await _kit.CreateAsync(TaskTestKit.Input(slots: slots, needsApproval: true));
+        var task = await _kit.CreateAsync(TaskTestKit.Input(slots: 1, needsApproval: true));
         (await _kit.Service.ClaimAsync(task.Id, asker)).Succeeded.Should().BeTrue();
         return task;
     }
@@ -621,8 +621,8 @@ public sealed class TasksControllerTests
         asSeeAll.Tasks.Select(t => t.Id).Should().Contain(hidden.Id);
     }
 
-    private async Task<TaskInfo> TitledAsync(string title, SlotPriority priority, Guid? team = null, LocalDate? due = null) =>
-        await _kit.CreateAsync(TaskTestKit.Input(team, title, due: due is { } d ? new TaskDateInput(false, d) : null) with { Priority = priority });
+    private Task<TaskInfo> TitledAsync(string title, SlotPriority priority, Guid? team = null, LocalDate? due = null) =>
+        _kit.CreateAsync(TaskTestKit.Input(team, title, due: due is { } d ? new TaskDateInput(false, d) : null) with { Priority = priority });
 
     private static TaskListViewModel IndexModel(IActionResult r) =>
         r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;

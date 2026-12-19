@@ -6,7 +6,6 @@ namespace Humans.Holded.Domain;
 /// longer lists is deleted.</summary>
 internal sealed class HoldedContact
 {
-    /// <summary>Holded's contact id.</summary>
     public string Id { get; init; } = "";
 
     public string? Name { get; set; }

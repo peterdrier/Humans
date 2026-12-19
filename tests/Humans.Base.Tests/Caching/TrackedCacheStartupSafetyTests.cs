@@ -67,7 +67,7 @@ public class TrackedCacheStartupSafetyTests
         var sut = new ThrowingCache("partial-warm", warmOnStartup: true);
         Func<Task> warm = () => sut.WarmFromOutsideAsync(CancellationToken.None);
 
-        await warm.Should().ThrowAsync<InvalidOperationException>();
+        await warm.Should().ThrowAsync<InvalidOperationException>().WithMessage("*simulated DB unavailable*");
         sut.AsReadOnlyDictionary.Should().BeEmpty();
         sut.IsWarmedUp.Should().BeFalse();
         sut.Source.Clear();
@@ -91,27 +91,36 @@ public class TrackedCacheStartupSafetyTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("Refresh", false)]
-    [Xunit.InlineData("Refresh", true)]
-    [Xunit.InlineData("Delete", false)]
-    [Xunit.InlineData("Delete", true)]
-    [Xunit.InlineData("Invalidate", false)]
-    [Xunit.InlineData("Invalidate", true)]
-    [Xunit.InlineData("Clear", false)]
-    [Xunit.InlineData("Clear", true)]
-    public async Task Warmup_OverlappingMutation_ReloadsACompleteCurrentSnapshot(string mutation, bool afterPublication)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task Warmup_OverlappingRefresh_ReloadsCurrentSnapshot(bool afterPublication) =>
+        AssertWarmupReloadsAsync(afterPublication, sut => sut.Replace(1, "fresh"));
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task Warmup_OverlappingDelete_ReloadsCurrentSnapshot(bool afterPublication) =>
+        AssertWarmupReloadsAsync(afterPublication, sut => { sut.Source.Remove(1); sut.DeleteKey(1); });
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task Warmup_OverlappingInvalidate_ReloadsCurrentSnapshot(bool afterPublication) =>
+        AssertWarmupReloadsAsync(afterPublication, sut => sut.Invalidate(1));
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task Warmup_OverlappingClear_ReloadsCurrentSnapshot(bool afterPublication) =>
+        AssertWarmupReloadsAsync(afterPublication, sut => sut.Clear());
+
+    private static async Task AssertWarmupReloadsAsync(bool afterPublication, Action<PausedWarmCache> mutate)
     {
         var sut = new PausedWarmCache(afterPublication);
         var warm = sut.WarmAsync(CancellationToken.None);
         await sut.Paused.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
         sut.Source[1] = "fresh";
-        switch (mutation)
-        {
-            case "Refresh": sut.Replace(1, "fresh"); break;
-            case "Delete": sut.Source.Remove(1); sut.DeleteKey(1); break;
-            case "Invalidate": sut.Invalidate(1); break;
-            case "Clear": sut.Clear(); break;
-        }
+        mutate(sut);
         sut.Resume.SetResult();
 
         await warm;

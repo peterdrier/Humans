@@ -386,7 +386,7 @@ internal sealed class TicketQueryService(
         string? filterTeam,
         string? filterTier,
         string? search,
-        IReadOnlySet<Guid>? emailMatchUserIds = null)
+        IReadOnlySet<Guid>? emailMatchUserIds)
     {
         IEnumerable<WhoHasntBoughtRow> filtered = rows;
 

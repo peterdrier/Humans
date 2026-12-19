@@ -85,7 +85,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task A_member_who_is_not_Board_or_Admin_cannot_change_a_bodys_links()
+    public async Task BodyLinks_NonBoardNonAdmin_CannotChange()
     {
         var viewer = Guid.NewGuid();
         _users.GetUserInfoAsync(viewer, Arg.Any<CancellationToken>())
@@ -105,7 +105,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task A_board_member_is_a_member_since_the_earlier_of_their_seat_and_approval()
+    public async Task BoardMemberSince_IsEarlierOfSeatOrApproval()
     {
         var viewer = Guid.NewGuid();
         var approved = Instant.FromUtc(2026, 9, 12, 0, 0);
@@ -127,7 +127,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task Rosters_leave_out_inactive_accounts_and_your_access_lists_only_your_bodies()
+    public async Task Rosters_OmitInactiveAccounts_ScopedToYourBodies()
     {
         var viewer = Guid.NewGuid();
         var gone = Guid.NewGuid();
@@ -234,7 +234,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_leaves_the_term_expiry_null_when_none_is_stored()
+    public async Task GetIndexDataAsync_NoStoredExpiry_LeavesTermExpiryNull()
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())

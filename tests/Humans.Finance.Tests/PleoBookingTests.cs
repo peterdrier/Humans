@@ -111,8 +111,8 @@ public class PleoBookingTests
 
     private static PleoEntryInfo Entry(
         string id, decimal? amount, int day = 10, string? category = "cat", string? code = "62900001",
-        string family = "CARD_PURCHASE", string status = "COMPLETED", string merchant = "MAKRO", params string[] receipts) =>
-        new(id, family, status, Day(6, day).Plus(Duration.FromHours(12)), amount, merchant, category, category is null ? null : code, receipts.Length > 0, null, null, receipts);
+        string merchant = "MAKRO", params string[] receipts) =>
+        new(id, "CARD_PURCHASE", "COMPLETED", Day(6, day).Plus(Duration.FromHours(12)), amount, merchant, category, category is null ? null : code, receipts.Length > 0, null, null, receipts);
 
     private static HoldedLedgerLineInfo Line(int entry, int day, decimal debit, decimal credit, string? description,
         int account = PleoBooking.PleoTreasury) =>

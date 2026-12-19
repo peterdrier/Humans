@@ -419,7 +419,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         Func<Task> act = () => _syncService.CreateSubfolderAsync(
             "parent-1", "New Group");
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*sync mode is set to None*");
         await _drivePermissions.DidNotReceiveWithAnyArgs()
             .CreateFolderAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -467,7 +467,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
     {
         Func<Task> act = () => _syncService.RequestSyncAsync("  ");
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>().WithParameterName("folderId");
         _driveAccessSyncScheduler.DidNotReceiveWithAnyArgs().Enqueue(Arg.Any<string>());
     }
 
@@ -786,7 +786,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         var act = () => _syncService.AddUserToTeamResourcesAsync(TestTeamId, TestUserId);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("source down");
         await _drivePermissions.DidNotReceiveWithAnyArgs().CreatePermissionAsync(default!, default!, default!);
     }
 

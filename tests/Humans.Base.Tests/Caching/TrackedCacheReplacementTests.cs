@@ -164,13 +164,22 @@ public class TrackedCacheReplacementTests
         (await sut.GetAsync(1)).Should().Be("fresh");
     }
 
-    [HumansTheory]
-    [InlineData("invalidate")]
-    [InlineData("delete")]
-    [InlineData("clear")]
-    [InlineData("replace")]
-    [InlineData("reload")]
-    public async Task DelayedMiss_DoesNotUndoEvictionOrReplacement(string mutation)
+    [HumansFact]
+    public Task DelayedMiss_AfterInvalidate_KeepsFreshValue() => AssertDelayedMissLosesAsync(sut => { sut.Invalidate(1); return Task.CompletedTask; });
+
+    [HumansFact]
+    public Task DelayedMiss_AfterDelete_KeepsFreshValue() => AssertDelayedMissLosesAsync(sut => { sut.DeleteKey(1); return Task.CompletedTask; });
+
+    [HumansFact]
+    public Task DelayedMiss_AfterClear_KeepsFreshValue() => AssertDelayedMissLosesAsync(sut => { sut.Clear(); return Task.CompletedTask; });
+
+    [HumansFact]
+    public Task DelayedMiss_AfterReplace_KeepsFreshValue() => AssertDelayedMissLosesAsync(sut => { sut.Replace(1, "fresh"); return Task.CompletedTask; });
+
+    [HumansFact]
+    public Task DelayedMiss_AfterReload_KeepsFreshValue() => AssertDelayedMissLosesAsync(sut => sut.ReplaceAsync(1));
+
+    private static async Task AssertDelayedMissLosesAsync(Func<ReplacementCache, Task> mutate)
     {
         var sut = new ReplacementCache(warmOnStartup: false) { SourceValue = "fresh" };
         var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -178,14 +187,7 @@ public class TrackedCacheReplacementTests
         var read = sut.GetAsync(1).AsTask();
         sut.PendingLoad = null;
 
-        switch (mutation)
-        {
-            case "invalidate": sut.Invalidate(1); break;
-            case "delete": sut.DeleteKey(1); break;
-            case "clear": sut.Clear(); break;
-            case "replace": sut.Replace(1, "fresh"); break;
-            default: await sut.ReplaceAsync(1); break;
-        }
+        await mutate(sut);
         pending.SetResult("old");
         (await read).Should().Be("old");
 

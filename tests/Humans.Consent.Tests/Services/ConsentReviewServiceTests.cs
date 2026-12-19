@@ -7,6 +7,7 @@ using Humans.Consent.Data;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
 using Humans.Consent.ViewComponents;
+using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -44,10 +45,10 @@ public sealed class ConsentReviewServiceTests : IDisposable
     public void Dispose() => _db.Dispose();
 
     private UserInfo SeedUser(
-        ProfileInfo? profile = null, UserState state = UserState.Active, Guid? id = null, Instant? mergedAt = null,
+        ProfileInfo? profile = null, UserState state = UserState.Active, Instant? mergedAt = null,
         string burnerName = "Ana", string firstName = "Ana", string lastName = "García")
     {
-        var userId = id ?? Guid.NewGuid();
+        var userId = Guid.NewGuid();
         var info = UserInfo.Create(
             new User { Id = userId, BurnerName = burnerName, FirstName = firstName, LastName = lastName, CreatedAt = Now, State = state, MergedAt = mergedAt },
             [], [],
@@ -161,39 +162,48 @@ public sealed class ConsentReviewServiceTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData("clear", 4000)]
-    [InlineData("clear", 4001)]
-    [InlineData("flag", 4000)]
-    [InlineData("flag", 4001)]
-    [InlineData("reject", 4000)]
-    [InlineData("reject", 4001)]
-    public async Task ReviewFreeTextRespectsStorageLimit_WithoutTruncatingUnicode(string action, int characters)
+    [InlineData(ConsentCheckStatus.Cleared, 4000)]
+    [InlineData(ConsentCheckStatus.Cleared, 4001)]
+    [InlineData(ConsentCheckStatus.Flagged, 4000)]
+    [InlineData(ConsentCheckStatus.Flagged, 4001)]
+    public async Task RecordConsentCheck_NotesAtLimit_KeepUnicodeIntact(ConsentCheckStatus status, int characters)
     {
         var user = SeedUser();
         var text = string.Concat(Enumerable.Repeat("😀", characters));
-        var reviewer = Guid.NewGuid();
 
-        var result = action switch
-        {
-            "clear" => await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, reviewer, text),
-            "flag" => await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Flagged, reviewer, text),
-            "reject" => await _sut.RecordRejectionAsync(user.Id, reviewer, text),
-            _ => throw new ArgumentOutOfRangeException(nameof(action)),
-        };
+        var result = await _sut.RecordConsentCheckAsync(user.Id, status, Guid.NewGuid(), text);
 
+        await AssertTextLimitAsync(user.Id, result, characters, text, row => row.Notes);
+    }
+
+    [HumansTheory]
+    [InlineData(4000)]
+    [InlineData(4001)]
+    public async Task RecordRejection_ReasonAtLimit_KeepsUnicodeIntact(int characters)
+    {
+        var user = SeedUser();
+        var text = string.Concat(Enumerable.Repeat("😀", characters));
+
+        var result = await _sut.RecordRejectionAsync(user.Id, Guid.NewGuid(), text);
+
+        await AssertTextLimitAsync(user.Id, result, characters, text, row => row.RejectionReason);
+    }
+
+    private async Task AssertTextLimitAsync(
+        Guid userId, OnboardingResult result, int characters, string text, Func<ConsentReview, string?> stored)
+    {
         result.Success.Should().Be(characters <= 4000);
         if (characters > 4000)
         {
             result.ErrorKey.Should().Be("ReviewTextTooLong");
-            (await _db.ConsentReviews.AnyAsync(r => r.UserId == user.Id)).Should().BeFalse();
+            (await _db.ConsentReviews.AnyAsync(r => r.UserId == userId)).Should().BeFalse();
             _audit.ReceivedCalls().Should().BeEmpty();
             return;
         }
 
-        var row = await RowAsync(user.Id);
+        var row = await RowAsync(userId);
         row.Should().NotBeNull();
-        (string.Equals(action, "reject", StringComparison.Ordinal) ? row.RejectionReason : row.Notes)
-            .Should().Be(text);
+        stored(row).Should().Be(text);
     }
 
     [HumansTheory]
@@ -259,8 +269,10 @@ public sealed class ConsentReviewServiceTests : IDisposable
     {
         var user = SeedUser();
 
-        await Assert.ThrowsAsync<ArgumentException>(() =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Pending, Guid.NewGuid(), null));
+
+        ex.ParamName.Should().Be("status");
     }
 
     [HumansFact]

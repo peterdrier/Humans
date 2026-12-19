@@ -9,8 +9,8 @@ namespace Humans.Surveys.Data;
 
 internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> factory) : SectionRepository<SurveysDbContext>(factory), ISurveyRepository
 {
-    public async Task<Survey?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Surveys
+    public Task<Survey?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Surveys
             .AsNoTracking()
             .Include(s => s.Questions)
                 .ThenInclude(q => q.Options)
@@ -21,8 +21,8 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    public async Task AddAsync(Survey survey, CancellationToken ct = default) =>
-        await InsertAsync(survey, ct);
+    public Task AddAsync(Survey survey, CancellationToken ct = default) =>
+        InsertAsync(survey, ct);
 
     public async Task UpdateAsync(Survey survey, CancellationToken ct = default)
     {
@@ -58,8 +58,8 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<bool> HasSavedAnswersAsync(Guid surveyId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SurveyAnswers
+    public Task<bool> HasSavedAnswersAsync(Guid surveyId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.SurveyAnswers
             .AsNoTracking()
             .AnyAsync(answer => answer.Response.SurveyId == surveyId, ct), ct);
 
@@ -141,8 +141,8 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
             .Where(i => i.SurveyId == surveyId)
             .ToListAsync(ct), ct);
 
-    public async Task AddInvitationAsync(SurveyInvitation invitation, CancellationToken ct = default) =>
-        await InsertAsync(invitation, ct);
+    public Task AddInvitationAsync(SurveyInvitation invitation, CancellationToken ct = default) =>
+        InsertAsync(invitation, ct);
 
     public async Task<SurveyInvitation> GetOrCreateParticipationAsync(
         Guid surveyId, Guid userId, Instant createdAt, CancellationToken ct = default)
@@ -214,13 +214,13 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<SurveyInvitation?> GetInvitationByIdAsync(Guid invitationId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SurveyInvitations
+    public Task<SurveyInvitation?> GetInvitationByIdAsync(Guid invitationId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.SurveyInvitations
             .AsNoTracking()
             .FirstOrDefaultAsync(i => i.Id == invitationId, ct), ct);
 
-    public async Task<Guid?> GetIdByPublicSlugAsync(string slug, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Surveys
+    public Task<Guid?> GetIdByPublicSlugAsync(string slug, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Surveys
             .AsNoTracking()
             .Where(s => s.PublicSlug == slug)
             .Select(s => (Guid?)s.Id)
@@ -235,8 +235,8 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<SurveyResponse?> GetDraftResponseAsync(Guid surveyId, Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SurveyResponses
+    public Task<SurveyResponse?> GetDraftResponseAsync(Guid surveyId, Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.SurveyResponses
             .AsNoTracking()
             .Include(r => r.Answers)
             .FirstOrDefaultAsync(
@@ -246,8 +246,8 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
                      && r.SubmittedAt == null,
                 ct), ct);
 
-    public async Task AddResponseAsync(SurveyResponse response, CancellationToken ct = default) =>
-        await InsertAsync(response, ct);
+    public Task AddResponseAsync(SurveyResponse response, CancellationToken ct = default) =>
+        InsertAsync(response, ct);
 
     public async Task SaveDraftAnswersAsync(
         Guid draftResponseId,
@@ -274,8 +274,8 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddFinalResponseAsync(SurveyResponse response, CancellationToken ct = default) =>
-        await InsertAsync(response, ct);
+    public Task AddFinalResponseAsync(SurveyResponse response, CancellationToken ct = default) =>
+        InsertAsync(response, ct);
 
     public async Task FinalizeIdentifiedResponseAsync(
         Guid invitationId,

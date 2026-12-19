@@ -31,7 +31,7 @@ public class BaseRazorBindingTests
     ];
 
     [HumansFact]
-    public void EveryBaseTagCallSiteSitsUnderAViewImportsThatBindsBase()
+    public void BaseTagCallSites_UnderViewImportsBindingBase()
     {
         var src = SrcRoot();
 

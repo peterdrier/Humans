@@ -29,7 +29,7 @@ public class DietaryMissingBannerViewComponentTests
         };
     }
 
-    private void StubDietary(Guid userId, string? dietary, bool declined = false) =>
+    private void StubDietary(Guid userId, string? dietary, bool declined) =>
         _cantina.GetDietaryProfileAsync(userId, Arg.Any<CancellationToken>())
             .Returns(dietary is null && !declined
                 ? null

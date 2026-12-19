@@ -42,7 +42,7 @@ public sealed class GovernanceBodyLinksServiceTests
     }
 
     [HumansFact]
-    public async Task The_group_takes_a_full_address_and_refuses_a_bad_or_taken_name()
+    public async Task SetGroup_AcceptsFullAddress_RefusesBadOrTakenName()
     {
         (await _sut.SetGroupAsync(GovernanceBody.Colaboradores, " Colaboradores@nobodies.team ", Guid.NewGuid())).Success.Should().BeTrue();
         (await _sut.SetGroupAsync(GovernanceBody.Board, "colaboradores", Guid.NewGuid())).ErrorKey
@@ -57,7 +57,7 @@ public sealed class GovernanceBodyLinksServiceTests
     }
 
     [HumansFact]
-    public async Task A_file_is_added_once_Google_finds_it_and_can_be_removed()
+    public async Task AddFile_GoogleFindsIt_AddedThenRemoved()
     {
         _resources.LookUpDriveLinkAsync("https://drive/ok", Arg.Any<CancellationToken>()).Returns(new DriveLinkLookup(
             new DriveLinkItem("folder-1", GoogleResourceType.DriveFolder, "Shared/Board", "https://drive/folder-1")));

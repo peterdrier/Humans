@@ -16,13 +16,15 @@ public class SkipAttributeSmokeTest
     [HumansFact]
     public void BrokenFact_EmptyReason_IsRejected()
     {
-        Assert.Throws<ArgumentException>(() => new BrokenFactAttribute(""));
+        var ex = Assert.Throws<ArgumentException>(() => new BrokenFactAttribute(""));
+        Assert.Equal("reason", ex.ParamName);
     }
 
     [HumansFact]
     public void BrokenFact_WhitespaceReason_IsRejected()
     {
-        Assert.Throws<ArgumentException>(() => new BrokenFactAttribute("   "));
+        var ex = Assert.Throws<ArgumentException>(() => new BrokenFactAttribute("   "));
+        Assert.Equal("reason", ex.ParamName);
     }
 
     [HumansFact]

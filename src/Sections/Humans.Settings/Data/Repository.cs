@@ -9,8 +9,8 @@ namespace Humans.Settings.Data;
 internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
     : SectionRepository<SettingsDbContext>(factory), ISettingsRepository
 {
-    public async Task<string?> GetValueAsync(string key, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Settings
+    public Task<string?> GetValueAsync(string key, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Settings
             .AsNoTracking()
             .Where(setting => setting.Key == key)
             .Select(setting => setting.Value)
@@ -43,13 +43,13 @@ internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<EventSettings?> GetActiveEventSettingsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventSettings
+    public Task<EventSettings?> GetActiveEventSettingsAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EventSettings
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Status == EventSettingsStatus.Active, ct), ct);
 
-    public async Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventSettings
+    public Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EventSettings
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == id, ct), ct);
 
@@ -58,8 +58,8 @@ internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    public async Task<bool> AnyOtherActiveEventSettingsAsync(Guid excludingId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventSettings
+    public Task<bool> AnyOtherActiveEventSettingsAsync(Guid excludingId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EventSettings
             .AsNoTracking()
             .AnyAsync(e => e.Status == EventSettingsStatus.Active && e.Id != excludingId, ct), ct);
 

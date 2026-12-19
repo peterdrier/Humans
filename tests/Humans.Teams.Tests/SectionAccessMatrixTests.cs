@@ -10,7 +10,7 @@ public class SectionAccessMatrixTests
         ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
 
     [HumansFact]
-    public void Contributes_the_Teams_matrix_under_the_key_the_page_calls_it_with()
+    public void Contributes_TeamsMatrix_UnderPageKey()
     {
         var matrix = Matrix();
 

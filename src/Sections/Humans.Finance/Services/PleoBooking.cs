@@ -114,7 +114,7 @@ internal sealed partial class PleoBooking(
 
     private static LocalDate OrgDate(Instant i, DateTimeZone zone) => i.InZone(zone).Date;
 
-    // ── What is written to Holded: plain, Spanish / English ─────────────────────────────────────────────────
+    // What is written to Holded: plain, Spanish / English.
 
     private static string Merchant(PleoEntryInfo e) => string.IsNullOrWhiteSpace(e.MerchantName) ? "—" : e.MerchantName.Trim();
 
@@ -142,8 +142,6 @@ internal sealed partial class PleoBooking(
         _ when contentType.StartsWith("image/", StringComparison.Ordinal) => "." + contentType["image/".Length..],
         _ => ".bin",
     };
-
-    // ── Classification ─────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
     /// Classifies the Pleo mirror against Holded. A spend entry is in Holded when a purchase is numbered
@@ -341,8 +339,6 @@ internal sealed partial class PleoBooking(
         return list;
     }
 
-    // ── Reads ──────────────────────────────────────────────────────────────────────────────────────────────
-
     public async Task<PleoReconcileVm> GetReconcileAsync(CancellationToken ct = default)
     {
         var snapshot = await LoadAsync(ct);
@@ -409,8 +405,6 @@ internal sealed partial class PleoBooking(
         return new PleoSnapshot(entries, pleoLines, sabadell, chart, purchases, expenseLines,
             await repo.GetPleoBookingClaimsAsync(ct), await repo.GetPleoReceiptUploadsAsync(ct));
     }
-
-    // ── Runs ───────────────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>Refused, nothing posted, while another run of any kind holds the gate, the settings are missing, or
     /// a Holded sync is running.</summary>

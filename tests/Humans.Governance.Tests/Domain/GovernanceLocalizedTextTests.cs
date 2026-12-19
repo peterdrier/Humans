@@ -9,7 +9,7 @@ public class GovernanceLocalizedTextTests
         new(values.ToDictionary(v => v.Culture, v => v.Value, StringComparer.OrdinalIgnoreCase));
 
     [HumansFact]
-    public void Resolve_WhenTheRequestedCultureHoldsOnlyWhitespace_FallsBackToTheOfficialText()
+    public void Resolve_WhitespaceOnlyCulture_FallsBackToOfficialText()
     {
         // Optional translations are neither required nor trimmed on the draft form, so a
         // stray space is the realistic input. Treating it as authored puts a blank title on

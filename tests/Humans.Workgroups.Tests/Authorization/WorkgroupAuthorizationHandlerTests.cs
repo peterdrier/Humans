@@ -145,27 +145,26 @@ public sealed class WorkgroupAuthorizationHandlerTests
         result.Should().BeTrue();
     }
 
+    public static Xunit.TheoryData<string, bool, bool, ClaimsPrincipal, bool> ManageMembershipCases => new()
+    {
+        { "Coordinator", true, false, SignedInAs(MemberId), true },
+        { "Coordinator", false, false, SignedInAs(MemberId), false },
+        { "Member", true, true, SignedInAs(MemberId), false },
+        { "Stranger", true, false, SignedInAs(StrangerId), false },
+        { "Board", false, false, SignedInWithRole(RoleNames.Board), true },
+        { "Admin", false, false, SignedInWithRole(RoleNames.Admin), true },
+    };
+
     [HumansTheory]
-    [Xunit.InlineData("Coordinator", true, true)]
-    [Xunit.InlineData("Coordinator", false, false)]
-    [Xunit.InlineData("Member", true, false)]
-    [Xunit.InlineData("Stranger", true, false)]
-    [Xunit.InlineData("Board", false, true)]
-    [Xunit.InlineData("Admin", false, true)]
-    public async Task ManageMembership_CoordinatorOrPrivileged_Succeeds(string actor, bool active, bool allowed)
+    [Xunit.MemberData(nameof(ManageMembershipCases))]
+    public async Task ManageMembership_CoordinatorOrPrivileged_Succeeds(
+        string actor, bool active, bool demoteMembers, ClaimsPrincipal principal, bool allowed)
     {
         var workgroup = active ? ActiveWorkgroup() : DormantWorkgroup();
-        if (string.Equals(actor, "Member", StringComparison.Ordinal))
+        if (demoteMembers)
             workgroup = workgroup with { Members = [.. workgroup.Members.Select(m => m with { Role = WorkgroupMemberRole.Member })] };
-        var principal = actor switch
-        {
-            "Board" => SignedInWithRole(RoleNames.Board),
-            "Admin" => SignedInWithRole(RoleNames.Admin),
-            "Stranger" => SignedInAs(StrangerId),
-            _ => SignedInAs(MemberId),
-        };
 
-        (await EvaluateAsync(principal, workgroup, WorkgroupOperationRequirement.ManageMembership)).Should().Be(allowed);
+        (await EvaluateAsync(principal, workgroup, WorkgroupOperationRequirement.ManageMembership)).Should().Be(allowed, because: actor);
     }
 
     private async Task<bool> EvaluateAsync(

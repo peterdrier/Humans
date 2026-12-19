@@ -33,7 +33,6 @@ internal sealed class ContainersCaller(
         return userId;
     }
 
-    /// <summary>The camps the caller leads in the event.</summary>
     public async Task<IReadOnlySet<Guid>> GetLeadCampIdsAsync(Guid eventSettingsId, CancellationToken ct = default) =>
         await GetUserIdAsync(ct) is { } userId
             ? [.. (await camps.GetCampsForEventAsync(eventSettingsId, ct))

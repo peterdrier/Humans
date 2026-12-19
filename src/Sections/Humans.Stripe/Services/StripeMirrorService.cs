@@ -149,8 +149,6 @@ internal sealed class StripeMirrorService(
         return rows;
     }
 
-    // ── Reads ────────────────────────────────────────────────────────────────
-
     private static decimal Eur(long minors) => minors / 100m;
 
     private string NameOf(string accountId) =>
@@ -344,8 +342,6 @@ internal sealed class StripeMirrorService(
         }
         return new StripeReservesPage(curves);
     }
-
-    // ── GDPR ─────────────────────────────────────────────────────────────────
 
     internal const string PaymentsSlice = "StripePayments";
 

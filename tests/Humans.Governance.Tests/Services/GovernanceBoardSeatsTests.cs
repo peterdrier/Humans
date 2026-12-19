@@ -47,7 +47,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task An_office_moves_to_its_new_holder_who_gives_up_their_old_one()
+    public async Task SetPosition_ExistingHolder_MovesOfficeDropsOldOne()
     {
         var (ana, ben) = (Guid.NewGuid(), Guid.NewGuid());
         OnBoard(ana, ben);
@@ -65,7 +65,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task Clearing_empties_the_members_office_and_is_a_no_op_without_one()
+    public async Task ClearPosition_RemovesOffice_NoOpWithoutOne()
     {
         var ana = Guid.NewGuid();
         OnBoard(ana);
@@ -80,7 +80,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task Only_a_current_Board_member_can_hold_an_office_and_ending_the_seat_drops_it()
+    public async Task Office_RequiresCurrentBoardSeat()
     {
         var (ana, outsider) = (Guid.NewGuid(), Guid.NewGuid());
         OnBoard(ana);

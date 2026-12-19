@@ -7,8 +7,8 @@ namespace Humans.Consent.Data;
 
 internal sealed class LegalDocumentRepository(IDbContextFactory<LegalDbContext> factory) : SectionRepository<LegalDbContext>(factory), ILegalDocumentRepository
 {
-    public async Task<LegalDocument?> GetByIdAsync(Guid documentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.LegalDocuments
+    public Task<LegalDocument?> GetByIdAsync(Guid documentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.LegalDocuments
             .AsNoTracking()
             .Include(d => d.Versions)
             .FirstOrDefaultAsync(d => d.Id == documentId, ct), ct);
@@ -67,8 +67,8 @@ internal sealed class LegalDocumentRepository(IDbContextFactory<LegalDbContext> 
             .ToListAsync(ct);
     }
 
-    public async Task<DocumentVersion?> GetVersionByIdAsync(Guid versionId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.DocumentVersions
+    public Task<DocumentVersion?> GetVersionByIdAsync(Guid versionId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.DocumentVersions
             .AsNoTracking()
             .Include(v => v.LegalDocument)
             .FirstOrDefaultAsync(v => v.Id == versionId, ct), ct);

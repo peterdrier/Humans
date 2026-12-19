@@ -19,38 +19,47 @@ namespace Humans.Workgroups.Tests.Services;
 /// </summary>
 public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
 {
-    [HumansTheory]
-    [InlineData("publish")]
-    [InlineData("open")]
-    [InlineData("close")]
-    [InlineData("deliver")]
-    [InlineData("disposition")]
-    public async Task Document_LogSaveFailure_LeavesDocumentUnchanged(string action)
+    [HumansFact]
+    public Task Publish_LogSaveFailure_LeavesDocumentUnchanged() => AssertLogSaveFailureAsync(
+        WorkgroupDocumentStatus.Draft,
+        (service, actor, document, _) => service.As(Caller, actor).PublishDocumentAsync(document.Id));
+
+    [HumansFact]
+    public Task OpenComments_LogSaveFailure_LeavesDocumentUnchanged() => AssertLogSaveFailureAsync(
+        WorkgroupDocumentStatus.Published,
+        (service, actor, document, now) => service.As(Caller, actor).OpenCommentsAsync(document.Id,
+            new WorkgroupCommentWindow(now, now + Duration.FromDays(1), ["Timeline"])));
+
+    [HumansFact]
+    public Task CloseComments_LogSaveFailure_LeavesDocumentUnchanged() => AssertLogSaveFailureAsync(
+        WorkgroupDocumentStatus.Published,
+        (service, actor, document, _) => service.As(Caller, actor).CloseCommentsAsync(document.Id));
+
+    [HumansFact]
+    public Task Deliver_LogSaveFailure_LeavesDocumentUnchanged() => AssertLogSaveFailureAsync(
+        WorkgroupDocumentStatus.Published,
+        (service, actor, document, _) => service.As(Caller, actor).DeliverDocumentAsync(document.Id));
+
+    [HumansFact]
+    public Task Disposition_LogSaveFailure_LeavesDocumentUnchanged() => AssertLogSaveFailureAsync(
+        WorkgroupDocumentStatus.Delivered,
+        (service, actor, document, _) => service.As(Caller, actor)
+            .RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Agreed"));
+
+    private async Task AssertLogSaveFailureAsync(
+        WorkgroupDocumentStatus status,
+        Func<WorkgroupService, Guid, WorkgroupDocument, Instant, Task> write)
     {
         var group = await SeedWorkgroupAsync();
         var actor = group.Members.Single().UserId;
         var now = Clock.GetCurrentInstant();
-        var status = action switch
-        {
-            "publish" => WorkgroupDocumentStatus.Draft,
-            "disposition" => WorkgroupDocumentStatus.Delivered,
-            _ => WorkgroupDocumentStatus.Published,
-        };
         var document = await AddDocumentAsync(group.Id, status, categories: ["Scope"],
             opensAt: now - Duration.FromDays(1), closesAt: now - Duration.FromHours(1));
         var options = new DbContextOptionsBuilder<WorkgroupsDbContext>(
                 (DbContextOptions<WorkgroupsDbContext>)Db.GetService<IDbContextOptions>())
             .AddInterceptors(new FailDocumentLogSave()).Options;
         var service = NewService(new WorkgroupRepository(new TestDbContextFactory<WorkgroupsDbContext>(options)));
-        Func<Task> mutate = action switch
-        {
-            "publish" => () => service.As(Caller, actor).PublishDocumentAsync(document.Id),
-            "open" => () => service.As(Caller, actor).OpenCommentsAsync(document.Id,
-                new WorkgroupCommentWindow(now, now + Duration.FromDays(1), ["Timeline"])),
-            "close" => () => service.As(Caller, actor).CloseCommentsAsync(document.Id),
-            "deliver" => () => service.As(Caller, actor).DeliverDocumentAsync(document.Id),
-            _ => () => service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Agreed"),
-        };
+        Func<Task> mutate = () => write(service, actor, document, now);
 
         await mutate.Should().ThrowAsync<IOException>();
 
@@ -81,20 +90,47 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         }
     }
 
-    [HumansTheory]
-    [InlineData("publish")]
-    [InlineData("open")]
-    [InlineData("close")]
-    [InlineData("deliver")]
-    [InlineData("comment")]
-    [InlineData("category")]
-    public async Task Document_CommittedWriteFinishesAfterRequestCancellation(string action)
+    [HumansFact]
+    public Task Publish_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupDocumentStatus.Draft, reply: false, delivers: false,
+        (service, actor, document, _, _, ct) => service.As(Caller, actor).PublishDocumentAsync(document.Id, ct));
+
+    [HumansFact]
+    public Task OpenComments_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupDocumentStatus.Published, reply: false, delivers: false,
+        (service, actor, document, _, now, ct) => service.As(Caller, actor).OpenCommentsAsync(document.Id,
+            new WorkgroupCommentWindow(now, now + Duration.FromDays(1), ["Scope"]), ct));
+
+    [HumansFact]
+    public Task CloseComments_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupDocumentStatus.Published, reply: false, delivers: false,
+        (service, actor, document, _, _, ct) => service.As(Caller, actor).CloseCommentsAsync(document.Id, ct));
+
+    [HumansFact]
+    public Task Deliver_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupDocumentStatus.Published, reply: false, delivers: true,
+        (service, actor, document, _, _, ct) => service.As(Caller, actor).DeliverDocumentAsync(document.Id, ct));
+
+    [HumansFact]
+    public Task RespondToComment_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupDocumentStatus.Published, reply: true, delivers: false,
+        (service, actor, _, comment, _, ct) => service.As(Caller, actor)
+            .RespondToCommentAsync(comment.Id, WorkgroupCommentDisposition.Accepted, "Agreed", ct));
+
+    [HumansFact]
+    public Task RespondToCategory_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        WorkgroupDocumentStatus.Published, reply: true, delivers: false,
+        (service, actor, document, _, _, ct) => service.As(Caller, actor)
+            .RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, "Agreed", ct));
+
+    private async Task AssertCommittedWriteAsync(
+        WorkgroupDocumentStatus status, bool reply, bool delivers,
+        Func<WorkgroupService, Guid, WorkgroupDocument, WorkgroupDocumentComment, Instant, CancellationToken, Task> write)
     {
         var group = await SeedWorkgroupAsync();
         var actor = group.Members.Single().UserId;
         var now = Clock.GetCurrentInstant();
-        var document = await AddDocumentAsync(group.Id,
-            string.Equals(action, "publish", StringComparison.Ordinal) ? WorkgroupDocumentStatus.Draft : WorkgroupDocumentStatus.Published,
+        var document = await AddDocumentAsync(group.Id, status,
             categories: ["Scope"], opensAt: now - Duration.FromDays(1), closesAt: now - Duration.FromHours(1));
         var comment = await AddCommentAsync(document.Id, authorUserId: actor);
         var people = await Users.GetUserInfosAsync([actor]);
@@ -133,26 +169,16 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         repository.AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), Arg.Any<CancellationToken>())
             .Returns(c => real.AddLogEntryAsync(c.Arg<WorkgroupLogEntry>(), c.Arg<CancellationToken>()));
         var service = NewService(repository);
-        Func<Task> mutate = action switch
-        {
-            "publish" => () => service.As(Caller, actor).PublishDocumentAsync(document.Id, cancellation.Token),
-            "open" => () => service.As(Caller, actor).OpenCommentsAsync(document.Id,
-                new WorkgroupCommentWindow(now, now + Duration.FromDays(1), ["Scope"]), cancellation.Token),
-            "close" => () => service.As(Caller, actor).CloseCommentsAsync(document.Id, cancellation.Token),
-            "deliver" => () => service.As(Caller, actor).DeliverDocumentAsync(document.Id, cancellation.Token),
-            "comment" => () => service.As(Caller, actor).RespondToCommentAsync(comment.Id, WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token),
-            _ => () => service.As(Caller, actor).RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token),
-        };
+        Func<Task> mutate = () => write(service, actor, document, comment, now, cancellation.Token);
 
         await mutate.Should().NotThrowAsync();
 
         await using var db = OpenContext();
-        var reply = action is "comment" or "category";
         (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id)).Should().Be(reply ? 0 : 1);
         if (reply) (await db.Comments.FindAsync([comment.Id]))!.Disposition.Should().Be(WorkgroupCommentDisposition.Accepted);
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         NotificationCalls().Should().BeEmpty();
-        if (string.Equals(action, "deliver", StringComparison.Ordinal))
+        if (delivers)
         {
             Email.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
                 .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);

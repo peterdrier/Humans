@@ -9,8 +9,8 @@ namespace Humans.Google.Data;
 internal sealed class WorkspaceIdentityRepository(IDbContextFactory<GoogleIntegrationDbContext> factory)
     : SectionRepository<GoogleIntegrationDbContext>(factory), IWorkspaceIdentityRepository
 {
-    public async Task<WorkspaceIdentityRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.WorkspaceIdentities.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
+    public Task<WorkspaceIdentityRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.WorkspaceIdentities.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
 
     public async Task<IReadOnlyList<WorkspaceIdentityRecord>> GetAllAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.WorkspaceIdentities.AsNoTracking().ToListAsync(ct), ct);

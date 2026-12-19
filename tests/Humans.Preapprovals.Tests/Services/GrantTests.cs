@@ -120,25 +120,29 @@ public sealed class GrantTests : PreapprovalsTestHarness
         Email.ReceivedCalls().Should().BeEmpty();
     }
 
+    public static TheoryData<string, GrantStatus?, Func<GrantTests, Guid, Guid, Guid, Guid, CancellationToken, Task>, int, int, int> CancelledMutations => new()
+    {
+        { "issue", null, (t, actor, program, person, _, ct) => t.NewService().As(t.Caller, actor).IssueAsync(program, person, null, null, ct), 1, 1, 1 },
+        { "issue-many", null, (t, actor, program, person, _, ct) => t.NewService().As(t.Caller, actor).IssueManyAsync(program, [person, t.SeedUser()], ct), 2, 2, 2 },
+        { "apply", null, (t, _, program, person, _, ct) => t.NewService().ApplyAsync(program, person, "Saved note", null, ct), 1, 1, 1 },
+        { "edit-application", GrantStatus.Applied, (t, _, program, person, _, ct) => t.NewService().ApplyAsync(program, person, "Saved note", null, ct), 0, 1, 1 },
+        { "approve", GrantStatus.Applied, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).ApproveAsync(program, grant, null, ct), 1, 1, 1 },
+        { "decline", GrantStatus.Applied, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).DeclineAsync(program, grant, "Declined", ct), 1, 1, 1 },
+        { "revoke", GrantStatus.Open, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).RevokeAsync(program, grant, "Revoked", ct), 1, 1, 1 },
+        { "change-amount", GrantStatus.Open, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).ChangeAmountAsync(program, grant, 400m, ct), 1, 1, 1 },
+    };
+
     [HumansTheory]
-    [InlineData("issue")]
-    [InlineData("issue-many")]
-    [InlineData("apply")]
-    [InlineData("edit-application")]
-    [InlineData("approve")]
-    [InlineData("decline")]
-    [InlineData("revoke")]
-    [InlineData("change-amount")]
-    public async Task GrantMutation_CompletesNoticesAfterRequestCancellationFollowingSave(string operation)
+    [MemberData(nameof(CancelledMutations))]
+    public async Task GrantMutation_CompletesNoticesAfterRequestCancellationFollowingSave(
+        string operation, GrantStatus? seeded,
+        Func<GrantTests, Guid, Guid, Guid, Guid, CancellationToken, Task> mutate,
+        int notices, int emails, int grants)
     {
         var actor = SeedUser("Manager");
         var beneficiary = SeedUser("Beneficiary");
         var program = await SeedProgramAsync(managers: actor);
-        var grant = operation is "edit-application" or "approve" or "decline"
-            ? await SeedGrantAsync(program, beneficiary, status: GrantStatus.Applied)
-            : operation is "revoke" or "change-amount"
-                ? await SeedGrantAsync(program, beneficiary)
-                : null;
+        var grant = seeded is { } status ? await SeedGrantAsync(program, beneficiary, status: status) : null;
         using var request = new CancellationTokenSource();
         AuditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
@@ -150,27 +154,15 @@ public sealed class GrantTests : PreapprovalsTestHarness
             .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
         Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
-        var service = NewService();
-
-        switch (operation)
-        {
-            case "issue": await service.As(Caller, actor).IssueAsync(program.Id, beneficiary, null, null, request.Token); break;
-            case "issue-many": await service.As(Caller, actor).IssueManyAsync(program.Id, [beneficiary, SeedUser()], request.Token); break;
-            case "apply":
-            case "edit-application": await service.ApplyAsync(program.Id, beneficiary, "Saved note", null, request.Token); break;
-            case "approve": await service.As(Caller, actor).ApproveAsync(program.Id, grant!.Id, null, request.Token); break;
-            case "decline": await service.As(Caller, actor).DeclineAsync(program.Id, grant!.Id, "Declined", request.Token); break;
-            case "revoke": await service.As(Caller, actor).RevokeAsync(program.Id, grant!.Id, "Revoked", request.Token); break;
-            case "change-amount": await service.As(Caller, actor).ChangeAmountAsync(program.Id, grant!.Id, 400m, request.Token); break;
-        }
+        await mutate(this, actor, program.Id, beneficiary, grant?.Id ?? Guid.Empty, request.Token);
 
         request.IsCancellationRequested.Should().BeTrue();
-        Notifications.ReceivedCalls().Should().HaveCount(operation is "edit-application" ? 0 : operation is "issue-many" ? 2 : 1);
-        Email.ReceivedCalls().Should().HaveCount(operation is "issue-many" ? 2 : 1);
+        Notifications.ReceivedCalls().Should().HaveCount(notices, operation);
+        Email.ReceivedCalls().Should().HaveCount(emails, operation);
         foreach (var call in Notifications.ReceivedCalls().Concat(Email.ReceivedCalls()).Concat(NotificationResolve.ReceivedCalls()))
             ((CancellationToken)call.GetArguments()[^1]!).CanBeCanceled.Should().BeFalse();
         await using var stored = OpenContext();
-        (await stored.Grants.CountAsync()).Should().Be(operation is "issue-many" ? 2 : 1);
+        (await stored.Grants.CountAsync()).Should().Be(grants, operation);
     }
 
     [HumansTheory]
@@ -344,39 +336,54 @@ public sealed class GrantTests : PreapprovalsTestHarness
         (await OpenContext().Grants.CountAsync()).Should().Be(0);
     }
 
-    [HumansTheory]
-    [InlineData("issue")]
-    [InlineData("batch")]
-    [InlineData("apply")]
-    public async Task NewGrants_MergedBeneficiaries_AreResolved(string operation)
+    private async Task<(Guid Archived, Guid Survivor, Guid ProgramId, Guid Actor)> ArrangeMergedBeneficiaryAsync()
     {
         var archived = Guid.NewGuid();
         var survivor = SeedUser("Survivor", mergedIds: [archived]);
         var snapshot = await Users.GetUserInfoAsync(survivor);
         Users.GetUserInfoAsync(archived, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(snapshot));
         var program = await SeedProgramAsync(perPerson: 300m, ceiling: 300m);
-        var service = NewService();
-        var actor = SeedUser("Actor");
+        return (archived, survivor, program.Id, SeedUser("Actor"));
+    }
 
-        switch (operation)
-        {
-            case "issue":
-                (await service.As(Caller, actor).IssueAsync(program.Id, archived, null, null)).Refusal.Should().BeNull();
-                break;
-            case "batch":
-                var result = await service.As(Caller, actor).IssueManyAsync(program.Id, [archived, survivor, archived]);
-                result.Refusal.Should().BeNull();
-                result.Value.Should().ContainSingle();
-                break;
-            default:
-                (await service.ApplyAsync(program.Id, archived, null, null)).Refusal.Should().BeNull();
-                break;
-        }
-
+    private async Task AssertSingleGrantForAsync(Guid survivor)
+    {
         await using var db = OpenContext();
         var grant = (await db.Grants.ToListAsync()).Should().ContainSingle().Subject;
         grant.BeneficiaryUserId.Should().Be(survivor);
         grant.MaxAmount.Should().Be(300m);
+    }
+
+    [HumansFact]
+    public async Task Issue_MergedBeneficiary_ResolvesToSurvivor()
+    {
+        var (archived, survivor, program, actor) = await ArrangeMergedBeneficiaryAsync();
+
+        (await NewService().As(Caller, actor).IssueAsync(program, archived, null, null)).Refusal.Should().BeNull();
+
+        await AssertSingleGrantForAsync(survivor);
+    }
+
+    [HumansFact]
+    public async Task IssueMany_MergedBeneficiary_ResolvesToSurvivor()
+    {
+        var (archived, survivor, program, actor) = await ArrangeMergedBeneficiaryAsync();
+
+        var result = await NewService().As(Caller, actor).IssueManyAsync(program, [archived, survivor, archived]);
+
+        result.Refusal.Should().BeNull();
+        result.Value.Should().ContainSingle();
+        await AssertSingleGrantForAsync(survivor);
+    }
+
+    [HumansFact]
+    public async Task Apply_MergedBeneficiary_ResolvesToSurvivor()
+    {
+        var (archived, survivor, program, _) = await ArrangeMergedBeneficiaryAsync();
+
+        (await NewService().ApplyAsync(program, archived, null, null)).Refusal.Should().BeNull();
+
+        await AssertSingleGrantForAsync(survivor);
     }
 
     [HumansFact]
@@ -558,37 +565,40 @@ public sealed class GrantTests : PreapprovalsTestHarness
         (await OpenContext().Grants.CountAsync()).Should().Be(0);
     }
 
+    public static TheoryData<string, GrantStatus, Func<GrantTests, Guid, Guid, Guid, Task<string?>>, bool> ForeignGrantMutations
+    {
+        get
+        {
+            (string Name, GrantStatus Seeded, Func<GrantTests, Guid, Guid, Guid, Task<string?>> Call)[] mutations =
+            [
+                ("approve", GrantStatus.Applied, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).ApproveAsync(program, grant, null)).Refusal?.Key),
+                ("decline", GrantStatus.Applied, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).DeclineAsync(program, grant, "Declined")).Refusal?.Key),
+                ("revoke", GrantStatus.Claimed, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).RevokeAsync(program, grant, "Revoked")).Refusal?.Key),
+                ("amount", GrantStatus.Claimed, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).ChangeAmountAsync(program, grant, 400m)).Refusal?.Key),
+            ];
+            var rows = new TheoryData<string, GrantStatus, Func<GrantTests, Guid, Guid, Guid, Task<string?>>, bool>();
+            foreach (var (name, seeded, call) in mutations)
+                foreach (var missingGrant in new[] { false, true })
+                    rows.Add(name, seeded, call, missingGrant);
+            return rows;
+        }
+    }
+
     [HumansTheory]
-    [InlineData("approve", false)]
-    [InlineData("approve", true)]
-    [InlineData("decline", false)]
-    [InlineData("decline", true)]
-    [InlineData("revoke", false)]
-    [InlineData("revoke", true)]
-    [InlineData("amount", false)]
-    [InlineData("amount", true)]
-    public async Task GrantMutation_RefusesMissingOrForeignGrant_WithoutChangingCommitments(string operation, bool missingGrant)
+    [MemberData(nameof(ForeignGrantMutations))]
+    public async Task GrantMutation_RefusesMissingOrForeignGrant_WithoutChangingCommitments(
+        string operation, GrantStatus seeded, Func<GrantTests, Guid, Guid, Guid, Task<string?>> mutate, bool missingGrant)
     {
         var actor = SeedUser("Manager");
         var routed = await SeedProgramAsync(name: "A", managers: actor);
         var other = await SeedProgramAsync(name: "B");
-        var grant = await SeedGrantAsync(other, amount: 300m,
-            status: operation is "approve" or "decline" ? GrantStatus.Applied : GrantStatus.Claimed,
-            expenseReportId: Guid.NewGuid());
+        var grant = await SeedGrantAsync(other, amount: 300m, status: seeded, expenseReportId: Guid.NewGuid());
         var targetId = missingGrant ? Guid.NewGuid() : grant.Id;
         Clock.Advance(Duration.FromDays(2));
-        var service = NewService();
 
-        var result = operation switch
-        {
-            "approve" => await service.As(Caller, actor).ApproveAsync(routed.Id, targetId, null),
-            "decline" => await service.As(Caller, actor).DeclineAsync(routed.Id, targetId, "Declined"),
-            "revoke" => await service.As(Caller, actor).RevokeAsync(routed.Id, targetId, "Revoked"),
-            "amount" => await service.As(Caller, actor).ChangeAmountAsync(routed.Id, targetId, 400m),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
-        };
+        var refusalKey = await mutate(this, actor, routed.Id, targetId);
 
-        result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.NotFound);
+        refusalKey.Should().Be(PreapprovalErrorKeys.NotFound, operation);
         (await ReadGrantAsync(grant.Id)).Should().BeEquivalentTo(grant, options => options.Excluding(g => g.Program));
         AuditLog.ReceivedCalls().Should().BeEmpty();
         Notifications.ReceivedCalls().Should().BeEmpty();

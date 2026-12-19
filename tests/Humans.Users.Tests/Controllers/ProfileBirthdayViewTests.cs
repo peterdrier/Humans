@@ -68,8 +68,9 @@ public class ProfileBirthdayViewTests
         CultureInfo.CurrentCulture.Name.Should().Be("en");
     }
 
-    private static async Task<string> RenderAsync(string page, object model, string controller = "Profile")
+    private static async Task<string> RenderAsync(string page, object model)
     {
+        const string controller = "Profile";
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             ApplicationName = typeof(ProfileBirthdayViewTests).Assembly.GetName().Name,

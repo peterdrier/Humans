@@ -41,8 +41,8 @@ public sealed class CronRunnerTests
 
     private sealed class WaitingJob(CronRunnerTests test) : IRecurringJob
     {
-        public async Task ExecuteAsync(CancellationToken cancellationToken = default) =>
-            await test._release.Task.WaitAsync(cancellationToken);
+        public Task ExecuteAsync(CancellationToken cancellationToken = default) =>
+            test._release.Task.WaitAsync(cancellationToken);
     }
 
     private (CronRunner Runner, CronJob Job) Create<TJob>() where TJob : class, IRecurringJob

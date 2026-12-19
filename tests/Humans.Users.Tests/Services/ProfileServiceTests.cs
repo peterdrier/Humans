@@ -448,7 +448,8 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             null, null, null, null, null, false, UserProfilePictureMutation.Remove, null);
 
         var save = () => service.SaveProfileAsync(userId, command, null);
-        await save.Should().ThrowAsync<InvalidOperationException>();
+        await save.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage(afterCommit ? "Profile save acknowledgement lost" : "User name save failed");
 
         var stored = await Db.Profiles.AsNoTracking().SingleAsync(profile => profile.Id == profileId);
         stored.ProfilePictureContentType.Should().Be(afterCommit ? null : "image/png");
@@ -514,7 +515,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
 
         var act = () => sut.SaveProfileAsync(userId, command, [4, 5, 6]);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Database unavailable");
         _fileStorage.Files[PicKey(userId)].Should().Equal(1, 2, 3);
         _fileStorage.Files.Keys.Should().ContainSingle().Which.Should().Be(PicKey(userId));
         var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
@@ -939,13 +940,12 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             .EventName.Should().Be("Nowhere");
     }
 
-    private async Task SeedUserAsync(Guid userId,
-        string displayName = "Test User")
+    private async Task SeedUserAsync(Guid userId)
     {
         var user = new User
         {
             Id = userId,
-            DisplayName = displayName,
+            DisplayName = "Test User",
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
             PreferredLanguage = "en",
@@ -988,12 +988,11 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         string burnerName = "TestBurner", string firstName = "Test", string lastName = "User",
         int? birthdayMonth = null, int? birthdayDay = null,
         bool removeProfilePicture = false,
-        byte[]? pictureData = null, string? pictureContentType = null,
-        string? city = null)
+        byte[]? pictureData = null, string? pictureContentType = null)
     {
         return new ProfileSaveRequest(
             BurnerName: burnerName, FirstName: firstName, LastName: lastName,
-            City: city, CountryCode: null, Latitude: null, Longitude: null, PlaceId: null,
+            City: null, CountryCode: null, Latitude: null, Longitude: null, PlaceId: null,
             Bio: null, Pronouns: null, ContributionInterests: null, BoardNotes: null,
             BirthdayMonth: birthdayMonth, BirthdayDay: birthdayDay,
             EmergencyContactName: null, EmergencyContactPhone: null, EmergencyContactRelationship: null,

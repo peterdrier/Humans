@@ -251,7 +251,7 @@ public sealed class TeamMessageControllerTests
     }
 
     [HumansFact]
-    public async Task Get_RecipientOptedOut_RedirectsWithAnErrorWithoutAskingForTeams()
+    public async Task Get_RecipientOptedOut_RedirectsWithoutQueryingTeams()
     {
         _commPrefs.AcceptsFacilitatedMessagesAsync(_targetId, Arg.Any<CancellationToken>()).Returns(false);
 
@@ -336,7 +336,7 @@ public sealed class TeamMessageControllerTests
     }
 
     [HumansFact]
-    public async Task Post_AuditFailureAfterQueueing_KeepsSuccessAndLogsCritical()
+    public async Task Post_AuditFailureAfterQueueing_KeepsSuccess()
     {
         var failure = new InvalidOperationException("Audit unavailable");
         _audit.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -361,7 +361,7 @@ public sealed class TeamMessageControllerTests
         new TeamSendMessageViewModel { Message = "a\r\nb" }.Message.Should().Be("a\nb");
 
     [HumansFact]
-    public void Controller_IsAuthorizedAndUsesTheTeamsRoute()
+    public void Controller_IsAuthorizedWithTeamsRoute()
     {
         typeof(TeamMessageController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
         typeof(TeamMessageController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("Teams");

@@ -64,9 +64,9 @@ internal sealed class GovernanceVotesController(
 
     /// <summary><paramref name="recorded"/> names the item whose vote was just saved, for the confirmation bar.</summary>
     [HttpGet("/Governance/Assembly/{assemblyId:guid}/Vote/{voteId:guid}")]
-    public async Task<IActionResult> Item(Guid assemblyId, Guid voteId, Guid? recorded)
+    public Task<IActionResult> Item(Guid assemblyId, Guid voteId, Guid? recorded)
     {
-        return await ItemViewAsync(assemblyId, voteId, CurrentUserId, entered: null, recorded);
+        return ItemViewAsync(assemblyId, voteId, CurrentUserId, entered: null, recorded);
     }
 
     [HttpGet("/Governance/Assembly/{assemblyId:guid}/Vote/Summary")]

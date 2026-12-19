@@ -93,7 +93,7 @@ public sealed class CachingWorkgroupServiceTests
 
         var act = () => _service.JoinAsync(Guid.NewGuid());
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("write failed");
         await _service.GetRegisterAsync();
         await _inner.Received(2).GetRegisterAsync(Arg.Any<CancellationToken>());
     }

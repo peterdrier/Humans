@@ -13,16 +13,13 @@ public class AdminHumanListAssemblerTests
 {
     private static readonly IReadOnlyDictionary<Guid, string> NoEmails = new Dictionary<Guid, string>();
 
-    private static UserInfo Build(
-        UserState state = UserState.Active,
-        string displayName = "Burner",
-        string email = "user@example.com")
+    private static UserInfo Build(UserState state = UserState.Active)
     {
         var user = new User
         {
             Id = Guid.NewGuid(),
-            Email = email,
-            DisplayName = displayName,
+            Email = "user@example.com",
+            DisplayName = "Burner",
             PreferredLanguage = "en",
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             State = state,

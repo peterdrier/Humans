@@ -21,8 +21,8 @@ public sealed class ProgramTests : PreapprovalsTestHarness
     private static ProgramSave Save(
         ProgramKind kind = ProgramKind.FixedPerPerson, decimal? perPerson = 300m, decimal? ceiling = 1000m,
         int account = 62900150, LocalDate? claimBy = null, ProgramStatus status = ProgramStatus.Open,
-        bool accepts = true, string name = "2026 Creativity", params Guid[] managers) =>
-        new(name, "desc", kind, perPerson, ceiling, account, accepts, claimBy ?? Today.PlusMonths(3), status, managers);
+        string name = "2026 Creativity", params Guid[] managers) =>
+        new(name, "desc", kind, perPerson, ceiling, account, true, claimBy ?? Today.PlusMonths(3), status, managers);
 
     [HumansTheory]
     [Xunit.InlineData(false)]

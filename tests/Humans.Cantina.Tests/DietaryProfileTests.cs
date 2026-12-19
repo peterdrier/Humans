@@ -118,24 +118,28 @@ public class DietaryProfileTests
         read.HasPreference.Should().BeFalse();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("preference", "Cantina_Dietary_PreferenceTooLong")]
-    [Xunit.InlineData("allergy", "Cantina_Dietary_OtherTextTooLong")]
-    [Xunit.InlineData("intolerance", "Cantina_Dietary_OtherTextTooLong")]
-    public async Task Save_OverlongStoredText_RefusesWithoutReplacingOptOut(string field, string expectedError)
+    [HumansFact]
+    public Task Save_OverlongPreference_RefusesWithoutReplacingOptOut() => AssertOverlongRefusedAsync(
+        id => Answers(id, preference: new string('x', 201)), "Cantina_Dietary_PreferenceTooLong");
+
+    [HumansFact]
+    public Task Save_OverlongAllergyText_RefusesWithoutReplacingOptOut() => AssertOverlongRefusedAsync(
+        id => Answers(id, allergies: [DietaryOptions.OtherOption], allergyOther: new string('x', 501)),
+        "Cantina_Dietary_OtherTextTooLong");
+
+    [HumansFact]
+    public Task Save_OverlongIntoleranceText_RefusesWithoutReplacingOptOut() => AssertOverlongRefusedAsync(
+        id => Answers(id, intolerances: [DietaryOptions.OtherOption], intoleranceOther: new string('x', 501)),
+        "Cantina_Dietary_OtherTextTooLong");
+
+    private async Task AssertOverlongRefusedAsync(Func<Guid, DietaryProfileInfo> answers, string expectedError)
     {
         var id = Guid.NewGuid();
         SeedUser(id);
         await _sut.DeclineAsync(id);
         var before = await _sut.GetDietaryProfileAsync(id);
-        var answers = field switch
-        {
-            "preference" => Answers(id, preference: new string('x', 201)),
-            "allergy" => Answers(id, allergies: [DietaryOptions.OtherOption], allergyOther: new string('x', 501)),
-            _ => Answers(id, intolerances: [DietaryOptions.OtherOption], intoleranceOther: new string('x', 501)),
-        };
 
-        var error = await _sut.SaveAsync(id, answers);
+        var error = await _sut.SaveAsync(id, answers(id));
 
         error.Should().Be(expectedError);
         (await _sut.GetDietaryProfileAsync(id)).Should().BeEquivalentTo(before);

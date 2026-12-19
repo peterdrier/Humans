@@ -30,7 +30,7 @@ public sealed class UserRepositoryTests : IDisposable
         _dbContext.Dispose();
     }
 
-    private async Task<User> SeedUserAsync(string? googleEmail = null)
+    private async Task<User> SeedUserAsync()
     {
         var user = new User
         {
@@ -42,10 +42,6 @@ public sealed class UserRepositoryTests : IDisposable
             CreatedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.Users.Add(user);
-        if (googleEmail is not null)
-        {
-            _dbContext.Entry(user).Property<string?>("GoogleEmail").CurrentValue = googleEmail;
-        }
         await _dbContext.SaveChangesAsync();
         return user;
     }

@@ -33,7 +33,7 @@ public sealed class ConsentReviewQueueServiceTests
             .Returns(_ => _reviews);
     }
 
-    private void Review(Guid userId, ConsentCheckStatus? status = null, bool isApproved = false, Instant? rejectedAt = null) =>
+    private void Review(Guid userId, ConsentCheckStatus? status, bool isApproved = false, Instant? rejectedAt = null) =>
         _reviews[userId] = ConsentReviewInfo.None() with
         {
             Status = status,
@@ -223,7 +223,7 @@ public sealed class ConsentReviewQueueServiceTests
             .Returns(new ConsentProgress(0, []));
     }
 
-    private static UserInfo ToUserInfo(User user, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "")
+    private static UserInfo ToUserInfo(User user, ProfileInfo profile, string burnerName, string firstName, string lastName)
     {
         user.BurnerName = burnerName;
         user.FirstName = firstName;

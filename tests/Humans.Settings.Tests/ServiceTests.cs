@@ -148,13 +148,55 @@ public sealed class ServiceTests
         Status = isActive ? EventSettingsStatus.Active : EventSettingsStatus.Inactive,
     };
 
-    [HumansTheory]
-    [Xunit.InlineData("save", 1)]
-    [Xunit.InlineData("timezone", 1)]
-    [Xunit.InlineData("activate", 1)]
-    [Xunit.InlineData("seed", 1)]
-    [Xunit.InlineData("seed", 2)]
-    public async Task EventWrite_LostSaveAcknowledgement_NotifiesAffectedEvents(string operation, int failedSave)
+    [HumansFact]
+    public Task SaveEventSettings_LostSaveAcknowledgement_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, draft, _) => service.SaveEventSettingsAsync(draft),
+        (_, next) => [next],
+        async (verify, _, next) =>
+            (await verify.EventSettings.FindAsync([next]))!.EventName.Should().Be("Revised"));
+
+    [HumansFact]
+    public Task SaveTimeZone_LostSaveAcknowledgement_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, _, _) => service.SaveTimeZoneAsync("Atlantic/Canary"),
+        (previous, next) => [previous, next],
+        async (verify, _, _) =>
+            (await verify.Settings.SingleAsync()).Value.Should().Be("Atlantic/Canary"));
+
+    [HumansFact]
+    public Task ActivateEventSettings_LostSaveAcknowledgement_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, _, next) => service.ActivateEventSettingsAsync(next),
+        (previous, next) => [previous, next],
+        (verify, previous, next) => AssertActivationStoredAsync(verify, previous, next, EventSettingsStatus.Active));
+
+    [HumansFact]
+    public Task CreateActiveEvent_LostFirstSave_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, draft, _) => service.CreateActiveEventAsync(draft),
+        (previous, _) => [previous],
+        (verify, previous, next) => AssertActivationStoredAsync(verify, previous, next, EventSettingsStatus.Inactive));
+
+    [HumansFact]
+    public Task CreateActiveEvent_LostSecondSave_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 2,
+        (service, draft, _) => service.CreateActiveEventAsync(draft),
+        (previous, next) => [previous, next],
+        (verify, previous, next) => AssertActivationStoredAsync(verify, previous, next, EventSettingsStatus.Active));
+
+    private static async Task AssertActivationStoredAsync(
+        SettingsDbContext verify, Guid previous, Guid next, EventSettingsStatus nextStatus)
+    {
+        (await verify.EventSettings.FindAsync([previous]))!.Status.Should().Be(EventSettingsStatus.Inactive);
+        (await verify.EventSettings.FindAsync([next]))!.Status.Should().Be(nextStatus);
+    }
+
+    private async Task AssertLostAcknowledgementNotifiesAsync(
+        int failedSave,
+        Func<Service, EventSettingsInfo, Guid, Task> write,
+        Func<Guid, Guid, Guid[]> expectedIds,
+        Func<SettingsDbContext, Guid, Guid, Task> verifyStored)
     {
         var previous = MakeEntity(Guid.NewGuid());
         var next = MakeEntity(Guid.NewGuid(), isActive: false);
@@ -173,46 +215,16 @@ public sealed class ServiceTests
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
         { GateOpeningDate = next.GateOpeningDate, EventName = "Revised", };
-        Func<Task> write = operation switch
-        {
-            "save" => async () => { await service.SaveEventSettingsAsync(draft); }
-            ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary"); }
-            ,
-            "activate" => async () => { await service.ActivateEventSettingsAsync(next.Id); }
-            ,
-            _ => () => service.CreateActiveEventAsync(draft),
-        };
 
-        (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
+        Func<Task> act = () => write(service, draft, next.Id);
 
-        var expectedIds = operation switch
-        {
-            "timezone" or "activate" => new[] { previous.Id, next.Id },
-            "seed" when failedSave == 1 => [previous.Id],
-            "seed" => [previous.Id, next.Id],
-            _ => [next.Id],
-        };
+        (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
+
         foreach (var listener in new[] { _listenerOne, _listenerTwo })
             listener.ReceivedCalls().Select(call => (Guid)call.GetArguments()[0]!)
-                .Should().BeEquivalentTo(expectedIds);
+                .Should().BeEquivalentTo(expectedIds(previous.Id, next.Id));
         await using var verify = new SettingsDbContext(options);
-        switch (operation)
-        {
-            case "save":
-                (await verify.EventSettings.FindAsync([next.Id]))!.EventName.Should().Be("Revised");
-                break;
-            case "timezone":
-                (await verify.Settings.SingleAsync()).Value.Should().Be("Atlantic/Canary");
-                break;
-            case "activate":
-            case "seed":
-                (await verify.EventSettings.FindAsync([previous.Id]))!.Status.Should().Be(EventSettingsStatus.Inactive);
-                (await verify.EventSettings.FindAsync([next.Id]))!.Status.Should().Be(
-                    string.Equals(operation, "seed", StringComparison.Ordinal) && failedSave == 1
-                        ? EventSettingsStatus.Inactive : EventSettingsStatus.Active);
-                break;
-        }
+        await verifyStored(verify, previous.Id, next.Id);
         _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -225,11 +237,23 @@ public sealed class ServiceTests
             ++_saves == failedSave ? throw failure : ValueTask.FromResult(result);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("save")]
-    [Xunit.InlineData("timezone")]
-    [Xunit.InlineData("activate")]
-    public async Task EventWrite_AuditFailure_StillNotifiesAffectedEvents(string operation)
+    [HumansFact]
+    public Task SaveEventSettings_AuditFailure_StillNotifiesAffectedEvents() => AssertAuditFailureNotifiesAsync(
+        notifiesPrevious: false,
+        (service, next) => service.SaveEventSettingsAsync(
+            MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate }));
+
+    [HumansFact]
+    public Task SaveTimeZone_AuditFailure_StillNotifiesAffectedEvents() => AssertAuditFailureNotifiesAsync(
+        notifiesPrevious: true,
+        (service, _) => service.SaveTimeZoneAsync("Atlantic/Canary"));
+
+    [HumansFact]
+    public Task ActivateEventSettings_AuditFailure_StillNotifiesAffectedEvents() => AssertAuditFailureNotifiesAsync(
+        notifiesPrevious: true,
+        (service, next) => service.ActivateEventSettingsAsync(next.Id));
+
+    private async Task AssertAuditFailureNotifiesAsync(bool notifiesPrevious, Func<Service, EventSettings, Task> write)
     {
         var previous = MakeEntity(Guid.NewGuid());
         var next = MakeEntity(Guid.NewGuid(), isActive: false);
@@ -241,26 +265,15 @@ public sealed class ServiceTests
         _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Actor)
             .Returns(Task.FromException(failure));
         var service = BuildSut();
-        Func<Task> write = operation switch
-        {
-            "save" => async () =>
-            {
-                await service.SaveEventSettingsAsync(
-                MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate });
-            }
-            ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary"); }
-            ,
-            _ => async () => { await service.ActivateEventSettingsAsync(next.Id); }
-            ,
-        };
 
-        (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
+        Func<Task> act = () => write(service, next);
+
+        (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         foreach (var listener in new[] { _listenerOne, _listenerTwo })
         {
             listener.Received(1).EventSettingsChanged(next.Id);
-            if (!string.Equals(operation, "save", StringComparison.Ordinal))
+            if (notifiesPrevious)
                 listener.Received(1).EventSettingsChanged(previous.Id);
         }
     }
@@ -308,7 +321,7 @@ public sealed class ServiceTests
     {
         var read = () => BuildSut().GetActiveEventSettings();
 
-        read.Should().Throw<NotSupportedException>();
+        read.Should().Throw<NotSupportedException>().WithMessage("*CachingSettingsService*");
     }
 
     [HumansFact]

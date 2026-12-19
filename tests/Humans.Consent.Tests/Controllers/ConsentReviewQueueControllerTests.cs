@@ -113,11 +113,20 @@ public class ConsentReviewQueueControllerTests
         ctrl.TempData[slot].Should().Be(expectedKey);
     }
 
-    [HumansTheory]
-    [InlineData("clear")]
-    [InlineData("flag")]
-    [InlineData("reject")]
-    public async Task OversizedReviewText_ShowsSpecificRefusal(string action)
+    [HumansFact]
+    public Task Clear_OversizedText_ShowsSpecificRefusal() =>
+        AssertOversizedRefusalAsync((c, id) => c.Clear(id, "text"));
+
+    [HumansFact]
+    public Task Flag_OversizedText_ShowsSpecificRefusal() =>
+        AssertOversizedRefusalAsync((c, id) => c.Flag(id, "text"));
+
+    [HumansFact]
+    public Task Reject_OversizedText_ShowsSpecificRefusal() =>
+        AssertOversizedRefusalAsync((c, id) => c.Reject(id, "text"));
+
+    private async Task AssertOversizedRefusalAsync(
+        Func<ConsentReviewQueueController, Guid, Task<IActionResult>> action)
     {
         var refusal = new OnboardingResult(false, "ReviewTextTooLong");
         _queue.ClearAsync(_subjectId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
@@ -125,20 +134,14 @@ public class ConsentReviewQueueControllerTests
         _onboarding.RejectSignupAsync(_subjectId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
         var controller = BuildSut();
 
-        var result = action switch
-        {
-            "clear" => await controller.Clear(_subjectId, "text"),
-            "flag" => await controller.Flag(_subjectId, "text"),
-            "reject" => await controller.Reject(_subjectId, "text"),
-            _ => throw new ArgumentOutOfRangeException(nameof(action)),
-        };
+        var result = await action(controller, _subjectId);
 
         result.Should().BeOfType<RedirectToActionResult>();
         controller.TempData["ErrorMessage"].Should().Be("Review text must be 4,000 characters or fewer.");
         controller.TempData.ContainsKey("SuccessMessage").Should().BeFalse();
     }
 
-    private ConsentReviewQueueController BuildSut(bool signedIn = true)
+    private ConsentReviewQueueController BuildSut()
     {
         var ctrl = new ConsentReviewQueueController(
             _userService,
@@ -147,9 +150,7 @@ public class ConsentReviewQueueControllerTests
             _localizer,
             _sharedLocalizer);
 
-        var identity = signedIn
-            ? new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _reviewerId.ToString())], "test")
-            : new ClaimsIdentity();
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _reviewerId.ToString())], "test");
 
         var http = new DefaultHttpContext
         {

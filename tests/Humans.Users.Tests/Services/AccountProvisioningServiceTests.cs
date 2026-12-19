@@ -50,7 +50,7 @@ public class AccountProvisioningServiceTests
             return Task.FromResult(true);
         }
 
-        // --- Methods not exercised by these tests ---
+        // Not exercised by these tests.
         public Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<bool> SetPreferredLanguageAsync(Guid userId, string preferredLanguage, CancellationToken ct = default) =>
@@ -364,30 +364,42 @@ public class AccountProvisioningServiceTests
             NullLogger<AccountProvisioningService>.Instance);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("Identity")]
-    [Xunit.InlineData("Email")]
-    [Xunit.InlineData("Profile")]
-    public async Task ReplaceUnverified_ProvisioningFails_RollsBack(string stage)
+    [HumansFact]
+    public async Task ReplaceUnverified_IdentityFails_RollsBack()
     {
         var row = SeedPendingReplacement();
-        switch (stage)
-        {
-            case "Identity":
-                _userManager.CreateAsync(Arg.Any<User>()).Returns(IdentityResult.Failed(new IdentityError { Description = "Rejected" }));
-                break;
-            case "Email": _userEmailFake.ThrowOnAddProvisioned = true; break;
-            case "Profile":
-                _userService.EnsureStubProfileAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-                    .ThrowsAsync(new InvalidOperationException("Profile creation failed"));
-                break;
-        }
+        _userManager.CreateAsync(Arg.Any<User>()).Returns(IdentityResult.Failed(new IdentityError { Description = "Rejected" }));
+
+        await AssertReplaceRollsBackAsync(row, "*Failed to create account*Rejected*");
+    }
+
+    [HumansFact]
+    public async Task ReplaceUnverified_EmailFails_RollsBack()
+    {
+        var row = SeedPendingReplacement();
+        _userEmailFake.ThrowOnAddProvisioned = true;
+
+        await AssertReplaceRollsBackAsync(row, "Email creation failed");
+    }
+
+    [HumansFact]
+    public async Task ReplaceUnverified_ProfileFails_RollsBack()
+    {
+        var row = SeedPendingReplacement();
+        _userService.EnsureStubProfileAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("Profile creation failed"));
+
+        await AssertReplaceRollsBackAsync(row, "Profile creation failed");
+    }
+
+    private async Task AssertReplaceRollsBackAsync(UserEmail row, string message)
+    {
         _userInfoRefresher.RefreshAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>())
             .Returns(_ => { Transaction.Current.Should().BeNull(); return Task.CompletedTask; });
 
         Func<Task> act = () => _service.ReplaceUnverifiedEmailAsync(
             row.UserId, row.Id, row.Email, "Victim", ContactSource.TicketTailor);
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage(message);
 
         _userEmailFake.All.Should().ContainSingle().Which.Should().BeSameAs(row);
         _userRepo.All.Should().ContainSingle().Which.Id.Should().Be(row.UserId);
@@ -475,7 +487,7 @@ public class AccountProvisioningServiceTests
         var plannedEmailId = string.Equals(change, "Missing", StringComparison.Ordinal) ? Guid.NewGuid() : row.Id;
         Func<Task> act = () => _service.ReplaceUnverifiedEmailAsync(
             row.UserId, plannedEmailId, row.Email, "Victim", ContactSource.MailerLite);
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*replacement plan is stale*");
         _userEmailFake.All.Should().Contain(row);
         _userEmailFake.All.Should().HaveCount(string.Equals(change, "Ambiguous", StringComparison.Ordinal) ? 2 : 1);
         await _userEmailService.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
@@ -758,7 +770,8 @@ public class AccountProvisioningServiceTests
         Func<Task> import = async () => await _service.FindOrCreateUserByEmailAsync(
             "atomic@example.org", "Imported", ContactSource.MailerLite);
 
-        await import.Should().ThrowAsync<InvalidOperationException>();
+        await import.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage(profileFailure ? "profile save unavailable" : "Email creation failed");
 
         _userRepo.All.Should().BeEmpty();
         _userEmailFake.All.Should().BeEmpty();
@@ -814,7 +827,7 @@ public class AccountProvisioningServiceTests
         }
 
         Func<Task> first = ProvisionAsync;
-        await first.Should().ThrowAsync<InvalidOperationException>();
+        await first.Should().ThrowAsync<InvalidOperationException>().WithMessage("profile save unavailable");
         var persistedUser = _userRepo.All.Should().ContainSingle().Which;
         _userEmailFake.All.Should().ContainSingle().Which.UserId.Should().Be(persistedUser.Id);
         profiles.Should().BeEmpty();

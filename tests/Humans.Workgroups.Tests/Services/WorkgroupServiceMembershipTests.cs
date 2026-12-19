@@ -69,20 +69,44 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         else (await db.Workgroups.FindAsync([group.Id]))!.Deliverable.Should().Be("Changed deliverable");
     }
 
-    [HumansTheory]
-    [InlineData("add")]
-    [InlineData("approve")]
-    [InlineData("leave")]
-    [InlineData("handover")]
-    [InlineData("coordinators")]
-    [InlineData("appoint")]
-    public async Task Membership_LogSaveFailure_LeavesRosterUnchanged(string action)
+    [HumansFact]
+    public Task Add_LogSaveFailure_LeavesRosterUnchanged() => AssertLogSaveFailureAsync(
+        memberJoined: false, pending: false,
+        (service, coordinator, member, group) => service.As(Caller, coordinator).AddMemberAsync(group, member));
+
+    [HumansFact]
+    public Task Approve_LogSaveFailure_LeavesRosterUnchanged() => AssertLogSaveFailureAsync(
+        memberJoined: true, pending: true,
+        (service, coordinator, member, group) => service.As(Caller, coordinator).ApproveMemberAsync(group, member));
+
+    [HumansFact]
+    public Task Leave_LogSaveFailure_LeavesRosterUnchanged() => AssertLogSaveFailureAsync(
+        memberJoined: true, pending: false,
+        (service, _, member, group) => service.As(Caller, member).LeaveAsync(group, null));
+
+    [HumansFact]
+    public Task Handover_LogSaveFailure_LeavesRosterUnchanged() => AssertLogSaveFailureAsync(
+        memberJoined: true, pending: false,
+        (service, coordinator, member, group) => service.As(Caller, coordinator).LeaveAsync(group, member));
+
+    [HumansFact]
+    public Task SetCoordinators_LogSaveFailure_LeavesRosterUnchanged() => AssertLogSaveFailureAsync(
+        memberJoined: true, pending: false,
+        (service, coordinator, member, group) => service.As(Caller, coordinator).SetCoordinatorsAsync(group, [member]));
+
+    [HumansFact]
+    public Task AppointCoordinators_LogSaveFailure_LeavesRosterUnchanged() => AssertLogSaveFailureAsync(
+        memberJoined: true, pending: false,
+        (service, coordinator, member, group) => service.As(Caller, coordinator).AppointCoordinatorsAsync(group, [member]));
+
+    private async Task AssertLogSaveFailureAsync(
+        bool memberJoined, bool pending, Func<WorkgroupService, Guid, Guid, Guid, Task> write)
     {
         var group = await SeedWorkgroupAsync();
         var coordinator = group.Members.Single().UserId;
         var member = SeedUser("Member");
-        if (action is "approve" or "leave" or "handover" or "coordinators" or "appoint")
-            await AddMemberAsync(group.Id, member, isPending: string.Equals(action, "approve", StringComparison.Ordinal));
+        if (memberJoined)
+            await AddMemberAsync(group.Id, member, isPending: pending);
         await using var beforeDb = OpenContext();
         var before = await beforeDb.Members.AsNoTracking().Where(m => m.WorkgroupId == group.Id)
             .Select(m => new { m.Id, m.UserId, m.Role, m.LeftAt, m.IsPending, m.JoinedAt }).ToListAsync();
@@ -90,15 +114,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
                 (DbContextOptions<WorkgroupsDbContext>)Db.GetService<IDbContextOptions>())
             .AddInterceptors(new FailMembershipLogSave()).Options;
         var service = NewService(new WorkgroupRepository(new TestDbContextFactory<WorkgroupsDbContext>(options)));
-        Func<Task> mutate = action switch
-        {
-            "add" => () => service.As(Caller, coordinator).AddMemberAsync(group.Id, member),
-            "approve" => () => service.As(Caller, coordinator).ApproveMemberAsync(group.Id, member),
-            "leave" => () => service.As(Caller, member).LeaveAsync(group.Id, null),
-            "handover" => () => service.As(Caller, coordinator).LeaveAsync(group.Id, member),
-            "appoint" => () => service.As(Caller, coordinator).AppointCoordinatorsAsync(group.Id, [member]),
-            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member]),
-        };
+        Func<Task> mutate = () => write(service, coordinator, member, group.Id);
 
         await mutate.Should().ThrowAsync<IOException>();
 
@@ -122,18 +138,41 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         }
     }
 
-    [HumansTheory]
-    [InlineData("join")]
-    [InlineData("leave")]
-    [InlineData("handover")]
-    [InlineData("coordinators")]
-    [InlineData("appoint")]
-    public async Task Membership_CommittedWriteFinishesAfterRequestCancellation(string action)
+    private enum Outcome { Join, Leave, Handover, Coordinators }
+
+    [HumansFact]
+    public Task Join_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        Outcome.Join, memberJoined: false,
+        (service, _, member, group, ct) => service.As(Caller, member).JoinAsync(group, ct));
+
+    [HumansFact]
+    public Task Leave_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        Outcome.Leave, memberJoined: true,
+        (service, _, member, group, ct) => service.As(Caller, member).LeaveAsync(group, null, ct: ct));
+
+    [HumansFact]
+    public Task Handover_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        Outcome.Handover, memberJoined: true,
+        (service, coordinator, member, group, ct) => service.As(Caller, coordinator).LeaveAsync(group, member, ct: ct));
+
+    [HumansFact]
+    public Task SetCoordinators_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        Outcome.Coordinators, memberJoined: true,
+        (service, coordinator, member, group, ct) => service.As(Caller, coordinator).SetCoordinatorsAsync(group, [member], ct: ct));
+
+    [HumansFact]
+    public Task AppointCoordinators_CommittedWriteFinishesAfterCancellation() => AssertCommittedWriteAsync(
+        Outcome.Coordinators, memberJoined: true,
+        (service, coordinator, member, group, ct) => service.As(Caller, coordinator).AppointCoordinatorsAsync(group, [member], ct: ct));
+
+    private async Task AssertCommittedWriteAsync(
+        Outcome outcome, bool memberJoined,
+        Func<WorkgroupService, Guid, Guid, Guid, CancellationToken, Task> write)
     {
         var group = await SeedWorkgroupAsync();
         var coordinator = group.Members.Single().UserId;
         var member = SeedUser("Member");
-        if (!string.Equals(action, "join", StringComparison.Ordinal)) await AddMemberAsync(group.Id, member);
+        if (memberJoined) await AddMemberAsync(group.Id, member);
         using var cancellation = new CancellationTokenSource();
         var real = new WorkgroupRepository(DbFactory);
         var repository = Substitute.For<IWorkgroupRepository>();
@@ -158,27 +197,20 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         repository.AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), Arg.Any<CancellationToken>())
             .Returns(c => real.AddLogEntryAsync(c.Arg<WorkgroupLogEntry>(), c.Arg<CancellationToken>()));
         var service = NewService(repository);
-        Func<Task> mutate = action switch
-        {
-            "join" => () => service.As(Caller, member).JoinAsync(group.Id, cancellation.Token),
-            "leave" => () => service.As(Caller, member).LeaveAsync(group.Id, null, ct: cancellation.Token),
-            "handover" => () => service.As(Caller, coordinator).LeaveAsync(group.Id, member, ct: cancellation.Token),
-            "appoint" => () => service.As(Caller, coordinator).AppointCoordinatorsAsync(group.Id, [member], ct: cancellation.Token),
-            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member], ct: cancellation.Token),
-        };
+        Func<Task> mutate = () => write(service, coordinator, member, group.Id, cancellation.Token);
 
         await mutate.Should().NotThrowAsync();
 
         await using var db = OpenContext();
         var entries = await db.LogEntries.Where(e => e.WorkgroupId == group.Id).ToListAsync();
-        entries.Should().HaveCount(action switch { "handover" => 2, "join" => 0, _ => 1 });
+        entries.Should().HaveCount(outcome switch { Outcome.Handover => 2, Outcome.Join => 0, _ => 1 });
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
-        if (string.Equals(action, "join", StringComparison.Ordinal))
+        if (outcome == Outcome.Join)
         {
             NotificationCalls().Should().BeEmpty();
             await GoogleSync.DidNotReceive().RequestSyncAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         }
-        else if (action is "coordinators" or "appoint")
+        else if (outcome == Outcome.Coordinators)
         {
             AuditLog.ReceivedCalls().Should().ContainSingle();
             NotificationCalls().Should().ContainSingle().Which.GetArguments()
@@ -189,16 +221,27 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         }
         else
             await GoogleSync.Received(1).RequestSyncAsync(group.DriveFolderId!, CancellationToken.None);
-        if (string.Equals(action, "handover", StringComparison.Ordinal))
+        if (outcome == Outcome.Handover)
             AuditLog.ReceivedCalls().Should().ContainSingle();
     }
 
-    [HumansTheory]
-    [InlineData("leave")]
-    [InlineData("handover")]
-    [InlineData("coordinators")]
-    [InlineData("appoint")]
-    public async Task Membership_NamePreparationFailure_ChangesNothing(string action)
+    [HumansFact]
+    public Task Leave_NamePreparationFailure_ChangesNothing() => AssertNameFailureAsync(
+        (service, _, member, group) => service.As(Caller, member).LeaveAsync(group, null));
+
+    [HumansFact]
+    public Task Handover_NamePreparationFailure_ChangesNothing() => AssertNameFailureAsync(
+        (service, coordinator, member, group) => service.As(Caller, coordinator).LeaveAsync(group, member));
+
+    [HumansFact]
+    public Task SetCoordinators_NamePreparationFailure_ChangesNothing() => AssertNameFailureAsync(
+        (service, coordinator, member, group) => service.As(Caller, coordinator).SetCoordinatorsAsync(group, [member]));
+
+    [HumansFact]
+    public Task AppointCoordinators_NamePreparationFailure_ChangesNothing() => AssertNameFailureAsync(
+        (service, coordinator, member, group) => service.As(Caller, coordinator).AppointCoordinatorsAsync(group, [member]));
+
+    private async Task AssertNameFailureAsync(Func<WorkgroupService, Guid, Guid, Guid, Task> write)
     {
         var group = await SeedWorkgroupAsync();
         var coordinator = group.Members.Single().UserId;
@@ -213,13 +256,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var before = await beforeContext.Members.Where(m => m.WorkgroupId == group.Id)
             .AsNoTracking().ToListAsync();
         var service = NewService();
-        Func<Task> mutate = action switch
-        {
-            "leave" => () => service.As(Caller, member).LeaveAsync(group.Id, null),
-            "handover" => () => service.As(Caller, coordinator).LeaveAsync(group.Id, member),
-            "appoint" => () => service.As(Caller, coordinator).AppointCoordinatorsAsync(group.Id, [member]),
-            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member]),
-        };
+        Func<Task> mutate = () => write(service, coordinator, member, group.Id);
 
         (await mutate.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
@@ -242,11 +279,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         foreach (var id in others)
             await AddMemberAsync(workgroup.Id, id);
 
-        var wanted = count switch
-        {
-            0 => (IReadOnlyList<Guid>)[],
-            _ => [coordinator, .. others],
-        };
+        IReadOnlyList<Guid> wanted = [.. new[] { coordinator }.Concat(others).Take(count)];
 
         var act = () => NewService().As(Caller, coordinator).SetCoordinatorsAsync(workgroup.Id, wanted);
 
@@ -554,11 +587,20 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         (await OpenContext().Members.SingleAsync(m => m.UserId == coordinator)).LeftAt.Should().BeNull();
     }
 
-    [HumansTheory]
-    [InlineData("close")]
-    [InlineData("withdraw")]
-    [InlineData("done")]
-    public async Task EndingOrWithdrawingTheGroup_ClosesItsPendingRequests(string action)
+    [HumansFact]
+    public Task Close_ClosesItsPendingRequests() => AssertPendingClosedAsync(
+        (service, _, workgroup) => service.As(Caller, SeedUser("Secretary")).CloseAsync(workgroup, "Quiet"));
+
+    [HumansFact]
+    public Task Withdraw_ClosesItsPendingRequests() => AssertPendingClosedAsync(
+        (service, _, workgroup) => service.As(Caller, SeedUser("Secretary")).WithdrawAsync(workgroup, "Withdrawn"));
+
+    [HumansFact]
+    public Task MarkDone_ClosesItsPendingRequests() => AssertPendingClosedAsync(
+        (service, coordinator, workgroup) => service.As(Caller, coordinator).MarkDoneAsync(workgroup, WorkgroupDormantReason.Delivered));
+
+    private async Task AssertPendingClosedAsync(
+        Func<WorkgroupService, Guid, Guid, Task<WorkgroupMutationResult>> end)
     {
         var workgroup = await SeedWorkgroupAsync();
         var coordinator = workgroup.Members.Single().UserId;
@@ -566,12 +608,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
         var service = NewService();
 
-        var result = action switch
-        {
-            "close" => await service.As(Caller, SeedUser("Secretary")).CloseAsync(workgroup.Id, "Quiet"),
-            "withdraw" => await service.As(Caller, SeedUser("Secretary")).WithdrawAsync(workgroup.Id, "Withdrawn"),
-            _ => await service.As(Caller, coordinator).MarkDoneAsync(workgroup.Id, WorkgroupDormantReason.Delivered),
-        };
+        var result = await end(service, coordinator, workgroup.Id);
 
         result.Refusal.Should().BeNull();
         (await OpenContext().Members.SingleAsync(m => m.UserId == requester)).LeftAt.Should().NotBeNull();

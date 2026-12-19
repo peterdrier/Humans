@@ -319,25 +319,23 @@ public sealed class SurveyAdminControllerTests
         sut.TempData.Should().NotContainKey(TempDataKeys.SuccessMessage);
     }
 
+    public static Xunit.TheoryData<Exception> TranslationFailures => new()
+    {
+        new InvalidOperationException("Private translation diagnostic"),
+        new IOException("Private translation diagnostic"),
+        new HttpRequestException("Private translation diagnostic"),
+        new OperationCanceledException("Private translation diagnostic"),
+    };
+
     [HumansTheory]
-    [Xunit.InlineData("validation")]
-    [Xunit.InlineData("io")]
-    [Xunit.InlineData("http")]
-    [Xunit.InlineData("provider-cancellation")]
-    public async Task FillTranslations_Fails_ReportsError(string failureKind)
+    [Xunit.MemberData(nameof(TranslationFailures))]
+    public async Task FillTranslations_Fails_ReportsError(Exception failure)
     {
         var actor = Guid.NewGuid();
         var id = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
         surveys.GetForEditAsync(id, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(id, SurveyStatus.Draft, Editable("Mine"), actor));
-        Exception failure = failureKind switch
-        {
-            "io" => new IOException("Private translation diagnostic"),
-            "http" => new HttpRequestException("Private translation diagnostic"),
-            "provider-cancellation" => new OperationCanceledException("Private translation diagnostic"),
-            _ => new InvalidOperationException("Private translation diagnostic"),
-        };
         surveys.PreFillTranslationsAsync(id, Arg.Any<IReadOnlyList<string>>())
             .Returns<int>(_ => throw failure);
         var localizer = SpanishLocalizer();
@@ -1152,13 +1150,23 @@ public sealed class SurveyAdminControllerTests
         sut.TempData.Should().NotContainKey(TempDataKeys.SuccessMessage);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("intro")]
-    [Xunit.InlineData("page")]
-    [Xunit.InlineData("thank-you")]
-    [Xunit.InlineData("email")]
-    [Xunit.InlineData("send-email")]
-    public async Task Preview_NonOwner_IsDenied(string route)
+    [HumansFact]
+    public Task Preview_NonOwner_IsDenied() => AssertPreviewDeniedAsync((sut, id, _) => sut.Preview(id, "en"));
+
+    [HumansFact]
+    public Task PreviewPage_NonOwner_IsDenied() => AssertPreviewDeniedAsync((sut, id, _) => sut.PreviewPage(id, "en", null));
+
+    [HumansFact]
+    public Task PreviewThankYou_NonOwner_IsDenied() => AssertPreviewDeniedAsync((sut, id, _) => sut.PreviewThankYou(id, "en"));
+
+    [HumansFact]
+    public Task PreviewEmail_NonOwner_IsDenied() => AssertPreviewDeniedAsync((sut, id, emails) => sut.PreviewEmail(id, emails));
+
+    [HumansFact]
+    public Task SendPreviewEmail_NonOwner_IsDenied() => AssertPreviewDeniedAsync((sut, id, emails) => sut.SendPreviewEmail(id, emails));
+
+    private async Task AssertPreviewDeniedAsync(
+        Func<SurveyAdminController, Guid, ISurveyPreviewEmailService, Task<IActionResult>> preview)
     {
         // Rehearsal reads the whole survey back, Drafts included — opening it to authors must not
         // open it to everyone with an account.
@@ -1171,14 +1179,7 @@ public sealed class SurveyAdminControllerTests
         var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: strangerId);
 
         var previewEmails = Substitute.For<ISurveyPreviewEmailService>();
-        var result = route switch
-        {
-            "page" => await sut.PreviewPage(surveyId, "en", null),
-            "thank-you" => await sut.PreviewThankYou(surveyId, "en"),
-            "email" => await sut.PreviewEmail(surveyId, previewEmails),
-            "send-email" => await sut.SendPreviewEmail(surveyId, previewEmails),
-            _ => await sut.Preview(surveyId, "en"),
-        };
+        var result = await preview(sut, surveyId, previewEmails);
 
         result.Should().BeOfType<ForbidResult>();
         previewEmails.ReceivedCalls().Should().BeEmpty();

@@ -71,7 +71,7 @@ public class CreditorMergeTests
         return await ctx.HoldedCreditorContacts.AsNoTracking().ToListAsync();
     }
 
-    private Task<string> PushAsync(string? seedContactId = null, int? seedAccountNum = null) =>
+    private Task<string> PushAsync(string? seedContactId, int? seedAccountNum) =>
         MakeService().EnsureCreditorContactAsync(
             _survivor, "Ana Ruiz", null, null, seedContactId, seedAccountNum, "TestJob");
 

@@ -225,7 +225,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_SharedGoogleIdGroupErrors_NoRowInGroupIsDeactivated()
+    public async Task DriveReconcileAllAsync_SharedIdGroupErrors_DeactivatesNoRow()
     {
         var teamId1 = Guid.NewGuid();
         var teamId2 = Guid.NewGuid();
@@ -277,7 +277,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_DriveFolderPass_DoesNotDeactivateGroupOrDriveFileRowsForSameTeam()
+    public async Task DriveReconcileAllAsync_FolderPass_KeepsOtherRowTypesActive()
     {
         var teamId = Guid.NewGuid();
 
@@ -332,7 +332,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansTheory]
     [InlineData((int)SyncMode.AddOnly)]
     [InlineData((int)SyncMode.None)]
-    public async Task DriveReconcileAllAsync_WhenNotAddAndRemove_DoesNotDeactivateOrRevoke(int modeValue)
+    public async Task DriveReconcileAllAsync_NonRemovingMode_NeitherDeactivatesNorRevokes(int modeValue)
     {
         var mode = (SyncMode)modeValue;
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())

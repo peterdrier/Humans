@@ -101,18 +101,18 @@ public class BackdoorFinanceControllerTests
         _expenses.GetHoldedTimelineAsync(report.Id, Arg.Any<CancellationToken>()).Returns(timeline ?? Timeline());
 
     private static ExpenseReportDto Report(
-        Guid? id = null, Guid? submitterUserId = null, string iban = "ES7921000813610123456789",
-        ExpenseReportStatus status = ExpenseReportStatus.Submitted, decimal total = 100m) => new()
+        Guid? submitterUserId = null,
+        ExpenseReportStatus status = ExpenseReportStatus.Submitted) => new()
         {
-            Id = id ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             SubmitterUserId = submitterUserId ?? Guid.NewGuid(),
             HoldedAccountNumber = 0,
             BudgetCategoryId = Guid.NewGuid(),
             BudgetYearId = Guid.NewGuid(),
             Status = status,
             PayeeName = "Ana Torres",
-            PayeeIban = iban,
-            Total = total,
+            PayeeIban = "ES7921000813610123456789",
+            Total = 100m,
             SubmittedAt = Instant.FromUtc(2026, 5, 1, 9, 0),
             CreatedAt = Instant.FromUtc(2026, 4, 30, 9, 0),
             UpdatedAt = Instant.FromUtc(2026, 5, 1, 9, 0),

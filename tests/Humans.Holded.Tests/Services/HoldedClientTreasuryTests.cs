@@ -424,7 +424,7 @@ public class HoldedClientTreasuryTests
     /// there is no <c>date</c> key). A null <paramref name="status"/> omits the key; a null date is a
     /// JSON null, the shape Holded uses for an absent value.</summary>
     private static string Line(
-        string id, string amount, string? status, string? booking = "2026-08-18T00:00:00+00:00",
+        string id, string amount, string? status, string? booking,
         string? value = "2026-08-18T00:00:00+00:00",
         string description = "Transferencia nobodies collective asociacion", string origin = "afterbanks")
     {

@@ -198,7 +198,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Roster_IsNeverRecomputed_LateAsociadoIsNotOnItAndCannotVote()
+    public async Task Roster_IsNeverRecomputed_LateAsociadoCannotVote()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var earlyAsociado = Guid.NewGuid();
@@ -225,7 +225,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Roster_IsNeverRecomputed_MemberWhoLostTermMidVoteKeepsTheirBallot()
+    public async Task Roster_IsNeverRecomputed_LostTermMemberKeepsBallot()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var asociado = Guid.NewGuid();

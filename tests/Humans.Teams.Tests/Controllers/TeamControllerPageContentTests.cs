@@ -139,24 +139,57 @@ public class TeamControllerPageContentTests
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Roles");
     }
 
-    [HumansTheory]
-    [InlineData("create", false)]
-    [InlineData("create-group", false)]
-    [InlineData("edit", false)]
-    [InlineData("delete", false)]
-    [InlineData("create", true)]
-    [InlineData("create-database", true)]
-    [InlineData("create-dependency", true)]
-    [InlineData("edit", true)]
-    [InlineData("edit-database", true)]
-    [InlineData("edit-dependency", true)]
-    [InlineData("edit-slug", false)]
-    [InlineData("edit-custom", false)]
-    [InlineData("edit-group", false)]
-    [InlineData("delete", true)]
-    public async Task TeamMutation_RejectionsKeepReasonWithoutStack_AndUnexpectedHandling(
-        string action, bool unexpected)
+    public sealed class TeamMutationCase
     {
+        internal TeamMutationCase(
+            string label, bool unexpected, string kind,
+            Func<TeamController, Guid, TeamFormViewModelBase, Task<IActionResult>> invoke)
+        {
+            Label = label;
+            Unexpected = unexpected;
+            Kind = kind;
+            Invoke = invoke;
+        }
+
+        internal string Label { get; }
+        internal bool Unexpected { get; }
+        internal string Kind { get; }
+        internal Func<TeamController, Guid, TeamFormViewModelBase, Task<IActionResult>> Invoke { get; }
+
+        public override string ToString() => $"{Label} unexpected={Unexpected}";
+    }
+
+    private static TheoryDataRow<TeamMutationCase> CreateRow(string label, bool unexpected) =>
+        new(new TeamMutationCase(label, unexpected, "create", (c, _, model) => c.CreateTeam((CreateTeamViewModel)model)));
+
+    private static TheoryDataRow<TeamMutationCase> EditRow(string label, bool unexpected) =>
+        new(new TeamMutationCase(label, unexpected, "edit", (c, id, model) => c.EditTeam(id, (EditTeamViewModel)model)));
+
+    public static IEnumerable<TheoryDataRow<TeamMutationCase>> TeamMutationRows() =>
+    [
+        CreateRow("create", false),
+        CreateRow("create-group", false),
+        EditRow("edit", false),
+        new(new TeamMutationCase("delete", false, "delete", (c, id, _) => c.DeleteTeam(id))),
+        CreateRow("create", true),
+        CreateRow("create-database", true),
+        CreateRow("create-dependency", true),
+        EditRow("edit", true),
+        EditRow("edit-database", true),
+        EditRow("edit-dependency", true),
+        EditRow("edit-slug", false),
+        EditRow("edit-custom", false),
+        EditRow("edit-group", false),
+        new(new TeamMutationCase("delete", true, "delete", (c, id, _) => c.DeleteTeam(id))),
+    ];
+
+    [HumansTheory]
+    [MemberData(nameof(TeamMutationRows))]
+    public async Task TeamMutation_RejectionsKeepReasonWithoutStack_AndUnexpectedHandling(TeamMutationCase scenario)
+    {
+        var unexpected = scenario.Unexpected;
+        var action = scenario.Kind;
+        var editCase = scenario.Label;
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var teams = Substitute.For<ITeamManagementService>();
         var logger = Substitute.For<ILogger<TeamController>>();
@@ -165,9 +198,6 @@ public class TeamControllerPageContentTests
             .Returns(AuthorizationResult.Success());
         var teamId = Guid.NewGuid();
         const string reason = "The team hierarchy does not permit this change";
-        var editCase = action;
-        if (action.StartsWith("edit-", StringComparison.Ordinal)) action = "edit";
-        if (action.StartsWith("create-", StringComparison.Ordinal)) action = "create";
         var conflict = editCase switch
         {
             "edit-slug" => Humans.Teams.Data.TeamUpdateConflict.SlugTaken,
@@ -213,12 +243,7 @@ public class TeamControllerPageContentTests
         TeamFormViewModelBase model = string.Equals(action, "create", StringComparison.Ordinal)
             ? new CreateTeamViewModel { Name = "Alpha" }
             : new EditTeamViewModel { Id = teamId, Name = "Alpha", IsActive = true };
-        Task<IActionResult> MutateAsync() => action switch
-        {
-            "create" => controller.CreateTeam((CreateTeamViewModel)model),
-            "edit" => controller.EditTeam(teamId, (EditTeamViewModel)model),
-            _ => controller.DeleteTeam(teamId),
-        };
+        Task<IActionResult> MutateAsync() => scenario.Invoke(controller, teamId, model);
 
         if (unexpected)
         {
@@ -485,15 +510,42 @@ public class TeamControllerPageContentTests
                 .All(ct => ct == CancellationToken.None));
     }
 
-    [HumansTheory]
-    [InlineData("Join", false)]
-    [InlineData("Join", true)]
-    [InlineData("Leave", false)]
-    [InlineData("Leave", true)]
-    [InlineData("Withdraw", false)]
-    [InlineData("Withdraw", true)]
-    public async Task MemberActionErrors_LocalizeRefusalsAndPropagateDependencyFailures(string action, bool unknown)
+    public sealed class MemberActionCase
     {
+        internal MemberActionCase(
+            string name, bool unknown, string key, Func<TeamController, string, Guid, Task<IActionResult>> invoke)
+        {
+            Name = $"{name} unknown={unknown}";
+            Unknown = unknown;
+            Key = key;
+            Invoke = invoke;
+        }
+
+        internal string Name { get; }
+        internal bool Unknown { get; }
+        internal string Key { get; }
+        internal Func<TeamController, string, Guid, Task<IActionResult>> Invoke { get; }
+
+        public override string ToString() => Name;
+    }
+
+    public static IEnumerable<TheoryDataRow<MemberActionCase>> MemberActionRows() =>
+    [
+        .. new[] { false, true }.SelectMany(unknown => new TheoryDataRow<MemberActionCase>[]
+        {
+            new(new MemberActionCase("Join", unknown, unknown ? "Teams_NotMember" : "Teams_Team_AlreadyPendingRequest",
+                (c, slug, teamId) => c.Join(slug, new JoinTeamViewModel { TeamId = teamId }))),
+            new(new MemberActionCase("Leave", unknown, "Teams_NotMember", (c, slug, _) => c.Leave(slug))),
+            new(new MemberActionCase("Withdraw", unknown, unknown ? "Teams_NotMember" : "Teams_RequestNotFound",
+                (c, _, _) => c.WithdrawRequest(Guid.NewGuid()))),
+        }),
+    ];
+
+    [HumansTheory]
+    [MemberData(nameof(MemberActionRows))]
+    public async Task MemberActionErrors_LocalizeRefusalsAndPropagateDependencyFailures(MemberActionCase scenario)
+    {
+        var unknown = scenario.Unknown;
         var originalCulture = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es");
         try
@@ -507,12 +559,7 @@ public class TeamControllerPageContentTests
                 false, false, false, false, Instant.MinValue, []);
             var teams = Substitute.For<ITeamManagementService>();
             teams.GetTeamBySlugAsync(team.Slug, Arg.Any<CancellationToken>()).Returns(team);
-            var key = unknown ? "Teams_NotMember" : action switch
-            {
-                "Join" => "Teams_Team_AlreadyPendingRequest",
-                "Leave" => "Teams_NotMember",
-                _ => "Teams_RequestNotFound",
-            };
+            var key = scenario.Key;
             teams.JoinTeamAsync(team.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>())
                 .Returns(unknown
                     ? Task.FromException<TeamJoinResult>(new InvalidOperationException(key))
@@ -542,12 +589,7 @@ public class TeamControllerPageContentTests
                 Url = Substitute.For<IUrlHelper>(),
             };
 
-            Task<IActionResult> ActAsync() => action switch
-            {
-                "Join" => controller.Join(team.Slug, new JoinTeamViewModel { TeamId = team.Id }),
-                "Leave" => controller.Leave(team.Slug),
-                _ => controller.WithdrawRequest(Guid.NewGuid()),
-            };
+            Task<IActionResult> ActAsync() => scenario.Invoke(controller, team.Slug, team.Id);
 
             if (unknown)
             {

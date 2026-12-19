@@ -77,8 +77,8 @@ public class TombstoneStateHandoverTests(HumansTestDatabase database) : Integrat
         await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, admin, TestContext.Current.CancellationToken);
     }
 
-    private async Task<string?> StateAsync(Guid id) =>
-        await ScalarAsync($"""SELECT "State" FROM users WHERE "Id" = '{id}'""");
+    private Task<string?> StateAsync(Guid id) =>
+        ScalarAsync($"""SELECT "State" FROM users WHERE "Id" = '{id}'""");
 
     private async Task<string?> ScalarAsync(string sql)
     {

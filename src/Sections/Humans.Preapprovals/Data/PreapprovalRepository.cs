@@ -11,11 +11,11 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
     public async Task<IReadOnlyList<PreapprovalProgram>> GetProgramsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ProgramsWithChildren(ctx).ToListAsync(ct), ct);
 
-    public async Task<PreapprovalProgram?> GetProgramAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ProgramsWithChildren(ctx).FirstOrDefaultAsync(p => p.Id == id, ct), ct);
+    public Task<PreapprovalProgram?> GetProgramAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ProgramsWithChildren(ctx).FirstOrDefaultAsync(p => p.Id == id, ct), ct);
 
-    public async Task<PreapprovalGrant?> GetGrantAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Grants.AsNoTrackingWithIdentityResolution()
+    public Task<PreapprovalGrant?> GetGrantAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Grants.AsNoTrackingWithIdentityResolution()
             .Include(g => g.Program).ThenInclude(p => p.Managers)
             .FirstOrDefaultAsync(g => g.Id == id, ct), ct);
 
@@ -36,8 +36,8 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
             .Where(g => g.Status == status)
             .ToListAsync(ct), ct);
 
-    public async Task AddProgramAsync(PreapprovalProgram program, CancellationToken ct = default) =>
-        await InsertAsync(program, ct);
+    public Task AddProgramAsync(PreapprovalProgram program, CancellationToken ct = default) =>
+        InsertAsync(program, ct);
 
     public async Task UpdateProgramAsync(
         PreapprovalProgram program, IReadOnlyList<ProgramManager> toAdd, IReadOnlyList<Guid> toRemove,
@@ -91,8 +91,8 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
             .ToListAsync(ct);
     }
 
-    public async Task AddReminderSentAsync(ReminderSent reminder, CancellationToken ct = default) =>
-        await InsertAsync(reminder, ct);
+    public Task AddReminderSentAsync(ReminderSent reminder, CancellationToken ct = default) =>
+        InsertAsync(reminder, ct);
 
     public async Task<bool> HasGrantsForUsersAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
     {
@@ -108,8 +108,8 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
         return await ctx.Managers.AsNoTracking().AnyAsync(m => userIds.Contains(m.UserId), ct);
     }
 
-    public async Task<bool> AnyProgramAcceptsApplicationsAsync(LocalDate today, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Programs.AsNoTracking()
+    public Task<bool> AnyProgramAcceptsApplicationsAsync(LocalDate today, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Programs.AsNoTracking()
             .AnyAsync(p => p.Status == ProgramStatus.Open && p.AcceptsApplications && p.ClaimBy >= today, ct), ct);
 
     public async Task<PreapprovalUserRows> GetRowsForUsersAsync(

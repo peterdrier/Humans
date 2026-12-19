@@ -56,7 +56,7 @@ public sealed class RetentionPeriodJobTests
 
         var act = () => Job(failing, working).ExecuteAsync();
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*retention period deletion failed*");
         await working.Received(1).DeleteOlderThanAsync(Now - Duration.FromDays(30), Arg.Any<CancellationToken>());
         await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(string)!);
     }

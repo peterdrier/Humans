@@ -88,7 +88,8 @@ public class ApplicationTests
         application.MembershipTier.Should().Be(MembershipTier.Volunteer);
 
         var act = application.ValidateTier;
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*Volunteer access does not require an application*");
     }
 
     [HumansFact]

@@ -34,7 +34,7 @@ public sealed class GovernanceViewTests
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(false, false)]
-    public async Task TermStatus_KeepsExpiryWarningButOnlyOffersRenewalWithoutAPendingApplication(bool expired, bool pending)
+    public async Task TermStatus_OffersRenewalOnlyWithoutPendingApplication(bool expired, bool pending)
     {
         using var culture = new CultureScope("en");
         var model = new MemberTermStatusViewModel(MembershipTier.Colaborador,

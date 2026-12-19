@@ -426,28 +426,31 @@ public sealed class StoreControllerRecordPaymentTests
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
-    [HumansTheory]
-    [InlineData("record")]
-    [InlineData("payment-delete")]
-    [InlineData("order-delete")]
-    public async Task Controller_RepositoryFault_IsNotShownAsRefusal(string operation)
+
+    [HumansFact]
+    public Task RecordPayment_RepositoryFault_IsNotShownAsRefusal() =>
+        AssertFaultPropagatesAsync(false,
+            (c, _) => c.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null));
+
+    [HumansFact]
+    public Task DeletePayment_RepositoryFault_IsNotShownAsRefusal() =>
+        AssertFaultPropagatesAsync(true, (c, payment) => c.DeletePayment(_order.Id, payment.Id));
+
+    [HumansFact]
+    public Task Delete_RepositoryFault_IsNotShownAsRefusal() =>
+        AssertFaultPropagatesAsync(false, (c, _) => c.Delete(_order.Id));
+
+    private async Task AssertFaultPropagatesAsync(
+        bool addPayment, Func<StoreController, Payment, Task<IActionResult>> operation)
     {
         var controller = BuildController(RoleNames.Admin);
         var failure = new InvalidOperationException("Private persistence diagnostic");
         var payment = new Payment { Id = Guid.NewGuid(), OrderId = _order.Id, MethodName = PaymentMethod.Stripe };
-        if (string.Equals(operation, "payment-delete", StringComparison.Ordinal)) _order.Payments.Add(payment);
+        if (addPayment) _order.Payments.Add(payment);
         _repo.AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeletePaymentAsync(payment.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeleteOrderAsync(_order.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
-        Func<Task> action = async () =>
-        {
-            _ = operation switch
-            {
-                "record" => await controller.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null),
-                "payment-delete" => await controller.DeletePayment(_order.Id, payment.Id),
-                _ => await controller.Delete(_order.Id),
-            };
-        };
+        Func<Task> action = () => operation(controller, payment);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
         controller.TempData["ErrorMessage"].Should().BeNull();
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));

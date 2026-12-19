@@ -572,19 +572,16 @@ public sealed class CalendarRepositoryTests : IDisposable
         rows[0].OverrideTitle.Should().Be("Moved");
     }
 
-    private static CalendarEvent BuildEvent(
-        Guid? teamId = null,
-        Instant? start = null,
-        Instant? end = null) => new()
-        {
-            Id = Guid.NewGuid(),
-            Title = "Test event",
-            OwningTeamId = teamId ?? Guid.NewGuid(),
-            StartUtc = start ?? Instant.FromUtc(2026, 6, 15, 17, 0),
-            EndUtc = end ?? Instant.FromUtc(2026, 6, 15, 18, 0),
-            IsAllDay = false,
-            CreatedByUserId = Guid.NewGuid(),
-            CreatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
-            UpdatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
-        };
+    private static CalendarEvent BuildEvent() => new()
+    {
+        Id = Guid.NewGuid(),
+        Title = "Test event",
+        OwningTeamId = Guid.NewGuid(),
+        StartUtc = Instant.FromUtc(2026, 6, 15, 17, 0),
+        EndUtc = Instant.FromUtc(2026, 6, 15, 18, 0),
+        IsAllDay = false,
+        CreatedByUserId = Guid.NewGuid(),
+        CreatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
+        UpdatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
+    };
 }

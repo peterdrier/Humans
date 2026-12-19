@@ -14,8 +14,8 @@ public sealed class CampaignsEmailsTests
     private static CampaignCodeEmailRequest Request(
         Guid userId, Guid campaignId,
         string subject = "S {{Name}}", string body = "Hi {{Name}} {{Code}}",
-        string code = "ABC", string? replyTo = "reply@x.com") =>
-        new(userId, campaignId, "zoe@x.com", "Zoe", subject, body, code, replyTo);
+        string code = "ABC") =>
+        new(userId, campaignId, "zoe@x.com", "Zoe", subject, body, code, "reply@x.com");
 
     [HumansFact]
     public void CampaignCode_Headers_CarryReplyTo()

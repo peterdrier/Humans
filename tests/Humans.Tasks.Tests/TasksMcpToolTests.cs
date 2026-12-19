@@ -92,8 +92,6 @@ public sealed class TasksMcpToolTests
 
     private async Task<TaskInfo> StoredAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
 
-    // ---- who sees which tool
-
     [HumansTheory]
     [InlineData(false, false)]
     [InlineData(true, true)]
@@ -141,8 +139,6 @@ public sealed class TasksMcpToolTests
         tools.Where(t => t.ReadOnly).Select(t => t.Name).Should().Equal("tasks");
         tools.Single(t => string.Equals(t.Name, "task_manage", StringComparison.Ordinal)).Destructive.Should().BeTrue();
     }
-
-    // ---- reads
 
     [HumansFact]
     public async Task Get_HiddenTaskForANonViewer_IsNotFound()
@@ -259,8 +255,6 @@ public sealed class TasksMcpToolTests
         view.Due.Should().Be("~2027-03-12");
     }
 
-    // ---- member writes
-
     [HumansFact]
     public async Task Claim_VisibleTask_TakesPlaceAsCaller()
     {
@@ -375,8 +369,6 @@ public sealed class TasksMcpToolTests
 
         view.BlockedNote.Should().Be("Waiting for paint");
     }
-
-    // ---- manager writes
 
     [HumansFact]
     public async Task Edit_ByNonManager_Refused()
@@ -626,8 +618,6 @@ public sealed class TasksMcpToolTests
 
         view.People.Should().BeEmpty();
     }
-
-    // ---- one tool per audience: what each action needs
 
     [HumansTheory]
     [InlineData("Add", "team, title")]

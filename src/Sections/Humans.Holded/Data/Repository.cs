@@ -92,8 +92,8 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         return (lines, entries);
     }
 
-    public async Task<bool> HasAnyLedgerLinesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking().AnyAsync(ct), ct);
+    public Task<bool> HasAnyLedgerLinesAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking().AnyAsync(ct), ct);
 
     public async Task UpsertAccountsAsync(
         IReadOnlyList<HoldedAccount> rows, Instant now, CancellationToken ct = default)

@@ -46,13 +46,8 @@ public sealed class OnboardingServiceTests
         _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
     }
 
-    private void Review(Guid userId, ConsentCheckStatus? status = null, bool isApproved = false, Instant? rejectedAt = null) =>
-        _reviews[userId] = ConsentReviewInfo.None() with
-        {
-            Status = status,
-            IsApproved = isApproved,
-            RejectedAt = rejectedAt,
-        };
+    private void Review(Guid userId, bool isApproved) =>
+        _reviews[userId] = ConsentReviewInfo.None() with { IsApproved = isApproved };
 
     private OnboardingService BuildSut() =>
         new(

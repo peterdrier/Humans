@@ -28,11 +28,17 @@ public class HumanLifecycleServiceTests
 
     private FakeCurrentUserContext Caller { get; } = new();
 
+    public static Xunit.TheoryData<bool, Func<HumanLifecycleServiceTests, Guid, CancellationToken, Task<OnboardingResult>>> StateChanges => new()
+    {
+        { true, (t, id, ct) => t.BuildSut().As(t.Caller, Guid.NewGuid()).SuspendAsync(id, null, ct) },
+        { false, (t, id, ct) => t.BuildSut().As(t.Caller, Guid.NewGuid()).UnsuspendAsync(id, ct) },
+        { false, (t, id, ct) => t.BuildSut().RestoreConsentSuspensionAsync(id, ct) },
+    };
+
     [HumansTheory]
-    [Xunit.InlineData("suspend")]
-    [Xunit.InlineData("unsuspend")]
-    [Xunit.InlineData("restore")]
-    public async Task StateChange_CompletesNoticeWorkAfterCallerCancellation(string operation)
+    [Xunit.MemberData(nameof(StateChanges))]
+    public async Task StateChange_CompletesNoticeWorkAfterCallerCancellation(
+        bool suspended, Func<HumanLifecycleServiceTests, Guid, CancellationToken, Task<OnboardingResult>> change)
     {
         var userId = Guid.NewGuid();
         using var cancellation = new CancellationTokenSource();
@@ -68,18 +74,10 @@ public class HumanLifecycleServiceTests
                 completed++;
                 return Task.CompletedTask;
             });
-        var sut = BuildSut();
-
-        var result = operation switch
-        {
-            "suspend" => await sut.As(Caller, Guid.NewGuid()).SuspendAsync(userId, null, cancellation.Token),
-            "unsuspend" => await sut.As(Caller, Guid.NewGuid()).UnsuspendAsync(userId, cancellation.Token),
-            _ => await sut.RestoreConsentSuspensionAsync(userId, cancellation.Token),
-        };
+        var result = await change(this, userId, cancellation.Token);
 
         result.Success.Should().BeTrue();
         completed.Should().Be(1);
-        var suspended = string.Equals(operation, "suspend", StringComparison.Ordinal);
         await _userService.Received(1).SetSuspensionAsync(userId, suspended, suspended, cancellation.Token);
     }
 

@@ -15,15 +15,21 @@ namespace Humans.Surveys.Tests.Services;
 
 public sealed class SurveyPreviewEmailServiceTests
 {
+    public static Xunit.TheoryData<string, bool, bool, string?, bool, string, bool> PreviewFailures => new()
+    {
+        { "missing-survey", false, false, null, false, "Surveys_PreviewNotFound", false },
+        { "missing-email", true, false, null, false, "Surveys_PreviewNoEmail", false },
+        { "null-email", true, true, null, false, "Surveys_PreviewNoEmail", false },
+        { "empty-email", true, true, "", false, "Surveys_PreviewNoEmail", false },
+        { "blank-email", true, true, " \t ", false, "Surveys_PreviewNoEmail", false },
+        { "blank-email-send", true, true, " \t ", true, "Surveys_PreviewNoEmail", false },
+        { "queue-failure", true, true, "author@example.org", true, "Surveys_PreviewQueueFailed", true },
+    };
+
     [HumansTheory]
-    [Xunit.InlineData("missing-survey")]
-    [Xunit.InlineData("missing-email")]
-    [Xunit.InlineData("null-email")]
-    [Xunit.InlineData("empty-email")]
-    [Xunit.InlineData("blank-email")]
-    [Xunit.InlineData("blank-email-send")]
-    [Xunit.InlineData("queue-failure")]
-    public async Task Preview_Failure_ReturnsRefusalKey(string failure)
+    [Xunit.MemberData(nameof(PreviewFailures))]
+    public async Task Preview_Failure_ReturnsRefusalKey(
+        string failure, bool surveyExists, bool userExists, string? email, bool send, string expectedKey, bool queued)
     {
         using var culture = new CultureScope("es");
         var surveyId = Guid.NewGuid();
@@ -35,23 +41,17 @@ public sealed class SurveyPreviewEmailServiceTests
             Text("Volunteer survey"), LocalizedText.Empty, LocalizedText.Empty,
             LocalizedText.Empty, LocalizedText.Empty, "en",
             false, null, null, null, null, null, null, []);
-        if (!string.Equals(failure, "missing-survey", StringComparison.Ordinal))
+        if (surveyExists)
             surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
                 .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, editable, userId));
 
-        if (failure is not ("missing-survey" or "missing-email"))
+        if (userExists)
         {
             users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
                 .Returns(new UserInfo(
                     userId, "Author", "fr", Instant.FromUnixTimeSeconds(0),
                     null, null, null, null, null, null,
-                    null, null, null, [], [], null).WithEmail(failure switch
-                    {
-                        "null-email" => null,
-                        "empty-email" => "",
-                        "blank-email" or "blank-email-send" => " \t ",
-                        _ => "author@example.org",
-                    }));
+                    null, null, null, [], [], null).WithEmail(email));
             emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new IOException("Outbox unavailable")));
         }
@@ -60,17 +60,12 @@ public sealed class SurveyPreviewEmailServiceTests
             Substitute.For<IEmailPreviewService>(),
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-preview-error-language-tests")),
             NullLogger<SurveyPreviewEmailService>.Instance);
-        var errorKey = failure is "queue-failure" or "blank-email-send"
+        var errorKey = send
             ? (await sut.SendToUserAsync(surveyId, userId)).ErrorKey
             : (await sut.PreviewForUserAsync(surveyId, userId)).ErrorKey;
 
-        errorKey.Should().Be(failure switch
-        {
-            "missing-survey" => "Surveys_PreviewNotFound",
-            "missing-email" or "null-email" or "empty-email" or "blank-email" or "blank-email-send" => "Surveys_PreviewNoEmail",
-            _ => "Surveys_PreviewQueueFailed",
-        });
-        if (!string.Equals(failure, "queue-failure", StringComparison.Ordinal))
+        errorKey.Should().Be(expectedKey, because: failure);
+        if (!queued)
             await emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
     }
 
