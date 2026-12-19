@@ -262,7 +262,6 @@
   <!-- Error Pages              -->
   <!-- ======================== -->
   <data name="Error_Title" xml:space="preserve"><value>Error</value></data>
-  <data name="Error_Oops" xml:space="preserve"><value>Request failed</value></data>
   <data name="Error_SomethingWentWrong" xml:space="preserve"><value>Something went wrong</value></data>
   <data name="Error_TryAgainLater" xml:space="preserve"><value>We couldn't process your request. Try again later.</value></data>
   <data name="Error_CodeAndReference" xml:space="preserve"><value>Error {0} · Reference {1}</value></data>
@@ -411,9 +410,9 @@
   <!-- Admin Controller TempData -->
   <data name="Admin_MemberSuspended" xml:space="preserve"><value>Human has been suspended.</value></data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve"><value>Human has been unsuspended.</value></data>
-  <data name="Admin_TeamCreated" xml:space="preserve"><value>Team "{0}" created successfully.</value><comment>{0} = team name</comment></data>
+  <data name="Admin_TeamCreated" xml:space="preserve"><value>Team "{0}" created.</value><comment>{0} = team name</comment></data>
   <data name="Admin_TeamCreateError" xml:space="preserve"><value>An error occurred while creating the team.</value></data>
-  <data name="Admin_TeamUpdated" xml:space="preserve"><value>Team updated successfully.</value></data>
+  <data name="Admin_TeamUpdated" xml:space="preserve"><value>Team updated.</value></data>
   <data name="Admin_TeamDeactivated" xml:space="preserve"><value>Team deactivated.</value></data>
   <data name="Admin_RoleAlreadyActive" xml:space="preserve"><value>User already has an active '{0}' role assignment.</value><comment>{0} = role name</comment></data>
   <data name="Admin_RoleAssigned" xml:space="preserve"><value>System role '{0}' assigned.</value><comment>{0} = role name</comment></data>
@@ -902,7 +901,7 @@
   <data name="EmailComposer_ConfirmLargeSend" xml:space="preserve"><value>Send this email to {0} recipients?</value></data>
   <data name="EmailComposer_SendToMe" xml:space="preserve"><value>Send to me</value></data>
   <data name="EmailComposer_SendToMeSent" xml:space="preserve"><value>Test email queued to {0}.</value></data>
-  <data name="EmailComposer_SendToMeError" xml:space="preserve"><value>Couldn't send the test email. Please try again.</value></data>
+  <data name="EmailComposer_SendToMeError" xml:space="preserve"><value>Couldn't send the test email. Try again.</value></data>
   <data name="EmailComposer_SendToMeRateLimited" xml:space="preserve"><value>Too many test emails. Wait a minute and try again.</value></data>
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Your account has no email address to send to.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>This field is required.</value></data>
@@ -942,7 +941,7 @@
   <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Content that members add, such as images and event descriptions, may not always have text alternatives.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Some steps happen on other services that we do not control, such as Google sign-in, payments and ticket shops.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Feedback</value></data>
-  <data name="A11y_Feedback" xml:space="preserve"><value>If something on Humans gets in your way, please tell us:</value></data>
+  <data name="A11y_Feedback" xml:space="preserve"><value>If something on Humans gets in your way, tell us:</value></data>
   <data name="A11y_MethodHeading" xml:space="preserve"><value>How we checked</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans is built with HTML, CSS, JavaScript and WAI-ARIA. We assessed it ourselves, running the axe accessibility checker on every page and testing by keyboard.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>This statement was last reviewed on {0}.</value></data>

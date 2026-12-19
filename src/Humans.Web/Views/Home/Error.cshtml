@@ -3,20 +3,22 @@
     ViewData["Title"] = Localizer["Error_Title"].Value;
 }
 
-<div class="text-center mt-5">
-    <h1 class="display-1 text-danger">@Localizer["Error_Oops"]</h1>
-    <h2>@Localizer["Error_SomethingWentWrong"]</h2>
-    <p class="lead text-muted">@Localizer["Error_TryAgainLater"]</p>
-    <p class="text-muted">@Localizer["Error_CodeAndReference", Model.StatusCode, Model.RequestId]</p>
-    <div class="mt-4">
-        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
-            <i class="fa-solid fa-home me-1"></i>
-            @Localizer["Common_ReturnHome"]
-        </a>
+<page-header title="@Localizer["Error_SomethingWentWrong"]" />
+
+<div class="row">
+    <div class="col-lg-8">
+        <p class="lead text-muted">@Localizer["Error_TryAgainLater"]</p>
+        <p class="text-muted">@Localizer["Error_CodeAndReference", Model.StatusCode, Model.RequestId]</p>
+        <div class="mt-4">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
+                <i class="fa-solid fa-home me-1"></i>
+                @Localizer["Common_ReturnHome"]
+            </a>
+        </div>
     </div>
 </div>
 
 @if (Model.ExceptionDetail is not null)
 {
-    <pre class="mt-4 p-3 bg-light border small text-start pre-wrap">@Model.ExceptionDetail</pre>
+    <pre class="mt-4 p-3 border small text-start pre-wrap">@Model.ExceptionDetail</pre>
 }

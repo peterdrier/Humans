@@ -461,9 +461,6 @@
   <data name="Error_Title" xml:space="preserve">
     <value>Fehler</value>
   </data>
-  <data name="Error_Oops" xml:space="preserve">
-    <value>Anfrage fehlgeschlagen</value>
-  </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Etwas ist schiefgelaufen</value>
   </data>
@@ -708,14 +705,14 @@
     <value>Sperre des Humans wurde aufgehoben.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
-    <value>Team „{0}" erfolgreich erstellt.</value>
+    <value>Team „{0}" erstellt.</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Admin_TeamCreateError" xml:space="preserve">
     <value>Beim Erstellen des Teams ist ein Fehler aufgetreten.</value>
   </data>
   <data name="Admin_TeamUpdated" xml:space="preserve">
-    <value>Team erfolgreich aktualisiert.</value>
+    <value>Team aktualisiert.</value>
   </data>
   <data name="Admin_TeamDeactivated" xml:space="preserve">
     <value>Team deaktiviert.</value>
@@ -1413,7 +1410,7 @@
   <data name="EmailComposer_ConfirmLargeSend" xml:space="preserve"><value>Diese E-Mail an {0} Empfänger senden?</value></data>
   <data name="EmailComposer_SendToMe" xml:space="preserve"><value>An mich senden</value></data>
   <data name="EmailComposer_SendToMeSent" xml:space="preserve"><value>Test-E-Mail an {0} eingereiht.</value></data>
-  <data name="EmailComposer_SendToMeError" xml:space="preserve"><value>Die Test-E-Mail konnte nicht gesendet werden. Bitte erneut versuchen.</value></data>
+  <data name="EmailComposer_SendToMeError" xml:space="preserve"><value>Die Test-E-Mail konnte nicht gesendet werden. Versuche es erneut.</value></data>
   <data name="EmailComposer_SendToMeRateLimited" xml:space="preserve"><value>Zu viele Test-E-Mails. Bitte eine Minute warten und erneut versuchen.</value></data>
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Dein Konto hat keine E-Mail-Adresse, an die gesendet werden kann.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Dieses Feld ist erforderlich.</value></data>
@@ -1453,7 +1450,7 @@
   <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhalte, die Mitglieder hinzufügen, etwa Bilder und Veranstaltungsbeschreibungen, haben nicht immer Textalternativen.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Einige Schritte finden bei anderen Diensten statt, die wir nicht kontrollieren, etwa die Google-Anmeldung, Zahlungen und Ticketshops.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Rückmeldung</value></data>
-  <data name="A11y_Feedback" xml:space="preserve"><value>Wenn dich auf Humans etwas behindert, sag uns bitte Bescheid:</value></data>
+  <data name="A11y_Feedback" xml:space="preserve"><value>Wenn dich auf Humans etwas behindert, sag uns Bescheid:</value></data>
   <data name="A11y_MethodHeading" xml:space="preserve"><value>Wie wir geprüft haben</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans ist mit HTML, CSS, JavaScript und WAI-ARIA gebaut. Wir haben es selbst bewertet, mit dem Prüfwerkzeug axe auf jeder Seite und mit Tests per Tastatur.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>Diese Erklärung wurde zuletzt am {0} überprüft.</value></data>

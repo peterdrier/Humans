@@ -1,4 +1,37 @@
 @* Shared markdown quick-reference modal. Include once per page, trigger with data-bs-toggle="modal" data-bs-target="#markdownHelpModal". *@
+@using Humans.Base.Models.Tables
+@using Microsoft.AspNetCore.Html
+@functions {
+    static IHtmlContent Cell(Func<object?, IHtmlContent> template) => template(null);
+}
+@{
+    var syntaxTable = TableModel.For(new[]
+        {
+            new { Typed = Cell(@<text><code>**@(Localizer["MarkdownHelp_Bold"])**</code></text>), Got = Cell(@<text><strong>@Localizer["MarkdownHelp_Bold"]</strong></text>) },
+            new { Typed = Cell(@<text><code>*@(Localizer["MarkdownHelp_Italic"])*</code></text>), Got = Cell(@<text><em>@Localizer["MarkdownHelp_Italic"]</em></text>) },
+            new { Typed = Cell(@<text><code>~~@(Localizer["MarkdownHelp_Strikethrough"])~~</code></text>), Got = Cell(@<text><del>@Localizer["MarkdownHelp_Strikethrough"]</del></text>) },
+            new { Typed = Cell(@<text><code>[@(Localizer["MarkdownHelp_LinkText"])](https://example.com)</code></text>), Got = Cell(@<text><a href="#">@Localizer["MarkdownHelp_LinkText"]</a></text>) },
+            new { Typed = Cell(@<text><code>![@(Localizer["MarkdownHelp_EmbeddedImage"])](https://…/photo.jpg)</code></text>), Got = Cell(@<text><i class="fa-solid fa-image me-1 text-muted"></i><em>@Localizer["MarkdownHelp_EmbeddedImage"]</em></text>) },
+            new { Typed = Cell(@<text><code># @Localizer["MarkdownHelp_Heading1"]</code></text>), Got = Cell(@<text><strong class="h5">@Localizer["MarkdownHelp_Heading1"]</strong></text>) },
+            new { Typed = Cell(@<text><code>## @Localizer["MarkdownHelp_Heading2"]</code></text>), Got = Cell(@<text><strong class="h6">@Localizer["MarkdownHelp_Heading2"]</strong></text>) },
+            new { Typed = Cell(@<text><code>- @Localizer["MarkdownHelp_ItemOne"]</code><br /> <code>- @Localizer["MarkdownHelp_ItemTwo"]</code></text>), Got = Cell(@<text><ul class="mb-0"><li>@Localizer["MarkdownHelp_ItemOne"]</li><li>@Localizer["MarkdownHelp_ItemTwo"]</li></ul></text>) },
+            new { Typed = Cell(@<text><code>1. @Localizer["MarkdownHelp_First"]</code><br /> <code>2. @Localizer["MarkdownHelp_Second"]</code></text>), Got = Cell(@<text><ol class="mb-0"><li>@Localizer["MarkdownHelp_First"]</li><li>@Localizer["MarkdownHelp_Second"]</li></ol></text>) },
+            new { Typed = Cell(@<text><code>&gt; @Localizer["MarkdownHelp_QuoteText"]</code></text>), Got = Cell(@<text><blockquote class="mb-0 ps-2 border-start border-3">@Localizer["MarkdownHelp_QuoteText"]</blockquote></text>) },
+            new { Typed = Cell(@<text><code>`@(Localizer["MarkdownHelp_InlineCode"])`</code></text>), Got = Cell(@<text><code>@Localizer["MarkdownHelp_InlineCode"]</code></text>) },
+            new { Typed = Cell(@<text><code>---</code></text>), Got = Cell(@<text><hr class="my-1" /></text>) },
+        })
+        .Template(Localizer["MarkdownHelp_ColYouType"].Value, r => r.Typed, o => o.NoSort())
+        .Template(Localizer["MarkdownHelp_ColYouGet"].Value, r => r.Got, o => o.NoSort())
+        .Build();
+    var sampleTable = TableModel.For(new[]
+        {
+            new { Name = "Alice", Role = Localizer["MarkdownHelp_TableAdmin"].Value },
+            new { Name = "Bob", Role = Localizer["MarkdownHelp_TableHuman"].Value },
+        })
+        .Column(Localizer["MarkdownHelp_TableName"].Value, r => r.Name, o => o.NoSort())
+        .Column(Localizer["MarkdownHelp_TableRole"].Value, r => r.Role, o => o.NoSort())
+        .Build();
+}
 <div class="modal fade" id="markdownHelpModal" tabindex="-1" aria-labelledby="markdownHelpModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
@@ -13,98 +46,25 @@
                     @Localizer["MarkdownHelp_Intro"]
                 </p>
 
-                <table class="table table-sm table-bordered align-middle">
-                    <thead>
-                        <tr>
-                            <th style="width: 50%;">@Localizer["MarkdownHelp_ColYouType"]</th>
-                            <th style="width: 50%;">@Localizer["MarkdownHelp_ColYouGet"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>**@(Localizer["MarkdownHelp_Bold"])**</code></td>
-                            <td><strong>@Localizer["MarkdownHelp_Bold"]</strong></td>
-                        </tr>
-                        <tr>
-                            <td><code>*@(Localizer["MarkdownHelp_Italic"])*</code></td>
-                            <td><em>@Localizer["MarkdownHelp_Italic"]</em></td>
-                        </tr>
-                        <tr>
-                            <td><code>~~@(Localizer["MarkdownHelp_Strikethrough"])~~</code></td>
-                            <td><del>@Localizer["MarkdownHelp_Strikethrough"]</del></td>
-                        </tr>
-                        <tr>
-                            <td><code>[@(Localizer["MarkdownHelp_LinkText"])](https://example.com)</code></td>
-                            <td><a href="#">@Localizer["MarkdownHelp_LinkText"]</a></td>
-                        </tr>
-                        <tr>
-                            <td><code>![@(Localizer["MarkdownHelp_EmbeddedImage"])](https://…/photo.jpg)</code></td>
-                            <td><i class="fa-solid fa-image me-1 text-muted"></i><em>@Localizer["MarkdownHelp_EmbeddedImage"]</em></td>
-                        </tr>
-                        <tr>
-                            <td><code># @Localizer["MarkdownHelp_Heading1"]</code></td>
-                            <td><strong style="font-size: 1.3em;">@Localizer["MarkdownHelp_Heading1"]</strong></td>
-                        </tr>
-                        <tr>
-                            <td><code>## @Localizer["MarkdownHelp_Heading2"]</code></td>
-                            <td><strong style="font-size: 1.1em;">@Localizer["MarkdownHelp_Heading2"]</strong></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <code>- @Localizer["MarkdownHelp_ItemOne"]</code><br />
-                                <code>- @Localizer["MarkdownHelp_ItemTwo"]</code>
-                            </td>
-                            <td>
-                                <ul class="mb-0"><li>@Localizer["MarkdownHelp_ItemOne"]</li><li>@Localizer["MarkdownHelp_ItemTwo"]</li></ul>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <code>1. @Localizer["MarkdownHelp_First"]</code><br />
-                                <code>2. @Localizer["MarkdownHelp_Second"]</code>
-                            </td>
-                            <td>
-                                <ol class="mb-0"><li>@Localizer["MarkdownHelp_First"]</li><li>@Localizer["MarkdownHelp_Second"]</li></ol>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>&gt; @Localizer["MarkdownHelp_QuoteText"]</code></td>
-                            <td><blockquote class="mb-0 ps-2 border-start border-3">@Localizer["MarkdownHelp_QuoteText"]</blockquote></td>
-                        </tr>
-                        <tr>
-                            <td><code>`@(Localizer["MarkdownHelp_InlineCode"])`</code></td>
-                            <td><code>@Localizer["MarkdownHelp_InlineCode"]</code></td>
-                        </tr>
-                        <tr>
-                            <td><code>---</code></td>
-                            <td><hr class="my-1" /></td>
-                        </tr>
-                    </tbody>
-                </table>
+                <partial name="_Table" model="syntaxTable" />
 
                 <h6 class="mt-4 mb-2">@Localizer["MarkdownHelp_TablesHeading"]</h6>
                 <div class="row">
                     <div class="col-md-6">
-                        <pre class="bg-light p-2 rounded small mb-0">| @Localizer["MarkdownHelp_TableName"] | @Localizer["MarkdownHelp_TableRole"] |
+                        <pre class="border p-2 rounded small mb-0">| @Localizer["MarkdownHelp_TableName"] | @Localizer["MarkdownHelp_TableRole"] |
 |--------|-------|
 | Alice | @Localizer["MarkdownHelp_TableAdmin"] |
 | Bob | @Localizer["MarkdownHelp_TableHuman"] |</pre>
                     </div>
                     <div class="col-md-6">
-                        <table class="table table-sm table-bordered mb-0">
-                            <thead><tr><th>@Localizer["MarkdownHelp_TableName"]</th><th>@Localizer["MarkdownHelp_TableRole"]</th></tr></thead>
-                            <tbody>
-                                <tr><td>Alice</td><td>@Localizer["MarkdownHelp_TableAdmin"]</td></tr>
-                                <tr><td>Bob</td><td>@Localizer["MarkdownHelp_TableHuman"]</td></tr>
-                            </tbody>
-                        </table>
+                        <partial name="_Table" model="sampleTable" />
                     </div>
                 </div>
 
                 <h6 class="mt-4 mb-2">@Localizer["MarkdownHelp_TaskListsHeading"]</h6>
                 <div class="row">
                     <div class="col-md-6">
-                        <pre class="bg-light p-2 rounded small mb-0">- [x] @Localizer["MarkdownHelp_TaskDone"]
+                        <pre class="border p-2 rounded small mb-0">- [x] @Localizer["MarkdownHelp_TaskDone"]
 - [ ] @Localizer["MarkdownHelp_TaskToDo"]</pre>
                     </div>
                     <div class="col-md-6">

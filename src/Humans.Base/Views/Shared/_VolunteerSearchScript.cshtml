@@ -36,7 +36,7 @@
         var html = '<ul class="list-group list-group-flush">';
         results.forEach(function (result) {
             var poolBadge = showPoolBadge && result.isInPool
-                ? '<span class="badge bg-success ms-2">Pool</span>'
+                ? '<span class="badge bg-secondary ms-2">Pool</span>'
                 : '';
             var overlapWarning = result.hasOverlap
                 ? '<span class="badge bg-warning text-dark ms-2">' + Humans.escapeHtml(overlapLabel) + '</span>'

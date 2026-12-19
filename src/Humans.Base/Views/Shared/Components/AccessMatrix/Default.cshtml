@@ -17,9 +17,9 @@
 
 <div class="modal fade" id="@modalId" tabindex="-1" aria-labelledby="@(modalId)-label" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content" style="background-color: var(--h-parchment-light);">
+        <div class="modal-content">
             <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title" id="@(modalId)-label" style="color: var(--h-aged-ink-light);">
+                <h5 class="modal-title text-secondary" id="@(modalId)-label">
                     @Model.SectionName
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Common_Close"].Value"></button>
@@ -93,10 +93,10 @@
                             <table class="table table-sm mb-0">
                                 <thead>
                                     <tr>
-                                        <th class="text-uppercase small text-muted" style="color: var(--h-aged-ink-light) !important;">@Localizer["SectionHelp_Feature"]</th>
+                                        <th class="text-uppercase small text-secondary">@Localizer["SectionHelp_Feature"]</th>
                                         @foreach (var role in Model.AccessMatrix!.Roles)
                                         {
-                                            <th class="text-center text-uppercase small text-muted" style="color: var(--h-aged-ink-light) !important;">@role</th>
+                                            <th class="text-center text-uppercase small text-secondary">@role</th>
                                         }
                                     </tr>
                                 </thead>
@@ -104,7 +104,7 @@
                                     @foreach (var feature in Model.AccessMatrix.Features)
                                     {
                                         <tr>
-                                            <td style="color: var(--h-aged-ink);">@feature.Name</td>
+                                            <td class="text-dark">@feature.Name</td>
                                             @foreach (var role in Model.AccessMatrix.Roles)
                                             {
                                                 var level = feature.RoleAccess.GetValueOrDefault(role, AccessLevel.Denied);

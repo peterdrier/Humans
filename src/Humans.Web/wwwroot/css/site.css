@@ -1682,6 +1682,8 @@ footer {
 /* --- Cookie Consent Banner --- */
 #cookieConsent {
     background-color: var(--h-aged-ink) !important;
+    color: var(--h-text-on-dark);
+    z-index: 1050;
     border-top: 2px solid var(--h-gold);
     box-shadow: 0 -4px 16px rgba(61, 43, 31, 0.15);
 }

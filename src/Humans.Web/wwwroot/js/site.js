@@ -129,7 +129,7 @@
 (function () {
     var banner = document.getElementById('cookieConsent');
     if (banner && !document.cookie.split(';').some(function (c) { return c.trim().startsWith('cookieConsent='); })) {
-        banner.style.display = 'block';
+        banner.hidden = false;
     }
 
     var acceptBtn = document.getElementById('cookieAcceptBtn');
@@ -138,7 +138,7 @@
             var expires = new Date();
             expires.setFullYear(expires.getFullYear() + 1);
             document.cookie = 'cookieConsent=accepted; expires=' + expires.toUTCString() + '; path=/; SameSite=Lax';
-            banner.style.display = 'none';
+            banner.hidden = true;
         });
     }
 })();

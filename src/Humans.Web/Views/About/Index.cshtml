@@ -1,6 +1,21 @@
 @model Humans.Web.Models.DevStatsViewModel?
+@using Microsoft.AspNetCore.Html
+@using Humans.Base.Models.Tables
 @{
     ViewData["Title"] = "About";
+}
+@functions {
+    private sealed record Package(string? Category, string Name, string Url, string Version, string License);
+
+    private static IHtmlContent ExternalLink(string text, string href)
+    {
+        var link = new TagBuilder("a");
+        link.Attributes["href"] = href;
+        link.Attributes["target"] = "_blank";
+        link.Attributes["rel"] = "noopener noreferrer";
+        link.InnerHtml.Append(text);
+        return link;
+    }
 }
 
 <div class="text-center my-5">
@@ -10,7 +25,7 @@
     <p class="lead mt-3">
         @Localizer["About_MadeBy"] <a href="https://github.com/peterdrier" target="_blank" rel="noopener noreferrer">Peter</a> @Localizer["About_MadeByTail"]
     </p>
-    <p class="text-muted" style="max-width: 640px; margin: 0 auto;">
+    <p class="text-muted mw-600 mx-auto">
         @Localizer["About_Intro"]
     </p>
     <p class="mt-3 mb-0">
@@ -147,28 +162,30 @@
 
     @if (Model is not null)
     {
-        <div class="card mt-4">
-            <div class="card-header">By the numbers <small class="text-muted">snapshot @Model.GeneratedDate</small></div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-6 col-md-2"><div class="fs-4">@Model.TotalCommits.ToString("N0")</div><div class="small text-muted">commits</div></div>
-                    <div class="col-6 col-md-2"><div class="fs-4">@Model.MergedPrs.ToString("N0")</div><div class="small text-muted">PRs merged</div></div>
-                    <div class="col-6 col-md-2"><div class="fs-4">@Model.ClosedIssues.ToString("N0")</div><div class="small text-muted">issues closed</div></div>
-                    <div class="col-6 col-md-2"><div class="fs-4">@Model.TestCount.ToString("N0")</div><div class="small text-muted">tests</div></div>
-                    <div class="col-6 col-md-2"><div class="fs-4">@Model.AnalyzerRuleCount</div><div class="small text-muted">analyzer rules</div></div>
-                    <div class="col-6 col-md-2"><div class="fs-4">@Model.ClaudeCoauthoredCommitPercent%</div><div class="small text-muted">commits with an AI co-author</div></div>
-                </div>
-                @{
-                    var contributorsTable = Humans.Base.Models.Tables.TableModel.For(Model.Contributors)
-                        .Column("Contributor", c => c.Name)
-                        .Column("Commits", c => c.Commits, o => o.Number().End())
-                        .Column("Lines added", c => c.LinesAdded, o => o.Number().End())
-                        .Column("Lines deleted", c => c.LinesDeleted, o => o.Number().End())
-                        .Build();
-                }
-                <div class="mt-3"><partial name="_Table" model="contributorsTable" /></div>
-            </div>
+        var numberTiles = new[]
+        {
+            new StatTileViewModel("commits", Model.TotalCommits.ToString("N0")),
+            new StatTileViewModel("PRs merged", Model.MergedPrs.ToString("N0")),
+            new StatTileViewModel("issues closed", Model.ClosedIssues.ToString("N0")),
+            new StatTileViewModel("tests", Model.TestCount.ToString("N0")),
+            new StatTileViewModel("analyzer rules", Model.AnalyzerRuleCount.ToString()),
+            new StatTileViewModel("commits with an AI co-author", $"{Model.ClaudeCoauthoredCommitPercent}%"),
+        };
+        var contributorsTable = Humans.Base.Models.Tables.TableModel.For(Model.Contributors)
+            .Column("Contributor", c => c.Name, o => o.Phone(PhonePriority.Primary))
+            .Column("Commits", c => c.Commits, o => o.Number().End().Phone(PhonePriority.Key))
+            .Column("Lines added", c => c.LinesAdded, o => o.Number().End().Phone(PhonePriority.Key))
+            .Column("Lines deleted", c => c.LinesDeleted, o => o.Number().End().Phone(PhonePriority.Key))
+            .Empty("No contributors in this snapshot.")
+            .Build();
+        <h3 class="h5 mt-4">By the numbers <small class="text-muted">snapshot @Model.GeneratedDate</small></h3>
+        <div class="stats" style="--stats-cols: 3">
+            @foreach (var tile in numberTiles)
+            {
+                <partial name="_StatTile" model="tile" />
+            }
         </div>
+        <partial name="_Table" model="contributorsTable" />
     }
 </section>
 
@@ -184,460 +201,100 @@
     <p class="small text-muted">
         @Localizer["About_AnthropicNote"]
     </p>
-    <div class="table-responsive">
-        <table class="table table-sm table-striped align-middle">
-            <thead class="table-dark">
-                <tr>
-                    <th>@Localizer["About_ColCategory"]</th>
-                    <th>@Localizer["About_ColPackage"]</th>
-                    <th>@Localizer["About_ColVersion"]</th>
-                    <th>@Localizer["About_ColLicense"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>@Localizer["About_Cat_AILLM"]</td>
-                    <td><a href="https://www.nuget.org/packages/Anthropic" target="_blank" rel="noopener noreferrer">Anthropic</a></td>
-                    <td>13.19.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_AILLM"]</td>
-                    <td><a href="https://www.nuget.org/packages/ModelContextProtocol.AspNetCore" target="_blank" rel="noopener noreferrer">ModelContextProtocol.AspNetCore</a></td>
-                    <td>2.4.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenIddict.Core" target="_blank" rel="noopener noreferrer">OpenIddict.Core</a></td>
-                    <td>7.10.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenIddict.Server.AspNetCore" target="_blank" rel="noopener noreferrer">OpenIddict.Server.AspNetCore</a></td>
-                    <td>7.10.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenIddict.Server.DataProtection" target="_blank" rel="noopener noreferrer">OpenIddict.Server.DataProtection</a></td>
-                    <td>7.10.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenIddict.Validation.AspNetCore" target="_blank" rel="noopener noreferrer">OpenIddict.Validation.AspNetCore</a></td>
-                    <td>7.10.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenIddict.Validation.DataProtection" target="_blank" rel="noopener noreferrer">OpenIddict.Validation.DataProtection</a></td>
-                    <td>7.10.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenIddict.Validation.ServerIntegration" target="_blank" rel="noopener noreferrer">OpenIddict.Validation.ServerIntegration</a></td>
-                    <td>7.10.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/Microsoft.AspNetCore.Identity.EntityFrameworkCore" target="_blank" rel="noopener noreferrer">Microsoft.AspNetCore.Identity.EntityFrameworkCore</a></td>
-                    <td>10.0.16</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/Microsoft.AspNetCore.Authentication.Google" target="_blank" rel="noopener noreferrer">Microsoft.AspNetCore.Authentication.Google</a></td>
-                    <td>10.0.16</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" target="_blank" rel="noopener noreferrer">Microsoft.AspNetCore.DataProtection.EntityFrameworkCore</a></td>
-                    <td>10.0.16</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" target="_blank" rel="noopener noreferrer">Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation</a></td>
-                    <td>10.0.16</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Framework"]</td>
-                    <td><a href="https://www.nuget.org/packages/Microsoft.EntityFrameworkCore" target="_blank" rel="noopener noreferrer">Microsoft.EntityFrameworkCore</a></td>
-                    <td>10.0.16</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Database"]</td>
-                    <td><a href="https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL" target="_blank" rel="noopener noreferrer">Npgsql.EntityFrameworkCore.PostgreSQL</a></td>
-                    <td>10.0.4</td>
-                    <td>PostgreSQL</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Database"]</td>
-                    <td><a href="https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime" target="_blank" rel="noopener noreferrer">Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime</a></td>
-                    <td>10.0.4</td>
-                    <td>PostgreSQL</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_DateTime"]</td>
-                    <td><a href="https://www.nuget.org/packages/NodaTime" target="_blank" rel="noopener noreferrer">NodaTime</a></td>
-                    <td>3.3.7</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_DateTime"]</td>
-                    <td><a href="https://www.nuget.org/packages/NodaTime.Serialization.SystemTextJson" target="_blank" rel="noopener noreferrer">NodaTime.Serialization.SystemTextJson</a></td>
-                    <td>1.4.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Calendar"]</td>
-                    <td><a href="https://www.nuget.org/packages/Ical.Net" target="_blank" rel="noopener noreferrer">Ical.Net</a></td>
-                    <td>5.2.4</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Spreadsheet"]</td>
-                    <td><a href="https://www.nuget.org/packages/ClosedXML" target="_blank" rel="noopener noreferrer">ClosedXML</a></td>
-                    <td>0.105.1</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_CSV"]</td>
-                    <td><a href="https://www.nuget.org/packages/CsvHelper" target="_blank" rel="noopener noreferrer">CsvHelper</a></td>
-                    <td>34.1.0</td>
-                    <td>MS-PL / Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_StateMachine"]</td>
-                    <td><a href="https://www.nuget.org/packages/Stateless" target="_blank" rel="noopener noreferrer">Stateless</a></td>
-                    <td>5.21.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_BackgroundJobs"]</td>
-                    <td><a href="https://www.nuget.org/packages/Cronos" target="_blank" rel="noopener noreferrer">Cronos</a></td>
-                    <td>0.13.0</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Email"]</td>
-                    <td><a href="https://www.nuget.org/packages/DnsClient" target="_blank" rel="noopener noreferrer">DnsClient</a></td>
-                    <td>1.8.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Email"]</td>
-                    <td><a href="https://www.nuget.org/packages/MailKit" target="_blank" rel="noopener noreferrer">MailKit</a></td>
-                    <td>5.1.0</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_GitHubAPI"]</td>
-                    <td><a href="https://www.nuget.org/packages/Octokit" target="_blank" rel="noopener noreferrer">Octokit</a></td>
-                    <td>14.0.0</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_GoogleAPIs"]</td>
-                    <td><a href="https://www.nuget.org/packages/Google.Apis.Admin.Directory.directory_v1" target="_blank" rel="noopener noreferrer">Google.Apis.Admin.Directory.directory_v1</a></td>
-                    <td>1.78.0.4325</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_GoogleAPIs"]</td>
-                    <td><a href="https://www.nuget.org/packages/Google.Apis.CloudIdentity.v1" target="_blank" rel="noopener noreferrer">Google.Apis.CloudIdentity.v1</a></td>
-                    <td>1.78.0.4337</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_GoogleAPIs"]</td>
-                    <td><a href="https://www.nuget.org/packages/Google.Apis.Drive.v3" target="_blank" rel="noopener noreferrer">Google.Apis.Drive.v3</a></td>
-                    <td>1.79.0.4344</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_GoogleAPIs"]</td>
-                    <td><a href="https://www.nuget.org/packages/Google.Apis.DriveActivity.v2" target="_blank" rel="noopener noreferrer">Google.Apis.DriveActivity.v2</a></td>
-                    <td>1.78.0.3880</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_GoogleAPIs"]</td>
-                    <td><a href="https://www.nuget.org/packages/Google.Apis.Groupssettings.v1" target="_blank" rel="noopener noreferrer">Google.Apis.Groupssettings.v1</a></td>
-                    <td>1.78.0.2721</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_GoogleAPIs"]</td>
-                    <td><a href="https://www.nuget.org/packages/Google.Apis.Auth" target="_blank" rel="noopener noreferrer">Google.Apis.Auth</a></td>
-                    <td>1.79.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Observability"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenTelemetry.Exporter.OpenTelemetryProtocol" target="_blank" rel="noopener noreferrer">OpenTelemetry.Exporter.OpenTelemetryProtocol</a></td>
-                    <td>1.21.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Observability"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenTelemetry.Exporter.Prometheus.AspNetCore" target="_blank" rel="noopener noreferrer">OpenTelemetry.Exporter.Prometheus.AspNetCore</a></td>
-                    <td>1.21.0-beta.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Observability"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenTelemetry.Extensions.Hosting" target="_blank" rel="noopener noreferrer">OpenTelemetry.Extensions.Hosting</a></td>
-                    <td>1.21.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Observability"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore" target="_blank" rel="noopener noreferrer">OpenTelemetry.Instrumentation.AspNetCore</a></td>
-                    <td>1.21.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Observability"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenTelemetry.Instrumentation.EntityFrameworkCore" target="_blank" rel="noopener noreferrer">OpenTelemetry.Instrumentation.EntityFrameworkCore</a></td>
-                    <td>1.21.0-beta.2</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Observability"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Http" target="_blank" rel="noopener noreferrer">OpenTelemetry.Instrumentation.Http</a></td>
-                    <td>1.21.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Observability"]</td>
-                    <td><a href="https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Runtime" target="_blank" rel="noopener noreferrer">OpenTelemetry.Instrumentation.Runtime</a></td>
-                    <td>1.21.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Logging"]</td>
-                    <td><a href="https://www.nuget.org/packages/Serilog" target="_blank" rel="noopener noreferrer">Serilog</a></td>
-                    <td>4.4.2</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Logging"]</td>
-                    <td><a href="https://www.nuget.org/packages/Serilog.AspNetCore" target="_blank" rel="noopener noreferrer">Serilog.AspNetCore</a></td>
-                    <td>10.0.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Logging"]</td>
-                    <td><a href="https://www.nuget.org/packages/Serilog.Sinks.Debug" target="_blank" rel="noopener noreferrer">Serilog.Sinks.Debug</a></td>
-                    <td>3.0.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Logging"]</td>
-                    <td><a href="https://www.nuget.org/packages/Serilog.Sinks.OpenTelemetry" target="_blank" rel="noopener noreferrer">Serilog.Sinks.OpenTelemetry</a></td>
-                    <td>4.3.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_ImageProcessing"]</td>
-                    <td><a href="https://www.nuget.org/packages/Magick.NET-Q8-AnyCPU" target="_blank" rel="noopener noreferrer">Magick.NET-Q8-AnyCPU</a></td>
-                    <td>15.1.2</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_ImageProcessing"]</td>
-                    <td><a href="https://www.nuget.org/packages/QRCoder" target="_blank" rel="noopener noreferrer">QRCoder</a></td>
-                    <td>1.9.0</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Markdown"]</td>
-                    <td><a href="https://www.nuget.org/packages/Markdig" target="_blank" rel="noopener noreferrer">Markdig</a></td>
-                    <td>1.6.0</td>
-                    <td>BSD-2-Clause</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Sanitization"]</td>
-                    <td><a href="https://www.nuget.org/packages/HtmlSanitizer" target="_blank" rel="noopener noreferrer">HtmlSanitizer</a></td>
-                    <td>11.0.88</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_Sanitization"]</td>
-                    <td><a href="https://www.nuget.org/packages/AngleSharp" target="_blank" rel="noopener noreferrer">AngleSharp</a></td>
-                    <td>1.11.1</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_UserAgent"]</td>
-                    <td><a href="https://www.nuget.org/packages/MyCSharp.HttpUserAgentParser" target="_blank" rel="noopener noreferrer">MyCSharp.HttpUserAgentParser</a></td>
-                    <td>4.0.1</td>
-                    <td>MIT</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_Payments"]</td>
-                    <td><a href="https://www.nuget.org/packages/Stripe.net" target="_blank" rel="noopener noreferrer">Stripe.net</a></td>
-                    <td>53.2.1</td>
-                    <td>Apache-2.0</td>
-                </tr>
-
-                <tr>
-                    <td>@Localizer["About_Cat_HealthChecks"]</td>
-                    <td><a href="https://www.nuget.org/packages/AspNetCore.HealthChecks.NpgSql" target="_blank" rel="noopener noreferrer">AspNetCore.HealthChecks.NpgSql</a></td>
-                    <td>9.0.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td>@Localizer["About_Cat_HealthChecks"]</td>
-                    <td><a href="https://www.nuget.org/packages/AspNetCore.HealthChecks.Uris" target="_blank" rel="noopener noreferrer">AspNetCore.HealthChecks.Uris</a></td>
-                    <td>9.0.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    @{
+        var packagesTable = Humans.Base.Models.Tables.TableModel.For(new Package[]
+            {
+                new(Localizer["About_Cat_AILLM"].Value, "Anthropic", "https://www.nuget.org/packages/Anthropic", "13.19.0", "Apache-2.0"),
+                new(Localizer["About_Cat_AILLM"].Value, "ModelContextProtocol.AspNetCore", "https://www.nuget.org/packages/ModelContextProtocol.AspNetCore", "2.4.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Framework"].Value, "OpenIddict.Core", "https://www.nuget.org/packages/OpenIddict.Core", "7.10.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Framework"].Value, "OpenIddict.Server.AspNetCore", "https://www.nuget.org/packages/OpenIddict.Server.AspNetCore", "7.10.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Framework"].Value, "OpenIddict.Server.DataProtection", "https://www.nuget.org/packages/OpenIddict.Server.DataProtection", "7.10.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Framework"].Value, "OpenIddict.Validation.AspNetCore", "https://www.nuget.org/packages/OpenIddict.Validation.AspNetCore", "7.10.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Framework"].Value, "OpenIddict.Validation.DataProtection", "https://www.nuget.org/packages/OpenIddict.Validation.DataProtection", "7.10.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Framework"].Value, "OpenIddict.Validation.ServerIntegration", "https://www.nuget.org/packages/OpenIddict.Validation.ServerIntegration", "7.10.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Framework"].Value, "Microsoft.AspNetCore.Identity.EntityFrameworkCore", "https://www.nuget.org/packages/Microsoft.AspNetCore.Identity.EntityFrameworkCore", "10.0.16", "MIT"),
+                new(Localizer["About_Cat_Framework"].Value, "Microsoft.AspNetCore.Authentication.Google", "https://www.nuget.org/packages/Microsoft.AspNetCore.Authentication.Google", "10.0.16", "MIT"),
+                new(Localizer["About_Cat_Framework"].Value, "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore", "https://www.nuget.org/packages/Microsoft.AspNetCore.DataProtection.EntityFrameworkCore", "10.0.16", "MIT"),
+                new(Localizer["About_Cat_Framework"].Value, "Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation", "https://www.nuget.org/packages/Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation", "10.0.16", "MIT"),
+                new(Localizer["About_Cat_Framework"].Value, "Microsoft.EntityFrameworkCore", "https://www.nuget.org/packages/Microsoft.EntityFrameworkCore", "10.0.16", "MIT"),
+                new(Localizer["About_Cat_Database"].Value, "Npgsql.EntityFrameworkCore.PostgreSQL", "https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL", "10.0.4", "PostgreSQL"),
+                new(Localizer["About_Cat_Database"].Value, "Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime", "https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime", "10.0.4", "PostgreSQL"),
+                new(Localizer["About_Cat_DateTime"].Value, "NodaTime", "https://www.nuget.org/packages/NodaTime", "3.3.7", "Apache-2.0"),
+                new(Localizer["About_Cat_DateTime"].Value, "NodaTime.Serialization.SystemTextJson", "https://www.nuget.org/packages/NodaTime.Serialization.SystemTextJson", "1.4.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Calendar"].Value, "Ical.Net", "https://www.nuget.org/packages/Ical.Net", "5.2.4", "MIT"),
+                new(Localizer["About_Cat_Spreadsheet"].Value, "ClosedXML", "https://www.nuget.org/packages/ClosedXML", "0.105.1", "MIT"),
+                new(Localizer["About_Cat_CSV"].Value, "CsvHelper", "https://www.nuget.org/packages/CsvHelper", "34.1.0", "MS-PL / Apache-2.0"),
+                new(Localizer["About_Cat_StateMachine"].Value, "Stateless", "https://www.nuget.org/packages/Stateless", "5.21.0", "Apache-2.0"),
+                new(Localizer["About_Cat_BackgroundJobs"].Value, "Cronos", "https://www.nuget.org/packages/Cronos", "0.13.0", "MIT"),
+                new(Localizer["About_Cat_Email"].Value, "DnsClient", "https://www.nuget.org/packages/DnsClient", "1.8.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Email"].Value, "MailKit", "https://www.nuget.org/packages/MailKit", "5.1.0", "MIT"),
+                new(Localizer["About_Cat_GitHubAPI"].Value, "Octokit", "https://www.nuget.org/packages/Octokit", "14.0.0", "MIT"),
+                new(Localizer["About_Cat_GoogleAPIs"].Value, "Google.Apis.Admin.Directory.directory_v1", "https://www.nuget.org/packages/Google.Apis.Admin.Directory.directory_v1", "1.78.0.4325", "Apache-2.0"),
+                new(Localizer["About_Cat_GoogleAPIs"].Value, "Google.Apis.CloudIdentity.v1", "https://www.nuget.org/packages/Google.Apis.CloudIdentity.v1", "1.78.0.4337", "Apache-2.0"),
+                new(Localizer["About_Cat_GoogleAPIs"].Value, "Google.Apis.Drive.v3", "https://www.nuget.org/packages/Google.Apis.Drive.v3", "1.79.0.4344", "Apache-2.0"),
+                new(Localizer["About_Cat_GoogleAPIs"].Value, "Google.Apis.DriveActivity.v2", "https://www.nuget.org/packages/Google.Apis.DriveActivity.v2", "1.78.0.3880", "Apache-2.0"),
+                new(Localizer["About_Cat_GoogleAPIs"].Value, "Google.Apis.Groupssettings.v1", "https://www.nuget.org/packages/Google.Apis.Groupssettings.v1", "1.78.0.2721", "Apache-2.0"),
+                new(Localizer["About_Cat_GoogleAPIs"].Value, "Google.Apis.Auth", "https://www.nuget.org/packages/Google.Apis.Auth", "1.79.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Observability"].Value, "OpenTelemetry.Exporter.OpenTelemetryProtocol", "https://www.nuget.org/packages/OpenTelemetry.Exporter.OpenTelemetryProtocol", "1.21.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Observability"].Value, "OpenTelemetry.Exporter.Prometheus.AspNetCore", "https://www.nuget.org/packages/OpenTelemetry.Exporter.Prometheus.AspNetCore", "1.21.0-beta.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Observability"].Value, "OpenTelemetry.Extensions.Hosting", "https://www.nuget.org/packages/OpenTelemetry.Extensions.Hosting", "1.21.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Observability"].Value, "OpenTelemetry.Instrumentation.AspNetCore", "https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore", "1.21.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Observability"].Value, "OpenTelemetry.Instrumentation.EntityFrameworkCore", "https://www.nuget.org/packages/OpenTelemetry.Instrumentation.EntityFrameworkCore", "1.21.0-beta.2", "Apache-2.0"),
+                new(Localizer["About_Cat_Observability"].Value, "OpenTelemetry.Instrumentation.Http", "https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Http", "1.21.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Observability"].Value, "OpenTelemetry.Instrumentation.Runtime", "https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Runtime", "1.21.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Logging"].Value, "Serilog", "https://www.nuget.org/packages/Serilog", "4.4.2", "Apache-2.0"),
+                new(Localizer["About_Cat_Logging"].Value, "Serilog.AspNetCore", "https://www.nuget.org/packages/Serilog.AspNetCore", "10.0.0", "Apache-2.0"),
+                new(Localizer["About_Cat_Logging"].Value, "Serilog.Sinks.Debug", "https://www.nuget.org/packages/Serilog.Sinks.Debug", "3.0.1", "Apache-2.0"),
+                new(Localizer["About_Cat_Logging"].Value, "Serilog.Sinks.OpenTelemetry", "https://www.nuget.org/packages/Serilog.Sinks.OpenTelemetry", "4.3.1", "Apache-2.0"),
+                new(Localizer["About_Cat_ImageProcessing"].Value, "Magick.NET-Q8-AnyCPU", "https://www.nuget.org/packages/Magick.NET-Q8-AnyCPU", "15.1.2", "Apache-2.0"),
+                new(Localizer["About_Cat_ImageProcessing"].Value, "QRCoder", "https://www.nuget.org/packages/QRCoder", "1.9.0", "MIT"),
+                new(Localizer["About_Cat_Markdown"].Value, "Markdig", "https://www.nuget.org/packages/Markdig", "1.6.0", "BSD-2-Clause"),
+                new(Localizer["About_Cat_Sanitization"].Value, "HtmlSanitizer", "https://www.nuget.org/packages/HtmlSanitizer", "11.0.88", "MIT"),
+                new(Localizer["About_Cat_Sanitization"].Value, "AngleSharp", "https://www.nuget.org/packages/AngleSharp", "1.11.1", "MIT"),
+                new(Localizer["About_Cat_UserAgent"].Value, "MyCSharp.HttpUserAgentParser", "https://www.nuget.org/packages/MyCSharp.HttpUserAgentParser", "4.0.1", "MIT"),
+                new(Localizer["About_Cat_Payments"].Value, "Stripe.net", "https://www.nuget.org/packages/Stripe.net", "53.2.1", "Apache-2.0"),
+                new(Localizer["About_Cat_HealthChecks"].Value, "AspNetCore.HealthChecks.NpgSql", "https://www.nuget.org/packages/AspNetCore.HealthChecks.NpgSql", "9.0.0", "Apache-2.0"),
+                new(Localizer["About_Cat_HealthChecks"].Value, "AspNetCore.HealthChecks.Uris", "https://www.nuget.org/packages/AspNetCore.HealthChecks.Uris", "9.0.0", "Apache-2.0"),
+            })
+            .Column(Localizer["About_ColCategory"].Value, r => r.Category, o => o.NoSort().Phone(PhonePriority.Key))
+            .Template(Localizer["About_ColPackage"].Value, r => ExternalLink(r.Name, r.Url), o => o.NoSort().Phone(PhonePriority.Primary))
+            .Column(Localizer["About_ColVersion"].Value, r => r.Version, o => o.NoSort().Phone(PhonePriority.Key))
+            .Column(Localizer["About_ColLicense"].Value, r => r.License, o => o.NoSort().Phone(PhonePriority.Key))
+            .Build();
+    }
+    <partial name="_Table" model="packagesTable" />
 
     <h4 class="mt-4">@Localizer["About_FrontendHeading"]</h4>
-    <div class="table-responsive">
-        <table class="table table-sm table-striped align-middle">
-            <thead class="table-dark">
-                <tr>
-                    <th>@Localizer["About_ColLibrary"]</th>
-                    <th>@Localizer["About_ColVersion"]</th>
-                    <th>@Localizer["About_ColLicense"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><a href="https://getbootstrap.com/" target="_blank" rel="noopener noreferrer">Bootstrap</a></td>
-                    <td>5.3.9</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://fontawesome.com/" target="_blank" rel="noopener noreferrer">Font Awesome</a></td>
-                    <td>7.3.1</td>
-                    <td>Icons: CC BY 4.0 &middot; Fonts: SIL OFL 1.1 &middot; Code: MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener noreferrer">flag-icons</a></td>
-                    <td>7.8.0</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://github.com/haacked/aspnet-client-validation" target="_blank" rel="noopener noreferrer">aspnet-client-validation</a></td>
-                    <td>0.11.1</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://maplibre.org/maplibre-gl-js/docs/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a></td>
-                    <td>6.22.0</td>
-                    <td>BSD-3-Clause</td>
-                </tr>
-                <tr>
-                    <td><a href="https://github.com/mapbox/mapbox-gl-draw" target="_blank" rel="noopener noreferrer">@@mapbox/mapbox-gl-draw</a></td>
-                    <td>1.5.2</td>
-                    <td>ISC</td>
-                </tr>
-                <tr>
-                    <td><a href="https://turfjs.org/" target="_blank" rel="noopener noreferrer">Turf.js</a></td>
-                    <td>7.5.1</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://github.com/googlemaps/js-markerclusterer" target="_blank" rel="noopener noreferrer">@@googlemaps/markerclusterer</a></td>
-                    <td>2.6.2</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td><a href="https://learn.microsoft.com/en-us/aspnet/core/signalr/javascript-client" target="_blank" rel="noopener noreferrer">@@microsoft/signalr</a></td>
-                    <td>10.0.11</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://www.chartjs.org/" target="_blank" rel="noopener noreferrer">Chart.js</a></td>
-                    <td>4.6.3</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://github.com/zxing-js/browser" target="_blank" rel="noopener noreferrer">@@zxing/browser</a></td>
-                    <td>0.2.0</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://github.com/Ionaru/easy-markdown-editor" target="_blank" rel="noopener noreferrer">EasyMDE</a></td>
-                    <td>2.21.0</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://marked.js.org/" target="_blank" rel="noopener noreferrer">marked</a></td>
-                    <td>18.4.2</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://github.com/cure53/DOMPurify" target="_blank" rel="noopener noreferrer">DOMPurify</a></td>
-                    <td>3.5.1</td>
-                    <td>MPL-2.0 OR Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td><a href="https://flatpickr.js.org/" target="_blank" rel="noopener noreferrer">flatpickr</a></td>
-                    <td>4.6.13</td>
-                    <td>MIT</td>
-                </tr>
-                <tr>
-                    <td><a href="https://tom-select.js.org/" target="_blank" rel="noopener noreferrer">Tom Select</a></td>
-                    <td>2.7.0</td>
-                    <td>Apache-2.0</td>
-                </tr>
-                <tr>
-                    <td><a href="https://fonts.google.com/specimen/Cormorant+Garamond" target="_blank" rel="noopener noreferrer">Cormorant Garamond</a></td>
-                    <td>&mdash;</td>
-                    <td>SIL OFL 1.1</td>
-                </tr>
-                <tr>
-                    <td><a href="https://fonts.google.com/specimen/Source+Sans+3" target="_blank" rel="noopener noreferrer">Source Sans 3</a></td>
-                    <td>&mdash;</td>
-                    <td>SIL OFL 1.1</td>
-                </tr>
-                <tr>
-                    <td><a href="https://fonts.google.com/specimen/Inter" target="_blank" rel="noopener noreferrer">Inter</a></td>
-                    <td>&mdash;</td>
-                    <td>SIL OFL 1.1</td>
-                </tr>
-                <tr>
-                    <td><a href="https://fonts.google.com/specimen/Permanent+Marker" target="_blank" rel="noopener noreferrer">Permanent Marker</a></td>
-                    <td>&mdash;</td>
-                    <td>Apache-2.0</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    @{
+        var librariesTable = Humans.Base.Models.Tables.TableModel.For(new Package[]
+            {
+                new(null, "Bootstrap", "https://getbootstrap.com/", "5.3.9", "MIT"),
+                new(null, "Font Awesome", "https://fontawesome.com/", "7.3.1", "Icons: CC BY 4.0 · Fonts: SIL OFL 1.1 · Code: MIT"),
+                new(null, "flag-icons", "https://github.com/lipis/flag-icons", "7.8.0", "MIT"),
+                new(null, "aspnet-client-validation", "https://github.com/haacked/aspnet-client-validation", "0.11.1", "MIT"),
+                new(null, "MapLibre GL JS", "https://maplibre.org/maplibre-gl-js/docs/", "6.22.0", "BSD-3-Clause"),
+                new(null, "@mapbox/mapbox-gl-draw", "https://github.com/mapbox/mapbox-gl-draw", "1.5.2", "ISC"),
+                new(null, "Turf.js", "https://turfjs.org/", "7.5.1", "MIT"),
+                new(null, "@googlemaps/markerclusterer", "https://github.com/googlemaps/js-markerclusterer", "2.6.2", "Apache-2.0"),
+                new(null, "@microsoft/signalr", "https://learn.microsoft.com/en-us/aspnet/core/signalr/javascript-client", "10.0.11", "MIT"),
+                new(null, "Chart.js", "https://www.chartjs.org/", "4.6.3", "MIT"),
+                new(null, "@zxing/browser", "https://github.com/zxing-js/browser", "0.2.0", "MIT"),
+                new(null, "EasyMDE", "https://github.com/Ionaru/easy-markdown-editor", "2.21.0", "MIT"),
+                new(null, "marked", "https://marked.js.org/", "18.4.2", "MIT"),
+                new(null, "DOMPurify", "https://github.com/cure53/DOMPurify", "3.5.1", "MPL-2.0 OR Apache-2.0"),
+                new(null, "flatpickr", "https://flatpickr.js.org/", "4.6.13", "MIT"),
+                new(null, "Tom Select", "https://tom-select.js.org/", "2.7.0", "Apache-2.0"),
+                new(null, "Cormorant Garamond", "https://fonts.google.com/specimen/Cormorant+Garamond", "—", "SIL OFL 1.1"),
+                new(null, "Source Sans 3", "https://fonts.google.com/specimen/Source+Sans+3", "—", "SIL OFL 1.1"),
+                new(null, "Inter", "https://fonts.google.com/specimen/Inter", "—", "SIL OFL 1.1"),
+                new(null, "Permanent Marker", "https://fonts.google.com/specimen/Permanent+Marker", "—", "Apache-2.0"),
+            })
+            .Template(Localizer["About_ColLibrary"].Value, r => ExternalLink(r.Name, r.Url), o => o.NoSort().Phone(PhonePriority.Primary))
+            .Column(Localizer["About_ColVersion"].Value, r => r.Version, o => o.NoSort().Phone(PhonePriority.Key))
+            .Column(Localizer["About_ColLicense"].Value, r => r.License, o => o.NoSort().Phone(PhonePriority.Key))
+            .Build();
+    }
+    <partial name="_Table" model="librariesTable" />
 
     <h4 class="mt-4">@Localizer["About_LicenseComplianceHeading"]</h4>
     <div class="card">
@@ -669,7 +326,7 @@
 <section class="text-center my-5" lang="en">
     <img src="~/img/lucy.jpg" asp-append-version="true" alt="Lucy"
          class="img-fluid rounded shadow-sm mb-3 mw-240" />
-    <p class="fst-italic text-muted mx-auto mb-2" style="max-width: 560px;">
+    <p class="fst-italic text-muted mx-auto mb-2 mw-540">
         Special thanks go to Lucy, nearly all of Humans was dreamed up, thought about, and
         designed while taking you on long walks and to the spot for swimming. You kept me sane
         during a quite challenging period.
