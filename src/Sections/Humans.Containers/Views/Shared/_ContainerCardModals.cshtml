@@ -12,7 +12,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">@c.Name</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
                 </div>
                 <div class="modal-body p-0 text-center">
                     @if (c.Images.Count == 1)
@@ -60,7 +60,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">@Localizer["Containers_PlacementNotes_Title"] — @c.Name</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
                 </div>
                 <div class="modal-body">
                     @if (!string.IsNullOrEmpty(p.PlacementNotes))
@@ -70,7 +70,7 @@
                     @if (p.PlacementImageUrl is not null)
                     {
                         <div class="mt-3">
-                            <img src="@p.PlacementImageUrl" alt="@p.PlacementImageFileName" class="img-fluid" style="cursor:pointer;" data-bs-dismiss="modal" />
+                            <img src="@p.PlacementImageUrl" alt="@p.PlacementImageFileName" class="img-fluid" role="button" data-bs-dismiss="modal" />
                         </div>
                     }
                 </div>
@@ -87,7 +87,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">@Localizer["Containers_EditModal_Title"]</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
             </div>
             <form asp-controller="@Model.FormController" asp-action="@Model.EditAction"
                   asp-all-route-data="@Model.ExtraRouteValues" asp-route-id="@c.Id"

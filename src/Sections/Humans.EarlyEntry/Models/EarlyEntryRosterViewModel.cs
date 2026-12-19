@@ -9,6 +9,12 @@ internal sealed record EarlyEntryRosterRowVm(
     IReadOnlyList<string> Sources,
     bool HasMultiple);
 
+/// <summary>What a roster row needs a look at, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum EarlyEntryFlag
+{
+    MultipleSources,
+}
+
 /// <summary>The roster page and its download: the date range asked for, and what falls inside it.</summary>
 internal sealed record EarlyEntryRosterPageVm(
     LocalDate? From,

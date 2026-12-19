@@ -116,7 +116,7 @@
     <value>Triangle = côté porte</value>
   </data>
   <data name="Containers_ValidationErrors" xml:space="preserve">
-    <value>Veuillez corriger les erreurs de validation.</value>
+    <value>Corrigez les erreurs de validation.</value>
   </data>
   <data name="Containers_Added" xml:space="preserve">
     <value>Conteneur ajouté.</value>

@@ -508,6 +508,26 @@ internal enum ShiftSignupInteraction
     InstantToggle,
 }
 
+/// <summary>How a build or strike rota stands for the viewer, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum MyShiftState
+{
+    SignedUp,
+    SignedUpPartly,
+    NeedsHelp,
+}
+
+/// <summary>Marks a rota kept from volunteers, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum RotaVisibility
+{
+    Hidden,
+}
+
+/// <summary>A day a volunteer offered, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum VolunteerAvailability
+{
+    Available,
+}
+
 /// <summary>
 /// Rows are the leaf <see cref="ShiftSignupSummary"/>: the component is public and cannot take the
 /// section-internal row view (CS0051).

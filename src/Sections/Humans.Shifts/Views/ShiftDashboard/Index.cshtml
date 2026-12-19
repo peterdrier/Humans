@@ -210,7 +210,7 @@
             .ThenBy(g => g.Key.DepartmentName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        <div class="accordion" id="urgencyAccordion" style="scroll-margin-top: 1rem;">
+        <div class="accordion" id="urgencyAccordion">
         @foreach (var group in grouped)
         {
             var groupId = "urgrp-" + group.Key.RotaId.ToString("N");
@@ -251,10 +251,10 @@
                                 var collapseId = "voluntell-" + shift.Id.ToString("N");
 
                                 <tr>
-                                    <td class="ps-3" style="width: 1%; white-space: nowrap;">
+                                    <td class="ps-3 text-nowrap">
                                         @shiftDateLabel
                                         <small class="text-muted ms-1">@shift.StartTime</small>
-                                        @if (shift.AdminOnly) { <span class="badge bg-dark ms-1">Admin</span> }
+                                        @if (shift.AdminOnly) { <span class="badge bg-secondary ms-1">Admin</span> }
                                     </td>
                                     <td>
                                         <span class="@(rowUnderstaffed ? "text-danger fw-bold" : "")">@item.ConfirmedCount</span>

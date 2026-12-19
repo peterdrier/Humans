@@ -59,6 +59,7 @@
         .Template(SharedLocalizer["Common_Date"].Value, dayCell, c => c.Css("text-nowrap"))
         .Template(Localizer["Calendar_EventTitle"].Value, occurrencesCell)
         .NoHeader()
+        .Empty(Localizer["Calendar_NoEventsInRange"].Value)
         .Css("table-bordered align-top")
         .Build();
 }

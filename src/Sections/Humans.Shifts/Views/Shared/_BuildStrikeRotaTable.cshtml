@@ -332,11 +332,11 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                         <td>
                             @if (userSignedUpDays == range.Count)
                             {
-                                <span class="badge bg-info">@Localizer["Shifts_SignedUpAllDays", range.Count]</span>
+                                <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUpAllDays", range.Count].Value" />
                             }
                             else if (userSignedUpDays > 0)
                             {
-                                <span class="badge bg-info">@Localizer["Shifts_SignedUpPartial", userSignedUpDays, range.Count]</span>
+                                <status-badge value="@MyShiftState.SignedUpPartly" text="@Localizer["Shifts_SignedUpPartial", userSignedUpDays, range.Count].Value" />
                             }
                             else if (allRangeFull)
                             {
@@ -344,7 +344,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                             }
                             else if (daysNeedingHelp > 0)
                             {
-                                <span class="badge bg-warning text-dark">@Localizer[daysNeedingHelp == 1 ? "Shifts_DayNeedsHelp" : "Shifts_DaysNeedHelp", daysNeedingHelp]</span>
+                                <status-badge value="@MyShiftState.NeedsHelp" text="@Localizer[daysNeedingHelp == 1 ? "Shifts_DayNeedsHelp" : "Shifts_DaysNeedHelp", daysNeedingHelp].Value" />
                             }
                         </td>
                         <td><small class="text-muted fst-italic">@Localizer["Shifts_ClickToExpand"]</small></td>
@@ -370,7 +370,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                             <td>
                                 @if (Model.UserSignupShiftIds.Contains(item.Shift.Id))
                                 {
-                                    <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                                    <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUp"].Value" />
                                 }
                                 else if (isFull)
                                 {
@@ -378,7 +378,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                                 }
                                 else if (understaffed)
                                 {
-                                    <span class="badge bg-warning text-dark">@Localizer["Shifts_NeedsHelp"]</span>
+                                    <status-badge value="@MyShiftState.NeedsHelp" text="@Localizer["Shifts_NeedsHelp"].Value" />
                                 }
                             </td>
                             @if (item.Signups.Count > 0)
@@ -429,7 +429,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                         <td>
                             @if (Model.UserSignupShiftIds.Contains(item.Shift.Id))
                             {
-                                <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                                <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUp"].Value" />
                             }
                             else if (isFull)
                             {
@@ -437,7 +437,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                             }
                             else if (understaffed)
                             {
-                                <span class="badge bg-warning text-dark">@Localizer["Shifts_NeedsHelp"]</span>
+                                <status-badge value="@MyShiftState.NeedsHelp" text="@Localizer["Shifts_NeedsHelp"].Value" />
                             }
                         </td>
                         @if (item.Signups.Count > 0)

@@ -1,6 +1,8 @@
 using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
+using Humans.Containers.Models;
 using Humans.Containers.Authorization;
 using Humans.Containers.Contracts;
 using Humans.Containers.Controllers;
@@ -28,6 +30,11 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionBackfills
         services.AddScoped<Service>();
         services.AddScoped<IContainerService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IAuthorizationHandler, ContainerAuthorizationHandler>();
+
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [ContainerPlacementState.Placed] = "bg-success",
+        });
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

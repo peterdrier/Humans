@@ -71,7 +71,7 @@
                     @Localizer["Shifts_MyShiftsTitle"]
                     @if (Model.MySignupCount > 0)
                     {
-                        <span class="badge bg-primary ms-1">@Model.MySignupCount</span>
+                        <span class="badge bg-secondary ms-1">@Model.MySignupCount</span>
                     }
                 </a>
             </li>
@@ -95,7 +95,7 @@
     <div class="shifts-hero-banner mb-4">
         <div class="d-flex align-items-center gap-3">
             <div class="shifts-hero-icon">
-                <i class="fa-solid fa-handshake-angle fa-2x"></i>
+                <i class="fa-solid fa-handshake-angle"></i>
             </div>
             <div>
                 <strong>@Localizer["Shifts_HeroTitle"]</strong>
@@ -505,7 +505,7 @@
                                 RotaPeriod.All => Localizer["Shifts_AllPhases"].Value,
                                 _ => SharedLocalizer["Shifts_Event"].Value
                             };
-                            <h6 class="mt-3 mb-2 text-muted text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                            <h6 class="mt-3 mb-2 text-muted text-uppercase small">
                                 <status-badge value="@periodGroup.Key" text="@periodName" class="me-1" />
                             </h6>
                             @foreach (var rotaGroup in periodGroup)

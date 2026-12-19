@@ -40,16 +40,18 @@
                 <partial name="_StatTile" model='new StatTileViewModel(Localizer["Shifts_VolTrack_Counts_OnCampSetup"].Value, onCampSetup.ToString())' />
                 <partial name="_StatTile" model='new StatTileViewModel(Localizer["Shifts_VolTrack_Counts_Unbooked"].Value, unbookedTotal.ToString(), Severity: unbookedTotal > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
             </div>
-            <div class="mb-3">
-                <div class="input-group input-group-sm" style="max-width: 380px;">
-                    <span class="input-group-text" id="vt-search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="search"
-                           id="vt-search"
-                           class="form-control"
-                           placeholder="@Localizer["Shifts_VolTrack_Search_Placeholder"]"
-                           aria-label="@Localizer["Shifts_VolTrack_Search_Placeholder"]"
-                           aria-describedby="vt-search-icon"
-                           autocomplete="off" />
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text" id="vt-search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="search"
+                               id="vt-search"
+                               class="form-control"
+                               placeholder="@Localizer["Shifts_VolTrack_Search_Placeholder"]"
+                               aria-label="@Localizer["Shifts_VolTrack_Search_Placeholder"]"
+                               aria-describedby="vt-search-icon"
+                               autocomplete="off" />
+                    </div>
                 </div>
             </div>
             @* CSP blocks inline handlers; site.js's js-auto-submit submits the form on change. *@

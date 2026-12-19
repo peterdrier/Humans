@@ -69,9 +69,9 @@
   <data name="Cantina_Dietary_DietaryPreference_Vegan" xml:space="preserve"><value>Vegan</value></data>
   <data name="Cantina_Dietary_DietaryPreference_Pescatarian" xml:space="preserve"><value>Pescetarisch</value></data>
   <data name="Cantina_Dietary_Allergies_Label" xml:space="preserve"><value>Allergien</value></data>
-  <data name="Cantina_Dietary_AllergyOther_Label" xml:space="preserve"><value>Andere Allergie — bitte beschreiben</value></data>
+  <data name="Cantina_Dietary_AllergyOther_Label" xml:space="preserve"><value>Andere Allergie — beschreibe sie</value></data>
   <data name="Cantina_Dietary_Intolerances_Label" xml:space="preserve"><value>Unverträglichkeiten</value></data>
-  <data name="Cantina_Dietary_IntoleranceOther_Label" xml:space="preserve"><value>Andere Unverträglichkeit — bitte beschreiben</value></data>
+  <data name="Cantina_Dietary_IntoleranceOther_Label" xml:space="preserve"><value>Andere Unverträglichkeit — beschreibe sie</value></data>
   <data name="Cantina_Dietary_Allergy_Dairy" xml:space="preserve"><value>Milchprodukte</value></data>
   <data name="Cantina_Dietary_Allergy_Egg" xml:space="preserve"><value>Ei</value></data>
   <data name="Cantina_Dietary_Allergy_Peanut" xml:space="preserve"><value>Erdnuss</value></data>
@@ -83,8 +83,8 @@
   <data name="Cantina_Dietary_Intolerance_Gluten" xml:space="preserve"><value>Gluten</value></data>
   <data name="Cantina_Dietary_Intolerance_Histamine" xml:space="preserve"><value>Histamin</value></data>
   <data name="Cantina_Dietary_Intolerance_Lactose" xml:space="preserve"><value>Laktose</value></data>
-  <data name="Cantina_Dietary_AllergyOther_Required" xml:space="preserve"><value>Bitte beschreibe die andere Allergie.</value></data>
-  <data name="Cantina_Dietary_IntoleranceOther_Required" xml:space="preserve"><value>Bitte beschreibe die andere Unverträglichkeit.</value></data>
+  <data name="Cantina_Dietary_AllergyOther_Required" xml:space="preserve"><value>Beschreibe die andere Allergie.</value></data>
+  <data name="Cantina_Dietary_IntoleranceOther_Required" xml:space="preserve"><value>Beschreibe die andere Unverträglichkeit.</value></data>
   <data name="Cantina_Dietary_PageTitle" xml:space="preserve"><value>Ernährungsangaben</value></data>
   <data name="Cantina_Dietary_Saved" xml:space="preserve"><value>Deine Ernährungsangaben wurden gespeichert.</value></data>
   <data name="Cantina_Dietary_SaveFailed" xml:space="preserve"><value>Die Ernährungsangaben konnten nicht gespeichert werden.</value></data>

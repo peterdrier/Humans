@@ -25,7 +25,7 @@
 
 @if (!Model.HasSettings)
 {
-    <div class="alert alert-info">
+    <div role="status" class="alert alert-info">
         <i class="fa-solid fa-circle-info me-1"></i>@Localizer["Rideshare_NotSetUp", Model.EventName]
     </div>
 }
@@ -72,7 +72,7 @@ else
              data-i18n-your-offer="@Localizer["Rideshare_YourOffer"]"
              data-i18n-your-request="@Localizer["Rideshare_YourRequest"]"
              data-i18n-destination="@Localizer["Rideshare_Legend_Destination"]"></div>
-        <div class="card shadow-sm position-absolute bottom-0 start-0 m-3 small" style="z-index: 5;">
+        <div class="card shadow-sm position-absolute bottom-0 start-0 m-3 small z-3">
             <div class="card-body py-2 px-3">
                 <div class="fw-semibold text-muted text-uppercase mb-1">@Localizer["Rideshare_Legend"]</div>
                 <div><span class="d-inline-block me-2 align-middle" style="width: 24px; height: 4px; background: #198754;"></span>@Localizer["Rideshare_Legend_Offer"]</div>
@@ -98,7 +98,7 @@ else
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-start gap-2">
                                 <vc:human user-id="@trip.UserId" layout="AvatarName" />
-                                <span class="badge bg-success">@Localizer["Rideshare_SeatsLeft", trip.SeatsRemaining, trip.SeatsOffered]</span>
+                                <span class="badge bg-secondary">@Localizer["Rideshare_SeatsLeft", trip.SeatsRemaining, trip.SeatsOffered]</span>
                             </div>
                             <div class="mt-2"><i class="fa-solid fa-location-dot me-1 text-muted"></i>@trip.MemberPlaceLabel</div>
                             <div class="small text-muted">
@@ -118,7 +118,7 @@ else
                             <div class="mt-2">
                                 @if (isMine)
                                 {
-                                    <span class="badge bg-primary">@Localizer["Rideshare_YourOffer"]</span>
+                                    <span class="badge bg-secondary">@Localizer["Rideshare_YourOffer"]</span>
                                 }
                                 else
                                 {
@@ -161,7 +161,7 @@ else
                             <div class="mt-2">
                                 @if (isMine)
                                 {
-                                    <span class="badge bg-primary">@Localizer["Rideshare_YourRequest"]</span>
+                                    <span class="badge bg-secondary">@Localizer["Rideshare_YourRequest"]</span>
                                 }
                                 else
                                 {
@@ -186,12 +186,14 @@ else
                     <input type="hidden" name="tripId" id="interestTripId" />
                     <div class="modal-header">
                         <h5 class="modal-title" id="interestModalTitle">@Localizer["Rideshare_InterestModalTitle"]</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label" for="interestSeats">@Localizer["Rideshare_Seats"]</label>
-                            <input type="number" class="form-control" name="seats" id="interestSeats" min="1" value="1" style="max-width: 8rem;" />
+                        <div class="row mb-3">
+                            <div class="col-6 col-sm-3">
+                                <label class="form-label" for="interestSeats">@Localizer["Rideshare_Seats"]</label>
+                                <input type="number" class="form-control" name="seats" id="interestSeats" min="1" value="1" />
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="interestMessage">@Localizer["Rideshare_Message"]</label>
@@ -216,7 +218,7 @@ else
                     <input type="hidden" name="requestId" id="takeRequestId" />
                     <div class="modal-header">
                         <h5 class="modal-title" id="takeModalTitle">@Localizer["Rideshare_TakeModalTitle"]</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
@@ -239,9 +241,11 @@ else
                                 </select>
                             }
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label" for="takeSeats">@Localizer["Rideshare_Seats"]</label>
-                            <input type="number" class="form-control" name="seats" id="takeSeats" min="1" value="1" style="max-width: 8rem;" />
+                        <div class="row mb-3">
+                            <div class="col-6 col-sm-3">
+                                <label class="form-label" for="takeSeats">@Localizer["Rideshare_Seats"]</label>
+                                <input type="number" class="form-control" name="seats" id="takeSeats" min="1" value="1" />
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="takeMessage">@Localizer["Rideshare_Message"]</label>

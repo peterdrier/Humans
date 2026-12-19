@@ -167,6 +167,14 @@ public sealed class Section :
             [ShiftPriority.Normal] = "bg-secondary",
             [ShiftPriority.Important] = "bg-warning text-dark",
             [ShiftPriority.Essential] = "bg-danger",
+
+            [MyShiftState.SignedUp] = "bg-success",
+            [MyShiftState.SignedUpPartly] = "bg-success",
+            [MyShiftState.NeedsHelp] = "bg-warning text-dark",
+
+            [RotaVisibility.Hidden] = "bg-warning text-dark",
+
+            [VolunteerAvailability.Available] = "bg-warning text-dark",
         });
     }
 

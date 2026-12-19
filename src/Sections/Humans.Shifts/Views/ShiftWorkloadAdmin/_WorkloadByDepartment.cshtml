@@ -1,12 +1,6 @@
 @using System.Globalization
 @model IReadOnlyList<WorkloadByDepartmentRow>
 
-@if (Model.Count == 0)
-{
-    <empty-state>No departments own rotas or roles in this event.</empty-state>
-    return;
-}
-
 @{
     Func<WorkloadByDepartmentRow, IHtmlContent> departmentCell = @<text>
         @if (!string.IsNullOrEmpty(item.TeamSlug))
@@ -33,6 +27,7 @@
         .Column("Planned hours", r => r.PlannedHours, c => c.Number().End())
         .Column("Filled hours", r => r.FilledHours, c => c.Number().End())
         .Css("table-striped workload-table")
+        .Empty("No departments own rotas or roles in this event.")
         .Build();
 }
 <partial name="_Table" model="table" />

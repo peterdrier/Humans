@@ -48,12 +48,12 @@
 
     <partial name="_CalendarTimeZonePicker" model="Model.ViewerTimezoneLabel" />
 
-    <table class="table table-bordered calendar-grid" style="table-layout: fixed;">
+    <table class="table table-bordered calendar-grid">
         <thead>
             <tr>
                 @foreach (var h in dayHeaders)
                 {
-                    <th class="text-center small text-muted" style="width: 14.28%;">@h</th>
+                    <th class="text-center small text-muted">@h</th>
                 }
             </tr>
         </thead>

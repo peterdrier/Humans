@@ -1,6 +1,7 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.EarlyEntry.Contracts;
 using Humans.EarlyEntry.Models;
 using Humans.EarlyEntry.Services;
@@ -31,6 +32,11 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddScoped<IEarlyEntryService, EarlyEntryService>();
         services.AddScoped<EarlyEntryRosterXlsxBuilder>();
         services.AddSingleton<IAuditActionContributor, EarlyEntryAuditActions>();
+
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [EarlyEntryFlag.MultipleSources] = "bg-warning text-dark",
+        });
     }
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [EarlyEntryPolicies.RosterPermission];

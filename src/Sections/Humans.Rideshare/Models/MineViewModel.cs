@@ -12,6 +12,12 @@ internal sealed record MineOfferRow(TripView Trip, IReadOnlyList<MineInterestRow
 
 internal sealed record MineRequestRow(RequestView Request, IReadOnlyList<MineInterestRow> Received);
 
+/// <summary>A ride request a driver has taken, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum RideRequestMatch
+{
+    Matched,
+}
+
 internal sealed record MineViewModel(
     string EventName,
     IReadOnlyList<MineOfferRow> Offers,

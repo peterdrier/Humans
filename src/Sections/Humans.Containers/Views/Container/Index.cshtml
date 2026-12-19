@@ -41,7 +41,7 @@
 
 @if (Model.IsLeadButPhaseClosed)
 {
-    <div class="alert alert-info mb-3">
+    <div role="status" class="alert alert-info mb-3">
         <i class="fa-solid fa-lock me-1"></i>
         @Localizer["Containers_PlacementClosed"]
     </div>
@@ -66,7 +66,7 @@ else
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">@Localizer["Containers_AddModal_Title"]</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
             </div>
             <form asp-action="Create" asp-route-slug="@Model.CampSlug"
                   method="post" enctype="multipart/form-data">

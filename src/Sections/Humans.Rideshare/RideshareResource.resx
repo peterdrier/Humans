@@ -178,10 +178,10 @@
   <data name="Rideshare_Error_AlreadyInterested" xml:space="preserve"><value>You've already expressed interest. The answer is pending.</value></data>
   <data name="Rideshare_Error_InterestNotPending" xml:space="preserve"><value>This interest is no longer pending.</value></data>
   <data name="Rideshare_Error_InterestNotWithdrawable" xml:space="preserve"><value>This interest can't be withdrawn any more.</value></data>
-  <data name="Rideshare_Error_DestinationRequired" xml:space="preserve"><value>Please name the destination.</value></data>
+  <data name="Rideshare_Error_DestinationRequired" xml:space="preserve"><value>Name the destination.</value></data>
   <data name="Rideshare_Error_WindowOrder" xml:space="preserve"><value>A travel window can't end before it starts.</value></data>
   <data name="Rideshare_Error_NotSetUp" xml:space="preserve"><value>Rideshare is not set up for {0} yet.</value></data>
-  <data name="Rideshare_Error_PlaceRequired" xml:space="preserve"><value>Please name the place.</value></data>
+  <data name="Rideshare_Error_PlaceRequired" xml:space="preserve"><value>Name the place.</value></data>
   <data name="Rideshare_Error_PlaceNotFound" xml:space="preserve"><value>Couldn't find "{0}" on the map. Try a nearby city, or place the pin yourself.</value></data>
   <data name="Rideshare_Error_StopNotFound" xml:space="preserve"><value>Couldn't find the stop "{0}" on the map.</value></data>
   <data name="Rideshare_Error_DurationMinimum" xml:space="preserve"><value>A trip takes at least one day.</value></data>

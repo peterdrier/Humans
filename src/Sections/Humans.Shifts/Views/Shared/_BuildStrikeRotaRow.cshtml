@@ -35,7 +35,7 @@
         {
             @if (Model.IsSignedUp)
             {
-                <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUp"].Value" />
             }
             else if (isFull)
             {
@@ -43,7 +43,7 @@
             }
             else if (understaffed)
             {
-                <span class="badge bg-warning text-dark">@Localizer["Shifts_NeedsHelp"]</span>
+                <status-badge value="@MyShiftState.NeedsHelp" text="@Localizer["Shifts_NeedsHelp"].Value" />
             }
         }
     </td>

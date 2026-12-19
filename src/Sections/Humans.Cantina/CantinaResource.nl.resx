@@ -69,9 +69,9 @@
   <data name="Cantina_Dietary_DietaryPreference_Vegan" xml:space="preserve"><value>Veganistisch</value></data>
   <data name="Cantina_Dietary_DietaryPreference_Pescatarian" xml:space="preserve"><value>Pescotarisch</value></data>
   <data name="Cantina_Dietary_Allergies_Label" xml:space="preserve"><value>Allergieën</value></data>
-  <data name="Cantina_Dietary_AllergyOther_Label" xml:space="preserve"><value>Andere allergie — graag omschrijven</value></data>
+  <data name="Cantina_Dietary_AllergyOther_Label" xml:space="preserve"><value>Andere allergie — omschrijf welke</value></data>
   <data name="Cantina_Dietary_Intolerances_Label" xml:space="preserve"><value>Intoleranties</value></data>
-  <data name="Cantina_Dietary_IntoleranceOther_Label" xml:space="preserve"><value>Andere intolerantie — graag omschrijven</value></data>
+  <data name="Cantina_Dietary_IntoleranceOther_Label" xml:space="preserve"><value>Andere intolerantie — omschrijf welke</value></data>
   <data name="Cantina_Dietary_Allergy_Dairy" xml:space="preserve"><value>Zuivel</value></data>
   <data name="Cantina_Dietary_Allergy_Egg" xml:space="preserve"><value>Ei</value></data>
   <data name="Cantina_Dietary_Allergy_Peanut" xml:space="preserve"><value>Pinda</value></data>

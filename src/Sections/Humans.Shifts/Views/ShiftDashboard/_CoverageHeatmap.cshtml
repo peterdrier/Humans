@@ -26,7 +26,7 @@
                     <th style="min-width: 360px; width: 360px; position: sticky; left: 0; background: var(--bs-table-bg); z-index: 2;">@Localizer["Shifts_ShiftDash_Heatmap_Col_Team"]</th>
                     @foreach (var day in Model.Days)
                     {
-                        <th class="text-center" style="min-width: 72px; font-size: 0.75rem;">
+                        <th class="text-center small">
                             <div>@day.DateLabel</div>
                             <status-badge value="@day.Period" />
                         </th>
@@ -49,9 +49,8 @@
                             var tooltip = cell.TotalSlots == 0
                                 ? Localizer["Shifts_ShiftDash_Heatmap_Tooltip_None", row.RotaName].Value
                                 : Localizer["Shifts_ShiftDash_Heatmap_Tooltip_Filled", row.RotaName, cell.FilledSlots, cell.TotalSlots].Value;
-                            <td class="text-center @CellClass(cell.TotalSlots, cell.FilledSlots)"
-                                title="@tooltip"
-                                style="font-size: 0.8rem; font-weight: 600;">
+                            <td class="text-center small fw-semibold @CellClass(cell.TotalSlots, cell.FilledSlots)"
+                                title="@tooltip">
                                 @CellLabel(cell.TotalSlots, cell.FilledSlots)
                             </td>
                         }

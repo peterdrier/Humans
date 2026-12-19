@@ -6,6 +6,29 @@
     var tz = es?.TimeZone;
     var isAdmin = Model.ViewMode == ProfileCardViewMode.Admin;
 
+    TableModelBuilder<ShiftSignupsRow> SignupColumns(IReadOnlyList<ShiftSignupsRow> rows, string rotaCss) =>
+        TableModel.For(rows)
+            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.Css("ps-3"))
+            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.RotaName, c => c.Css(rotaCss))
+            .Column(Localizer["Shifts_Date"].Value, r => r.Signup.Date.ToWeekdayDayMonth())
+            .NoHeader()
+            .Empty(Localizer["Shifts_NoSignups"].Value);
+
+    ITableModel SignupTable(IReadOnlyList<ShiftSignupsRow> rows) =>
+        SignupColumns(rows, "fw-bold")
+            .Column(Localizer["Shifts_Time"].Value, r => r.Signup.IsAllDay
+                ? Localizer["Shifts_AllDay"].Value
+                : $"{r.Signup.AbsoluteStart.ToTime(tz!)}–{r.Signup.AbsoluteEnd.ToTime(tz!)}")
+            .Build();
+
+    Func<ShiftSignupsRow, IHtmlContent> statusCell =
+        @<text><status-badge value="@item.Signup.Status" localizer="@Localizer" /></text>;
+
+    ITableModel PastTable(IReadOnlyList<ShiftSignupsRow> rows) =>
+        SignupColumns(rows, "")
+            .Template(SharedLocalizer["Common_Status"].Value, statusCell)
+            .RowCss(_ => "text-muted")
+            .Build();
 }
 
 <div class="card mb-4">
@@ -22,7 +45,7 @@
             <span>
                 @if (Model.Upcoming.Count > 0)
                 {
-                    <span class="badge bg-success">@Localizer["Shifts_ShiftSignups_ConfirmedCount", Model.Upcoming.Count]</span>
+                    <span class="badge bg-secondary">@Localizer["Shifts_ShiftSignups_ConfirmedCount", Model.Upcoming.Count]</span>
                 }
                 @if (Model.Pending.Count > 0)
                 {
@@ -56,44 +79,14 @@
                 <div class="px-3 pt-3 pb-1">
                     <h3 class="h6 text-success mb-2"><i class="fa-solid fa-check-circle me-1"></i>@Localizer["Shifts_UpcomingShifts"] (@Model.Upcoming.Count)</h3>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <tbody>
-                            @foreach (var item in Model.Upcoming)
-                            {
-                                var signup = item.Signup;
-                                <tr>
-                                    <td class="ps-3">@item.DepartmentName</td>
-                                    <td><strong>@signup.RotaName</strong></td>
-                                    <td>@signup.Date.ToWeekdayDayMonth()</td>
-                                    <td>@(signup.IsAllDay ? Localizer["Shifts_AllDay"].Value : $"{signup.AbsoluteStart.ToTime(tz)}–{signup.AbsoluteEnd.ToTime(tz)}")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                <partial name="_Table" model="@SignupTable(Model.Upcoming)" />
             }
             @if (Model.Pending.Count > 0)
             {
                 <div class="px-3 pt-3 pb-1">
                     <h3 class="h6 text-warning mb-2"><i class="fa-solid fa-clock me-1"></i>@Localizer.EnumDisplay(SignupStatus.Pending) (@Model.Pending.Count)</h3>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <tbody>
-                            @foreach (var item in Model.Pending)
-                            {
-                                var signup = item.Signup;
-                                <tr>
-                                    <td class="ps-3">@item.DepartmentName</td>
-                                    <td><strong>@signup.RotaName</strong></td>
-                                    <td>@signup.Date.ToWeekdayDayMonth()</td>
-                                    <td>@(signup.IsAllDay ? Localizer["Shifts_AllDay"].Value : $"{signup.AbsoluteStart.ToTime(tz)}–{signup.AbsoluteEnd.ToTime(tz)}")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                <partial name="_Table" model="@SignupTable(Model.Pending)" />
             }
             @if (Model.Past.Count > 0)
             {
@@ -101,22 +94,7 @@
                 <div class="px-3 pt-3 pb-1">
                     <h3 class="h6 text-muted mb-2"><i class="fa-solid fa-history me-1"></i>@Localizer["Shifts_Past"] (@Model.Past.Count)</h3>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <tbody>
-                            @foreach (var item in pastToShow)
-                            {
-                                var signup = item.Signup;
-                                <tr class="text-muted">
-                                    <td class="ps-3">@item.DepartmentName</td>
-                                    <td>@signup.RotaName</td>
-                                    <td>@signup.Date.ToWeekdayDayMonth()</td>
-                                    <td><status-badge value="@signup.Status" localizer="@Localizer" /></td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                <partial name="_Table" model="@PastTable(pastToShow)" />
                 @if (Model.Past.Count > 5)
                 {
                     <div class="px-3 py-2 text-muted small">

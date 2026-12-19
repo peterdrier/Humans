@@ -41,12 +41,14 @@
     </div>
 </div>
 
-<div class="mb-3 @timedClass" data-when-timed style="max-width: 360px;">
-    <label asp-for="TimeZoneId" class="form-label">@Localizer["Calendar_TimeZoneLabel"]</label>
-    <select asp-for="TimeZoneId" class="form-select"
-            asp-items="@(DateTimeZoneProviders.Tzdb.Ids.Order(StringComparer.Ordinal).Select(id => new SelectListItem(id, id)))">
-    </select>
-    <span asp-validation-for="TimeZoneId" class="text-danger small"></span>
+<div class="row @timedClass" data-when-timed>
+    <div class="col-md-6 mb-3">
+        <label asp-for="TimeZoneId" class="form-label">@Localizer["Calendar_TimeZoneLabel"]</label>
+        <select asp-for="TimeZoneId" class="form-select"
+                asp-items="@(DateTimeZoneProviders.Tzdb.Ids.Order(StringComparer.Ordinal).Select(id => new SelectListItem(id, id)))">
+        </select>
+        <span asp-validation-for="TimeZoneId" class="text-danger small"></span>
+    </div>
 </div>
 
 <div class="row g-3 mb-3">
@@ -86,22 +88,24 @@
          data-nth3="@Localizer["Calendar_RepeatMonthlyNth3"].Value"
          data-nth4="@Localizer["Calendar_RepeatMonthlyNth4"].Value"
          data-nth-last="@Localizer["Calendar_RepeatMonthlyNthLast"].Value">
-        <div class="mb-3" style="max-width: 360px;">
-            <label for="rec-freq" class="form-label">@Localizer["Calendar_Repeats"]</label>
-            <select id="rec-freq" class="form-select">
-                <option value="NONE" selected>@Localizer["Calendar_RepeatNone"]</option>
-                <option value="DAILY">@Localizer["Calendar_RepeatDaily"]</option>
-                <option value="WEEKLY">@Localizer["Calendar_RepeatWeekly"]</option>
-                <option value="MONTHLY">@Localizer["Calendar_RepeatMonthly"]</option>
-                <option value="YEARLY">@Localizer["Calendar_RepeatYearly"]</option>
-                <option value="CUSTOM">@Localizer["Calendar_RepeatCustom"]</option>
-            </select>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="rec-freq" class="form-label">@Localizer["Calendar_Repeats"]</label>
+                <select id="rec-freq" class="form-select">
+                    <option value="NONE" selected>@Localizer["Calendar_RepeatNone"]</option>
+                    <option value="DAILY">@Localizer["Calendar_RepeatDaily"]</option>
+                    <option value="WEEKLY">@Localizer["Calendar_RepeatWeekly"]</option>
+                    <option value="MONTHLY">@Localizer["Calendar_RepeatMonthly"]</option>
+                    <option value="YEARLY">@Localizer["Calendar_RepeatYearly"]</option>
+                    <option value="CUSTOM">@Localizer["Calendar_RepeatCustom"]</option>
+                </select>
+            </div>
         </div>
 
         <div class="d-none" data-rec="picker">
             <div class="row g-2 align-items-center mb-3">
                 <div class="col-auto"><label for="rec-interval" class="col-form-label">@Localizer["Calendar_RepeatEvery"]</label></div>
-                <div class="col-auto"><input id="rec-interval" type="number" min="1" value="1" class="form-control" style="width:5rem" /></div>
+                <div class="col-3 col-md-2"><input id="rec-interval" type="number" min="1" value="1" class="form-control" /></div>
                 <div class="col-auto">
                     <span data-unit="DAILY">@Localizer["Calendar_RepeatUnitDay"]</span>
                     <span data-unit="WEEKLY">@Localizer["Calendar_RepeatUnitWeek"]</span>
@@ -111,7 +115,7 @@
             </div>
 
             <fieldset class="mb-3" data-rec="weekly">
-                <legend class="form-label fs-6">@Localizer["Calendar_RepeatOn"]</legend>
+                <legend class="h6">@Localizer["Calendar_RepeatOn"]</legend>
                 @foreach (var (code, day) in weekdays)
                 {
                     <div class="form-check form-check-inline">
@@ -122,7 +126,7 @@
             </fieldset>
 
             <fieldset class="mb-3" data-rec="monthly">
-                <legend class="form-label fs-6">@Localizer["Calendar_RepeatMonthlyLegend"]</legend>
+                <legend class="h6">@Localizer["Calendar_RepeatMonthlyLegend"]</legend>
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="rec-month" id="rec-month-day" checked />
                     <label class="form-check-label" for="rec-month-day" id="rec-month-day-label"></label>
@@ -134,7 +138,7 @@
             </fieldset>
 
             <fieldset class="mb-3">
-                <legend class="form-label fs-6">@Localizer["Calendar_RepeatEnds"]</legend>
+                <legend class="h6">@Localizer["Calendar_RepeatEnds"]</legend>
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="rec-ends" id="rec-ends-never" checked />
                     <label class="form-check-label" for="rec-ends-never">@Localizer["Calendar_RepeatEndsNever"]</label>
@@ -147,7 +151,7 @@
                 <div class="form-check d-flex align-items-center gap-2">
                     <input class="form-check-input" type="radio" name="rec-ends" id="rec-ends-after" />
                     <label class="form-check-label" for="rec-ends-after">@Localizer["Calendar_RepeatEndsAfter"]</label>
-                    <input type="number" id="rec-count" min="1" value="10" class="form-control form-control-sm" style="width:5rem" aria-label="@Localizer["Calendar_RepeatEndsAfter"]" />
+                    <div class="col-3 col-md-2"><input type="number" id="rec-count" min="1" value="10" class="form-control form-control-sm" aria-label="@Localizer["Calendar_RepeatEndsAfter"]" /></div>
                     <span>@Localizer["Calendar_RepeatOccurrences"]</span>
                 </div>
             </fieldset>

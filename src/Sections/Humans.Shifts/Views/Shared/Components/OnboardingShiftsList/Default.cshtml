@@ -19,11 +19,11 @@
                     <span class="fw-semibold">@rotaGroup.Rota.Name</span>
                     @if (rotaGroup.Rota.Priority == ShiftPriority.Essential)
                     {
-                        <span class="badge bg-danger ms-2">@Localizer["Shifts_Essential"]</span>
+                        <status-badge value="@rotaGroup.Rota.Priority" text="@Localizer["Shifts_Essential"].Value" class="ms-2" />
                     }
                     else if (rotaGroup.Rota.Priority == ShiftPriority.Important)
                     {
-                        <span class="badge bg-warning text-dark ms-2">@Localizer["Shifts_Important"]</span>
+                        <status-badge value="@rotaGroup.Rota.Priority" text="@Localizer["Shifts_Important"].Value" class="ms-2" />
                     }
                     @if (!string.IsNullOrEmpty(rotaGroup.DepartmentName))
                     {

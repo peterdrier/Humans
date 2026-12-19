@@ -2749,6 +2749,7 @@ a.notification-row-line:hover .notification-title {
 
 .calendar-grid {
     border-collapse: collapse;
+    table-layout: fixed;
 }
 
 .calendar-day-cell {

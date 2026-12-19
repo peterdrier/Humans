@@ -108,7 +108,7 @@
                         <status-badge value="@request.Status" class="ms-1" localizer="@Localizer" />
                         @if (request.IsMatched)
                         {
-                            <span class="badge bg-info text-dark">@Localizer["Rideshare_Matched"]</span>
+                            <status-badge value="@RideRequestMatch.Matched" text="@Localizer["Rideshare_Matched"].Value" />
                         }
                     </div>
                     <div class="small text-muted">

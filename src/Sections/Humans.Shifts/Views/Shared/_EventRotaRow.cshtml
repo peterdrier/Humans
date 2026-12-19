@@ -57,8 +57,7 @@
         {
             @if (Model.IsSignedUp)
             {
-                var status = Model.SignupStatus;
-                <span class="badge bg-info">@status</span>
+                <status-badge value="@Model.SignupStatus" localizer="@Localizer" />
             }
             else if (isFull)
             {

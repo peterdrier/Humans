@@ -5,7 +5,7 @@
 <page-header title="Early Entry Roster">
     <page-header-subtitle>
         Everyone granted early entry, from camps, build shifts and teams. Rows flagged
-        <span class="badge bg-warning text-dark">multiple</span> hold EE from more than one source —
+        <status-badge value="@EarlyEntryFlag.MultipleSources" text="multiple" /> hold EE from more than one source —
         one slot is redundant and can be reallocated.
     </page-header-subtitle>
     <a authorize-policy="@EarlyEntryPolicies.Manage" asp-action="Xlsx" asp-route-from="@Model.From?.ToInvariantDate()" asp-route-to="@Model.To?.ToInvariantDate()"
@@ -41,6 +41,7 @@ else
         .Template("Day", @<text><a asp-action="Index" asp-route-from="@item.Date.ToInvariantDate()" asp-route-to="@item.Date.ToInvariantDate()">@item.Date.ToWeekdayDayMonth()</a></text>, c => c.Css("text-nowrap"), sortBy: d => d.Date.ToInvariantDate())
         .Column("Arriving", d => d.Arriving, c => c.End())
         .Column("On site", d => d.OnSite, c => c.End())
+        .Empty("No arrivals in this date range.")
         .Build();
     <div class="mb-4 col-lg-6">
         <partial name="_Table" model="daysTable" />
@@ -56,7 +57,8 @@ else
         .Column("Legal name", x => x.Row.LegalName)
         .Column("Enters", x => x.Row.EarliestEntryDate.ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
         .Column("Source(s)", x => string.Join(", ", x.Row.Sources))
-        .Template("", @<text>@if (item.Row.HasMultiple) { <span class="badge bg-warning text-dark">multiple</span> }</text>, c => c.NoSort())
+        .Template("", @<text>@if (item.Row.HasMultiple) { <status-badge value="@EarlyEntryFlag.MultipleSources" text="multiple" /> }</text>, c => c.NoSort())
+        .Empty("No early entry grants yet. Camps, build shifts and teams add them.")
         .Build();
     <partial name="_Table" model="rosterTable" />
 }

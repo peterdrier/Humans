@@ -45,7 +45,7 @@
         .day-table tbody tr a { color: inherit; text-decoration: none; display: block; }
         @@media print {
             .week-picker, .btn-download-csv, nav, footer, .alert { display: none !important; }
-            .card { border: 1px solid #ddd; page-break-inside: avoid; }
+            .card { border: 1px solid var(--h-border); page-break-inside: avoid; }
             .table { font-size: 0.9rem; }
             body { background: white; }
             .day-table tbody tr { background-color: transparent !important; cursor: auto !important; }
@@ -183,6 +183,7 @@
                     .Link(Localizer["Cantina_Roster_PerDayTable_Total"].Value, r => r.TotalOnSite, r => Url.Action("Day", new { dayOffset = r.DayOffset }), c => c.End())
                     .Template(Localizer["Cantina_Roster_PerDayTable_Unanswered"].Value, dayUnansweredCell, c => c.End())
                     .Css("day-table")
+                    .Empty(Localizer["Cantina_Roster_EmptyState"].Value)
                     .Build();
             }
             <partial name="_Table" model="dayTable" />

@@ -3,15 +3,15 @@
     var c = Model.Container;
 }
 <li class="list-group-item d-flex align-items-center gap-3 py-2">
-    <div style="width:48px;height:48px;flex-shrink:0;" class="d-flex align-items-center justify-content-center position-relative">
+    <div class="d-flex align-items-center justify-content-center position-relative flex-shrink-0">
         @if (c.Images.Count > 0)
         {
             <img src="@(c.Images.MinBy(image => image.SortOrder)!.Url)" alt="@c.Name"
-                 style="width:48px;height:48px;object-fit:cover;border-radius:4px;cursor:pointer;"
+                 width="48" height="48" class="object-fit-cover rounded" role="button"
                  data-bs-toggle="modal" data-bs-target="#lightboxModal-@c.Id" />
             @if (c.Images.Count > 1)
             {
-                <span class="badge bg-dark position-absolute bottom-0 end-0" style="font-size:0.5625rem;">@c.Images.Count</span>
+                <span class="badge bg-secondary position-absolute bottom-0 end-0">@c.Images.Count</span>
             }
         }
         else
@@ -28,7 +28,7 @@
             @c.Name
             @if (Model.IsPlaced)
             {
-                <span class="badge bg-success fw-normal" style="font-size:0.625rem;">@Localizer["Containers_MapPlaced"]</span>
+                <status-badge value="@ContainerPlacementState.Placed" text="@Localizer["Containers_MapPlaced"].Value" class="fw-normal" />
             }
         </div>
         @if (!string.IsNullOrEmpty(c.Description))

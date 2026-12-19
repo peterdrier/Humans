@@ -6,6 +6,33 @@
     var totalSlots = Model.Sum(r => r.TotalSlots);
     var totalFilled = Model.Sum(r => r.FilledSlots);
     var totalPct = StaffingCoveragePresentation.Percentage(totalFilled, totalSlots);
+
+    Func<ShiftDurationBreakdownRow, IHtmlContent> durationCell = @<text>
+        @if (item.IsAllDay)
+        {
+            <span class="badge bg-secondary me-1">@Localizer["Shifts_ShiftDash_DurationMix_FullDay"]</span>
+        }
+        else
+        {
+            @Localizer["Shifts_ShiftDash_DurationMix_HourLabel", item.DurationHours]
+        }
+    </text>;
+    Func<ShiftDurationBreakdownRow, IHtmlContent> percentCell = @<text>
+        @{ var pct = StaffingCoveragePresentation.Percentage(item.FilledSlots, item.TotalSlots); }
+        <span class="badge @StaffingCoveragePresentation.Describe(pct).BadgeClass">@pct.ToString("0")%</span>
+    </text>;
+    var table = TableModel.For(Model)
+        .Template(Localizer["Shifts_ShiftDash_DurationMix_Col_Duration"].Value, durationCell)
+        .Column(Localizer["Shifts_ShiftDash_DurationMix_Col_Slots"].Value, r => r.TotalSlots, c => c.End())
+        .Column(Localizer["Shifts_ShiftDash_DurationMix_Col_Filled"].Value, r => r.FilledSlots, c => c.End())
+        .Template(Localizer["Shifts_ShiftDash_DurationMix_Col_Pct"].Value, percentCell, c => c.End())
+        .Footer(
+            new TableFooterCell(Localizer["Shifts_ShiftDash_DurationMix_Total"].Value),
+            new TableFooterCell(totalSlots.ToString(System.Globalization.CultureInfo.CurrentCulture), "text-end"),
+            new TableFooterCell(totalFilled.ToString(System.Globalization.CultureInfo.CurrentCulture), "text-end"),
+            new TableFooterCell($"{totalPct:0}%", "text-end"))
+        .Empty("No shifts to break down yet.")
+        .Build();
 }
 
 <div class="card mb-4">
@@ -13,45 +40,5 @@
         <strong>@Localizer["Shifts_ShiftDash_DurationMix_Title"]</strong>
         <span class="text-muted small ms-2">@Localizer["Shifts_ShiftDash_DurationMix_Subtitle"]</span>
     </div>
-    <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>@Localizer["Shifts_ShiftDash_DurationMix_Col_Duration"]</th>
-                    <th class="text-end">@Localizer["Shifts_ShiftDash_DurationMix_Col_Slots"]</th>
-                    <th class="text-end">@Localizer["Shifts_ShiftDash_DurationMix_Col_Filled"]</th>
-                    <th class="text-end">@Localizer["Shifts_ShiftDash_DurationMix_Col_Pct"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in Model)
-                {
-                    var pct = StaffingCoveragePresentation.Percentage(row.FilledSlots, row.TotalSlots);
-                    <tr>
-                        <td>
-                            @if (row.IsAllDay)
-                            {
-                                <span class="badge bg-info me-1">@Localizer["Shifts_ShiftDash_DurationMix_FullDay"]</span>
-                            }
-                            else
-                            {
-                                @Localizer["Shifts_ShiftDash_DurationMix_HourLabel", row.DurationHours]
-                            }
-                        </td>
-                        <td class="text-end">@row.TotalSlots</td>
-                        <td class="text-end">@row.FilledSlots</td>
-                        <td class="text-end"><span class="badge @StaffingCoveragePresentation.Describe(pct).BadgeClass">@pct.ToString("0")%</span></td>
-                    </tr>
-                }
-            </tbody>
-            <tfoot class="table-light">
-                <tr>
-                    <th>@Localizer["Shifts_ShiftDash_DurationMix_Total"]</th>
-                    <th class="text-end">@totalSlots</th>
-                    <th class="text-end">@totalFilled</th>
-                    <th class="text-end"><span class="badge @StaffingCoveragePresentation.Describe(totalPct).BadgeClass">@totalPct.ToString("0")%</span></th>
-                </tr>
-            </tfoot>
-        </table>
-    </div>
+    <partial name="_Table" model="table" />
 </div>

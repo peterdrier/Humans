@@ -8,7 +8,7 @@
     if (count > 0) {
       if (!badge) {
         badge = document.createElement('span');
-        badge.className = 'badge bg-primary ms-1';
+        badge.className = 'badge bg-secondary ms-1';
         mineTab.appendChild(badge);
       }
       badge.textContent = count;

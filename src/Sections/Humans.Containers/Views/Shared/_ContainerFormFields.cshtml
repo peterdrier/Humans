@@ -21,7 +21,7 @@
             @foreach (var img in c.Images.OrderBy(image => image.SortOrder))
             {
                 <div class="text-center">
-                    <img src="@img.Url" alt="@img.FileName" style="height:64px;object-fit:cover;border-radius:4px;" />
+                    <img src="@img.Url" alt="@img.FileName" height="64" class="object-fit-cover rounded" />
                     <div class="form-check text-start small mt-1">
                         <input type="checkbox" name="RemoveImageIds" value="@img.Id" class="form-check-input" id="removeImage-@idSuffix-@img.Id" />
                         <label class="form-check-label" for="removeImage-@idSuffix-@img.Id">@Localizer["Containers_RemoveImage_Label"]</label>

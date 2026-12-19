@@ -22,7 +22,7 @@ else if (Model.Rota.Priority == ShiftPriority.Important)
 }
 @if (!Model.Rota.IsVisibleToVolunteers)
 {
-    <span class="badge bg-warning text-dark @spacing"><i class="fa-solid fa-eye-slash me-1"></i>@Localizer["Shifts_HiddenBadge"]</span>
+    <status-badge value="@RotaVisibility.Hidden" text="@Localizer["Shifts_HiddenBadge"].Value" class="@spacing" />
 }
 @if (Model.ShowTags)
 {

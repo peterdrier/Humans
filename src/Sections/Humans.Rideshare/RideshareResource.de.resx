@@ -178,10 +178,10 @@
   <data name="Rideshare_Error_AlreadyInterested" xml:space="preserve"><value>Du hast bereits Interesse gezeigt. Die Antwort steht noch aus.</value></data>
   <data name="Rideshare_Error_InterestNotPending" xml:space="preserve"><value>Diese Anfrage ist nicht mehr offen.</value></data>
   <data name="Rideshare_Error_InterestNotWithdrawable" xml:space="preserve"><value>Diese Anfrage kann nicht mehr zurückgezogen werden.</value></data>
-  <data name="Rideshare_Error_DestinationRequired" xml:space="preserve"><value>Bitte gib das Ziel an.</value></data>
+  <data name="Rideshare_Error_DestinationRequired" xml:space="preserve"><value>Gib das Ziel an.</value></data>
   <data name="Rideshare_Error_WindowOrder" xml:space="preserve"><value>Ein Reisezeitraum kann nicht enden, bevor er beginnt.</value></data>
   <data name="Rideshare_Error_NotSetUp" xml:space="preserve"><value>Rideshare ist für {0} noch nicht eingerichtet.</value></data>
-  <data name="Rideshare_Error_PlaceRequired" xml:space="preserve"><value>Bitte gib den Ort an.</value></data>
+  <data name="Rideshare_Error_PlaceRequired" xml:space="preserve"><value>Gib den Ort an.</value></data>
   <data name="Rideshare_Error_PlaceNotFound" xml:space="preserve"><value>"{0}" wurde auf der Karte nicht gefunden. Versuche eine Stadt in der Nähe oder setze den Pin selbst.</value></data>
   <data name="Rideshare_Error_StopNotFound" xml:space="preserve"><value>Der Zwischenstopp "{0}" wurde auf der Karte nicht gefunden.</value></data>
   <data name="Rideshare_Error_DurationMinimum" xml:space="preserve"><value>Eine Fahrt dauert mindestens einen Tag.</value></data>
