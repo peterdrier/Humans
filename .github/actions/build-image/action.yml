@@ -1,0 +1,149 @@
+name: Build image
+description: >-
+  Compiles the app (and optionally Humans.Integration.Tests), publishes it into dependency and app
+  layers, and pushes the prebuilt image to ghcr.io. Needs packages: write when push is 'true'.
+
+inputs:
+  head_sha:
+    description: The commit the image reports at /api/version and in its revision label.
+    required: true
+  tag:
+    description: The single immutable tag to push (sha-<40> on main, pr-<N>-<run>-<attempt> on PRs).
+    default: ''
+  push:
+    description: Publish and push the image.
+    default: 'true'
+  build_integration_tests:
+    description: Also compile Humans.Integration.Tests and upload integration-tests-bin for the shards.
+    default: 'false'
+  update_base_cache:
+    description: Write the runtime-base registry cache. Main only; PR builds only read it.
+    default: 'false'
+
+outputs:
+  image:
+    description: The image name, ghcr.io/<owner>/<repo>.
+    value: ${{ steps.publish.outputs.image }}
+  digest:
+    description: The pushed manifest digest.
+    value: ${{ steps.push.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/dotnet
+
+    - name: Build
+      # Stamps the pushed commit rather than HEAD: on a pull_request run HEAD is GitHub's
+      # synthetic merge commit, and /api/version has to report the sha that was pushed.
+      # HUMANS_INTEGRATION_TESTS=1 enables IsTestProject so VSTest host assets are emitted.
+      shell: bash
+      env:
+        HEAD_SHA: ${{ inputs.head_sha }}
+        PROJECT: ${{ inputs.build_integration_tests == 'true' && 'tests/Humans.Integration.Tests/Humans.Integration.Tests.csproj' || 'src/Humans.Web/Humans.Web.csproj' }}
+        HUMANS_INTEGRATION_TESTS: ${{ inputs.build_integration_tests == 'true' && '1' || '' }}
+      run: |
+        set -euo pipefail
+        dotnet restore "$PROJECT"
+        dotnet build "$PROJECT" --no-restore --configuration Release \
+          -p:SourceRevisionId="${HEAD_SHA::7}" \
+          -p:RunAnalyzersDuringBuild=false \
+          -p:UseSharedCompilation=false
+        if [ -n "$HUMANS_INTEGRATION_TESTS" ]; then
+          # The producer workspace root, so shards on another runner can rebase manifest paths.
+          printf '%s' "$GITHUB_WORKSPACE" > tests/Humans.Integration.Tests/bin/Release/net10.0/build-workspace.txt
+        fi
+
+    - name: Upload integration test binaries
+      if: inputs.build_integration_tests == 'true'
+      # Includes src/**/obj/Release/net10.0/compressed: MapStaticAssets() reads those
+      # pre-compressed static web asset roots at app startup.
+      uses: actions/upload-artifact@v7
+      with:
+        name: integration-tests-bin
+        path: |
+          tests/Humans.Integration.Tests/bin/Release/net10.0
+          src/**/obj/Release/net10.0/compressed
+        retention-days: 1
+        if-no-files-found: error
+
+    - name: Publish app for the image
+      # Same properties as Build, so nothing recompiles. Not --no-build: the Razor SDK drops the
+      # sections' .cshtml files from publish only during a build (NETSDK1152 otherwise).
+      # Partitioned into deps (third-party/native, ~weekly churn) and app (Humans.* + wwwroot +
+      # culture satellites) so ghcr.io and Coolify reuse the larger dependency layer.
+      # RUNNER_TEMP starts empty for every job, so the folders below are always new.
+      id: publish
+      if: inputs.push == 'true'
+      shell: bash
+      env:
+        HEAD_SHA: ${{ inputs.head_sha }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        set -euo pipefail
+        [[ "$TAG" =~ ^(sha-[0-9a-f]{40}|pr-[0-9]+-[0-9]+-[0-9]+)$ ]] || { echo "::error::Unexpected image tag '$TAG'"; exit 1; }
+        pub="$RUNNER_TEMP/publish"
+        deps_dir="$RUNNER_TEMP/publish-deps"
+        app_dir="$RUNNER_TEMP/publish-app"
+        dotnet publish src/Humans.Web/Humans.Web.csproj --no-restore --configuration Release \
+          -p:SourceRevisionId="${HEAD_SHA::7}" \
+          -p:RunAnalyzersDuringBuild=false \
+          -p:UseSharedCompilation=false \
+          --output "$pub"
+        mkdir -p "$deps_dir" "$app_dir"
+        shopt -s dotglob nullglob
+        for item in "$pub"/Humans.* "$pub"/wwwroot "$pub"/appsettings*.json \
+                    "$pub"/ca "$pub"/de "$pub"/es "$pub"/fr "$pub"/it "$pub"/nl; do
+          mv "$item" "$app_dir/"
+        done
+        mv "$pub"/* "$deps_dir/"
+        # Pinned mtimes give unchanged NuGet/native files an identical layer digest across commits.
+        find "$deps_dir" -exec touch -d '2026-01-01T00:00:00Z' {} +
+        echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        # Per-job Docker credentials: several runner users may share one host.
+        echo "DOCKER_CONFIG=$RUNNER_TEMP/.docker" >> "$GITHUB_ENV"
+
+    - name: Set up Buildx
+      if: inputs.push == 'true'
+      uses: docker/setup-buildx-action@v4
+
+    - name: Log in to ghcr.io
+      if: inputs.push == 'true'
+      uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+
+    - name: Build runtime base
+      # The registry cache holds only the apt/PGDG layers, never the app layer.
+      if: inputs.push == 'true' && inputs.update_base_cache == 'true'
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: runtime-base
+        platforms: linux/amd64
+        cache-from: type=registry,ref=${{ steps.publish.outputs.image }}:runtime-base-cache
+        cache-to: type=registry,ref=${{ steps.publish.outputs.image }}:runtime-base-cache,mode=max
+
+    - name: Build and push image
+      id: push
+      if: inputs.push == 'true'
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        target: prebuilt
+        build-contexts: |
+          publish-deps=${{ runner.temp }}/publish-deps
+          publish-app=${{ runner.temp }}/publish-app
+        platforms: linux/amd64
+        push: true
+        # Read-only here: only Build runtime base on main writes the shared cache.
+        cache-from: type=registry,ref=${{ steps.publish.outputs.image }}:runtime-base-cache
+        # One plain manifest per tag; provenance is attested separately on main.
+        provenance: false
+        tags: ${{ steps.publish.outputs.image }}:${{ inputs.tag }}
+        labels: |
+          org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          org.opencontainers.image.revision=${{ inputs.head_sha }}
+          org.opencontainers.image.licenses=AGPL-3.0

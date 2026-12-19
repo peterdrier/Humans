@@ -31,7 +31,7 @@ class RoutingTests(unittest.TestCase):
                    head_sha="b" * 40, head_repository={"full_name": "peterdrier/Humans"},
                    display_title="Proxmox synchronize refs/pull/23/merge " + "a" * 40,
                    created_at="2026-12-13T20:01:01Z")
-        others = [dict(run, id=1, path=".github/workflows/build.yml"),
+        others = [dict(run, id=1, path=".github/workflows/pr.yml"),
                   dict(run, id=2, display_title=run["display_title"].replace("synchronize", "opened")),
                   dict(run, id=3, display_title=run["display_title"][:-1] + "c"),
                   dict(run, id=4, head_repository={"full_name": "fork/Humans"}),
@@ -48,6 +48,22 @@ class RoutingTests(unittest.TestCase):
             self.api.return_value = {"jobs": jobs, "workflow_runs": []}
             self.assertEqual(route.wait_for_worker(9), "hosted")
             self.assertEqual(self.clock, budget)
+
+    def test_main_builds_on_the_runner_count_as_busy(self):
+        for path, expected in [(".github/workflows/deploy-qa.yml", True),
+                               (".github/workflows/integration.yml", True),
+                               (".github/workflows/pr.yml", False)]:
+            self.api.side_effect = lambda p, path=path: (
+                {"workflow_runs": [{"id": 8, "path": path}]} if "status=in_progress" in p
+                else {"jobs": [{"status": "in_progress", "labels": ["humans-prox"]}]})
+            self.assertEqual(route.busy(9), expected, path)
+
+    def test_no_contexts_still_needs_matching_empty_digest(self):
+        self.enterContext(patch.dict(os.environ, {"CONTEXTS": "", "EF_DIGEST": ""}))
+        self.api.return_value = self.completed(ef="")
+        self.assertEqual(route.wait_for_worker(9), "passed")
+        self.api.return_value = self.completed(ef="abc")
+        self.assertEqual(route.wait_for_worker(9), "hosted")
 
     def test_busy_runner_keeps_its_queue_position(self):
         def responses(path):
@@ -72,7 +88,8 @@ class RoutingTests(unittest.TestCase):
     def test_only_matching_validation_is_authoritative(self):
         for job, result in [(self.completed(), "passed"), (self.completed(ef="different"), "hosted"),
                             (self.completed("failure"), "hosted"), (self.completed("cancelled"), "hosted"),
-                            (self.completed("failure", validation_failed=True), "failed")]:
+                            (self.completed("failure", validation_failed=True), "failed"),
+                            (self.completed("failure", ef="different", validation_failed=True), "hosted")]:
             self.api.return_value = job
             self.assertEqual(route.wait_for_worker(9), result)
             self.api.assert_called_with("runs/9/attempts/1/jobs?per_page=100")

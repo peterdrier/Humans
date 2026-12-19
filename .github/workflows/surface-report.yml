@@ -1,4 +1,6 @@
-name: PR Surface Report
+# Post Surface Report (surface-report-comment.yml) listens for this workflow by its display
+# name: `workflow_run.workflows: ["Surface Report"]` must match `name:` below exactly.
+name: Surface Report
 
 # Build/analysis half of the surface report. Runs on `pull_request` (NOT
 # pull_request_target) so that for fork PRs it carries only a read-only token
@@ -7,11 +9,11 @@ name: PR Surface Report
 # acceptable ONLY because this
 # job has nothing privileged to steal and no privileged follow-up step to
 # poison (no commenting here). The privileged comment is posted by the separate
-# pr-surface-report-comment.yml workflow, triggered via workflow_run, which
+# surface-report-comment.yml workflow, triggered via workflow_run, which
 # never runs PR code.
 # Once per PR, when it opens ready or is marked ready, not on every push: each
 # run costs several minutes of reforge scoring. The one-migration gate runs on
-# every push in label-db.yml.
+# every push in the PR workflow (Migration Count).
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]
@@ -25,6 +27,7 @@ concurrency:
 
 jobs:
   report:
+    name: Report
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
 
@@ -54,10 +57,7 @@ jobs:
           MERGE_BASE="$(git merge-base "${{ github.event.pull_request.base.sha }}" pr-surface-head)"
           echo "SURFACE_BASE_SHA=$MERGE_BASE" >> "$GITHUB_ENV"
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
+      - uses: ./.github/actions/dotnet
 
       - name: Install reforge
         run: |
@@ -83,14 +83,6 @@ jobs:
         with:
           path: reforge-base.json
           key: reforge-base-v1-${{ env.SURFACE_BASE_SHA }}-${{ env.REFORGE_VERSION }}-${{ env.CONFIG_HASH }}
-
-      # Same key as build.yml, so all workflows share one cache entry.
-      - name: Cache NuGet packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
-          restore-keys: nuget-${{ runner.os }}-
 
       - name: Generate Reforge score delta inputs
         run: |

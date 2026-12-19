@@ -1,24 +1,15 @@
-name: claude-review
+name: Claude Review
 
 # Auto-review PRs using the official Anthropic claude-code-action.
 # CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token` against a Pro/Max
 # subscription) bills review runs against the subscription rather than
 # the API. Posts inline comments + a top-level summary, like Codex.
 #
-# This file is identical in peterdrier/Humans and nobodies-collective/Humans;
-# behavior diverges via the `if:` guard below so the file promotes cleanly
-# between the two repos:
+# Trigger: pull_request_target for same-repo PRs and for fork PRs from trusted
+# authors (OWNER/MEMBER/COLLABORATOR per GitHub's author_association). Random
+# external forks are skipped.
 #
-#   peterdrier/Humans
-#     Trigger: pull_request_target for same-repo PRs and for fork PRs from
-#              trusted authors (OWNER/MEMBER/COLLABORATOR per GitHub's
-#              author_association). Random external forks are skipped.
-#
-#   nobodies-collective/Humans
-#     Trigger: pull_request_target, only when the head is peterdrier/Humans
-#              (the QA-promotion path). Random external forks are skipped.
-#
-#   Auth (both): workflow GITHUB_TOKEN; comments post as github-actions[bot].
+# Auth: workflow GITHUB_TOKEN; comments post as github-actions[bot].
 #     Anthropic's OIDC → App-token exchange 401s on pull_request_target
 #     (anthropics/claude-code-action#713) and passing github_token skips it,
 #     so the job needs no `id-token: write`.
@@ -125,6 +116,7 @@ jobs:
   # Resolves the PR and decides whether to review it. A separate job so a
   # docs-only skip shows `review` as skipped rather than passed.
   preflight:
+    name: Check Scope
     if: |
       (github.event_name == 'issue_comment'
         && github.event.issue.pull_request != null
@@ -135,15 +127,9 @@ jobs:
       (github.event_name == 'pull_request_target'
         && github.event.pull_request.draft == false
         && github.actor != 'dependabot[bot]'
-        && (
-        (github.repository == 'peterdrier/Humans'
-          && (github.event.pull_request.head.repo.full_name == github.repository
-            || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
-                        github.event.pull_request.author_association)))
-        ||
-        (github.repository == 'nobodies-collective/Humans'
-          && github.event.pull_request.head.repo.full_name == 'peterdrier/Humans')
-      ))
+        && (github.event.pull_request.head.repo.full_name == github.repository
+          || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+                      github.event.pull_request.author_association)))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -221,6 +207,7 @@ jobs:
           fi
 
   review:
+    name: Review
     needs: preflight
     if: needs.preflight.outputs.skip != 'true'
     runs-on: ubuntu-latest

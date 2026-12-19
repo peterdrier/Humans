@@ -1,0 +1,273 @@
+# PR Preview (pr-preview.yml) listens for this workflow by its display name in
+# `workflow_run.workflows: ["PR"]`. Renaming it silently stops preview deploys.
+name: PR
+
+# No base-branch filter: a stacked PR (base != main) still gets build, tests, code checks
+# and migration checks; only previews are main-only. A draft runs Unit Tests alone;
+# ready_for_review runs the rest. converted_to_draft cancels an in-flight ready run.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.plan.outputs.code }}
+      image: ${{ steps.plan.outputs.image }}
+      contexts: ${{ steps.plan.outputs.contexts }}
+      contexts_digest: ${{ steps.plan.outputs.contexts_digest }}
+    steps:
+      # The merge commit and its base parent: git diff avoids the PR files API's 3,000-file cap.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Plan
+        id: plan
+        run: python3 -I .github/scripts/plan.py pr
+
+      - name: Test CI scripts
+        if: steps.plan.outputs.ci_scripts == 'true'
+        run: python3 -m unittest discover -s .github/scripts -v
+
+  # The Proxmox worker starts on the same event. Only this hosted observer can cancel a
+  # stranded worker run; it never executes build commands, and falls back to hosted.
+  try_prox:
+    name: Try Proxmox
+    needs: plan
+    if: >-
+      ${{ vars.PROX_WORKER_ENABLED == 'true' && github.run_attempt == 1 &&
+      needs.plan.outputs.code == 'true' && github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      result: ${{ steps.route.outputs.result }}
+      worker: ${{ steps.route.outputs.worker }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Try the Proxmox worker
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_ACTION: ${{ github.event.action }}
+          EF_DIGEST: ${{ needs.plan.outputs.contexts_digest }}
+          CONTEXTS: ${{ needs.plan.outputs.contexts }}
+        run: python3 -I .github/scripts/prox-build.py
+
+  unit_tests:
+    name: Unit Tests
+    needs: [plan, try_prox]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.code == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_unit-tests.yml
+    with:
+      prox_result: ${{ needs.try_prox.outputs.result }}
+      prox_worker_run_id: ${{ needs.try_prox.outputs.worker }}
+      contexts: ${{ needs.plan.outputs.contexts }}
+      contexts_digest: ${{ needs.plan.outputs.contexts_digest }}
+
+  code_checks:
+    name: Code Checks
+    needs: plan
+    if: ${{ !github.event.pull_request.draft && needs.plan.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dotnet
+      - name: Restore dependencies
+        run: dotnet restore Humans.slnx
+      - name: Build with analyzers
+        # The full Roslyn pass (Roslynator, Meziantou, VSTHRD, Humans.Analyzers,
+        # EnforceCodeStyleInBuild, TreatWarningsAsErrors); Unit Tests compiles without it.
+        run: dotnet build Humans.slnx --no-restore --configuration Release
+      - name: Check formatting
+        # Whitespace only; style and analyzer rules are enforced by the build above.
+        run: dotnet format whitespace Humans.slnx --verify-no-changes --no-restore
+      - name: Forbid RS0030 suppressions in test code
+        # RS0030 enforces [HumansFact] / [HumansTheory]; only Humans.Testing, where those
+        # attributes are declared, may suppress it.
+        run: |
+          if grep -rn --include='*.cs' --exclude-dir=Humans.Testing 'RS0030' tests/; then
+            echo "::error::RS0030 suppressions in test code are forbidden. Use [HumansFact] / [HumansTheory] (or set Timeout = N) instead of suppressing the analyzer."
+            exit 1
+          fi
+
+  # At most one real EF migration per context chain per PR. Reads the PR's file list
+  # with git and runs the counter from the base branch.
+  migration_count:
+    name: Migration Count
+    needs: plan
+    if: ${{ !github.event.pull_request.draft && needs.plan.outputs.contexts != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Enforce migration count
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "pull/$PR_NUMBER/head:pr-head"
+          base="$(git merge-base "$BASE_SHA" pr-head)"
+          count="$(python3 - "$base" <<'PY'
+          import importlib.util, sys
+          spec = importlib.util.spec_from_file_location("report", "scripts/pr-surface-report.py")
+          report = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(report)
+          _, _, migrations = report.parse_name_status(sys.argv[1], "pr-head")
+          print(report.max_migrations_per_context(migrations))
+          PY
+          )"
+          if [ "$count" -gt 1 ]; then
+            echo "::error::PR changes $count real EF migration files. Keep at most 1 migration per PR."
+            exit 1
+          fi
+
+  # Layer 2 (nobodies-collective/Humans#590): apply every affected chain from scratch
+  # against a real Postgres.
+  migrations:
+    name: Migrations
+    needs: plan
+    if: ${{ !github.event.pull_request.draft && needs.plan.outputs.contexts != '' }}
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: humans
+          POSTGRES_PASSWORD: humans
+          POSTGRES_DB: humans
+        # A free host port, so jobs sharing a self-hosted host never collide.
+        ports: ['5432']
+        options: >-
+          --health-cmd="pg_isready -U humans -d humans"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dotnet
+      - name: Restore dependencies
+        run: dotnet restore src/Humans.Web
+      - name: Build (Release)
+        # database update --no-build needs only Humans.Web's closure, which holds every section.
+        run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
+      - name: Apply per-section baselines from scratch
+        env:
+          CONTEXTS: ${{ needs.plan.outputs.contexts }}
+          PGPASSWORD: humans
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          # Databases are created serially (concurrent CREATE DATABASE locks template1); the
+          # first update runs alone so dotnet-ef populates BuildHost-* once, the rest 4-wide.
+          set -euo pipefail
+          dotnet tool install --tool-path "$RUNNER_TEMP/tools" dotnet-ef --version '10.0.*'
+          export PATH="$RUNNER_TEMP/tools:$PATH"
+          read -ra pairs <<< "$CONTEXTS"
+          for pair in "${pairs[@]}"; do
+            db="humans_$(echo "${pair%%:*}" | tr '[:upper:]' '[:lower:]')"
+            psql -h 127.0.0.1 -p "$PGPORT" -U humans -d postgres -c "CREATE DATABASE $db"
+          done
+          apply_ef() {
+            local pair="$1"
+            local ctx="${pair%%:*}"
+            local db="humans_$(echo "$ctx" | tr '[:upper:]' '[:lower:]')"
+            ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=$PGPORT;Database=$db;Username=humans;Password=humans" \
+              dotnet ef database update \
+                --context "$ctx" \
+                --project "${pair#*:}" \
+                --startup-project src/Humans.Web \
+                --no-build --configuration Release
+          }
+          export -f apply_ef
+          apply_ef "${pairs[0]}"
+          if [ "${#pairs[@]}" -gt 1 ]; then
+            printf '%s\n' "${pairs[@]:1}" | xargs -P 4 -I {} bash -c 'set -euo pipefail; apply_ef "$1"' _ {}
+          fi
+
+  # The preview image. A unique tag per run, so a superseded run that finishes late can
+  # never replace a newer preview. PR Preview deploys it once this whole run is green.
+  build_image:
+    name: Build Image
+    needs: plan
+    if: >-
+      ${{ !github.event.pull_request.draft && vars.PREVIEW_SETUP_RUNS_ON != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.base.ref == 'main' && needs.plan.outputs.image == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-image
+        with:
+          head_sha: ${{ github.event.pull_request.head.sha }}
+          tag: pr-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # The one required status check. Fails on any failed or cancelled job, and on any job
+  # that should have run but was skipped.
+  ci_gate:
+    name: CI Gate
+    needs: [plan, unit_tests, code_checks, migration_count, migrations]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          PLAN: ${{ needs.plan.result }}
+          CODE: ${{ needs.plan.outputs.code }}
+          CONTEXTS: ${{ needs.plan.outputs.contexts }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          UNIT: ${{ needs.unit_tests.result }}
+          CHECKS: ${{ needs.code_checks.result }}
+          COUNT: ${{ needs.migration_count.result }}
+          MIGRATIONS: ${{ needs.migrations.result }}
+        run: |
+          failed=
+          expect() { # name result required
+            echo "$1: $2"
+            case "$2" in
+              failure|cancelled) failed=1 ;;
+              skipped) [ "$3" = true ] && { echo "::error::$1 was skipped but must run."; failed=1; } ;;
+            esac
+          }
+          [ "$PLAN" = success ] || { echo "::error::Plan did not succeed ($PLAN)."; exit 1; }
+          ready=$([ "$DRAFT" = true ] && echo false || echo true)
+          db=$([ "$ready" = true ] && [ -n "$CONTEXTS" ] && echo true || echo false)
+          expect "Unit Tests" "$UNIT" "$CODE"
+          expect "Code Checks" "$CHECKS" "$([ "$ready" = true ] && [ "$CODE" = true ] && echo true || echo false)"
+          expect "Migration Count" "$COUNT" "$db"
+          expect "Migrations" "$MIGRATIONS" "$db"
+          [ -z "$failed" ]

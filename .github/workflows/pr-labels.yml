@@ -1,10 +1,14 @@
-name: Label PRs that could merge themselves
+name: PR Labels
 
-# Trial (from 2026-12-02): every PR gets exactly one label, "auto-merge: yes" or
-# "auto-merge: no", so Peter can judge the call before anything merges itself.
 # Labels only: nothing here merges, and GitHub auto-merge stays off.
-# The trial uses changed files and, for same-repository debt branches, an
-# owner review of this exact revision. No label confers merge authority.
+#
+# DB Label: `db` while the PR adds or changes an EF migration. Reads the file list only.
+#
+# Auto-Merge Label (trial from 2026-12-02): every PR gets exactly one label, "auto-merge: yes" or
+# "auto-merge: no", so Peter can judge the call before anything merges itself. The trial uses
+# changed files and, for same-repository debt branches, an owner review of this exact revision.
+# Its docs rule is deliberately stricter than plan.py's editorial filter. No label confers merge
+# authority.
 
 on:
   pull_request_target:
@@ -16,17 +20,65 @@ permissions:
   pull-requests: write
   issues: write
 
-concurrency:
-  group: label-auto-merge-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
-
 jobs:
-  label:
+  db_label:
+    name: DB Label
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pr-labels-db-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Check for migration files in PR diff
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              per_page: 100
+            });
+
+            const sectionMigrationsRe = /^src\/Sections\/[^/]+\/Data\/Migrations\//;
+            const hasMigration = files.some(f =>
+              f.status !== 'removed' &&
+              (f.filename.startsWith('src/Humans.Web/Migrations/') || sectionMigrationsRe.test(f.filename))
+            );
+
+            const labels = context.payload.pull_request.labels.map(l => l.name);
+            const hasLabel = labels.includes('db');
+
+            if (hasMigration && !hasLabel) {
+              core.info('Migration files found — adding db label');
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                labels: ['db']
+              });
+            } else if (!hasMigration && hasLabel) {
+              core.info('No migration files — removing db label');
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                name: 'db'
+              });
+            } else {
+              core.info(`No change needed (migrations: ${hasMigration}, label: ${hasLabel})`);
+            }
+
+  auto_merge_label:
+    name: Auto-Merge Label
     # On comments, only a Debt review report on a PR can change the call.
     if: >-
       github.event_name == 'pull_request_target' ||
       (github.event.issue.pull_request && startsWith(github.event.comment.body, '## Debt review'))
     runs-on: ubuntu-latest
+    concurrency:
+      group: pr-labels-auto-merge-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
     steps:
       - uses: actions/github-script@v9
         with:
@@ -78,6 +130,8 @@ jobs:
 
             async function decide() {
               if (paths.length === 0) return 'no changed files';
+              // The files API stops at 3,000; a partial list cannot prove anything safe.
+              if (files.length !== pr.changed_files) return `incomplete file list (${files.length} of ${pr.changed_files})`;
               const blocked = paths.find(p => never.some(re => re.test(p)));
               if (blocked) return `never list: ${blocked}`;
               // Check debt before the docs shortcut, even for pure prose.

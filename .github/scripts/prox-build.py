@@ -13,6 +13,8 @@ MAX_QUEUE = 20 * 60
 MAX_BUILD = 18 * 60
 POLL = 10
 WORKFLOW = ".github/workflows/prox-worker.yml"
+# Workflows whose jobs can hold the humans-prox runner (BUILD_RUNS_ON may route main builds there).
+RUNNER_SHARERS = (WORKFLOW, ".github/workflows/deploy-qa.yml", ".github/workflows/integration.yml")
 
 
 def api(path, body=None):
@@ -55,7 +57,7 @@ def busy(run_id):
     for run in runs["workflow_runs"]:
         if run["id"] == run_id:
             continue
-        if run["path"] not in (WORKFLOW, ".github/workflows/build.yml"):
+        if run["path"] not in RUNNER_SHARERS:
             continue
         jobs = api(f"runs/{run['id']}/jobs?per_page=100")["jobs"]
         if any(j["status"] == "in_progress" and "humans-prox" in j["labels"] for j in jobs):
@@ -74,11 +76,14 @@ def wait_for_worker(run_id):
             # Never mistake a skipped workflow, a checkout failure or a lost
             # runner for a verdict. The worker explicitly records test failures.
             steps = {step["name"]: step["conclusion"] for step in worker["steps"]}
+            # The worker names its EF step after the contexts it planned. A different
+            # digest means it judged a different change set: no verdict either way.
+            ef_step = f"Verify EF migration chain ({os.environ['EF_DIGEST']})"
+            if ef_step not in steps:
+                return "hosted"
             if steps.get("Record validation failure") == "success":
                 return "failed"
-            digest = os.environ["EF_DIGEST"]
-            ef_ok = not os.environ["CONTEXTS"].strip() or (
-                digest and steps.get(f"Verify EF migration chain ({digest})") == "success")
+            ef_ok = not os.environ["CONTEXTS"].strip() or steps[ef_step] == "success"
             if (ef_ok and worker["conclusion"] == "success" and steps.get("Build") == "success"
                     and steps.get("Test") == "success"
                     and steps.get("Test section browser modules") == "success"):

@@ -1,0 +1,89 @@
+name: Integration shard
+description: Runs one shard of Humans.Integration.Tests from the integration-tests-bin artifact Build Image uploaded.
+
+inputs:
+  shard:
+    description: This shard, 1..shard_count.
+    required: true
+  shard_count:
+    description: Number of shards; 1 runs the whole suite without a filter.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/dotnet
+      with:
+        use_cache: 'false'
+
+    - name: Download integration test binaries
+      uses: actions/download-artifact@v8
+      with:
+        name: integration-tests-bin
+        path: .
+
+    - name: Run Humans.Integration.Tests
+      shell: bash
+      env:
+        # The suite is opt-in (IntegrationTestGate); this is the opt-in.
+        HUMANS_INTEGRATION_TESTS: '1'
+        SHARD: ${{ inputs.shard }}
+        SHARD_COUNT: ${{ inputs.shard_count }}
+      run: |
+        set -euo pipefail
+        out="tests/Humans.Integration.Tests/bin/Release/net10.0"
+        # Rebase absolute workspace paths in generated manifests when Build Image
+        # ran on a runner with a different checkout directory.
+        python3 - "$out" "$GITHUB_WORKSPACE" <<'PY'
+        import pathlib, sys
+        out, new_root = pathlib.Path(sys.argv[1]), sys.argv[2]
+        marker = out / "build-workspace.txt"
+        if marker.exists():
+            old_root = marker.read_text(encoding="utf-8").strip()
+            if old_root and old_root != new_root:
+                for p in [out / "MvcTestingAppManifest.json", *out.glob("*.staticwebassets.runtime.json")]:
+                    if p.exists():
+                        text = p.read_text(encoding="utf-8")
+                        if old_root in text:
+                            p.write_text(text.replace(old_root, new_root), encoding="utf-8")
+        PY
+        # upload-artifact strips POSIX execute bits; xUnit v3 launches the test apphost out-of-process.
+        chmod +x "$out/Humans.Integration.Tests"
+        filter=()
+        if [ "$SHARD_COUNT" -gt 1 ]; then
+          filter=(--filter "$(python3 .github/scripts/integration-shard.py "$SHARD" "$SHARD_COUNT")")
+        fi
+        dotnet test "$out/Humans.Integration.Tests.dll" "${filter[@]}" \
+          --verbosity quiet \
+          --blame-hang-timeout 5m \
+          --logger "trx;LogFileName=integration-results.trx" \
+          --logger "console;verbosity=normal" \
+          --results-directory TestResults
+
+    # A red run's console log is mostly page HTML quoted by assertion messages; this prints one
+    # compact block per failed test, last, where a tail of the log reaches it.
+    - name: Summarize failures
+      if: failure()
+      shell: python3 {0}
+      run: |
+        import glob, xml.etree.ElementTree as ET
+        ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+        for path in glob.glob('TestResults/**/*.trx', recursive=True):
+            for r in ET.parse(path).getroot().iterfind('.//t:UnitTestResult', ns):
+                if r.get('outcome') != 'Failed':
+                    continue
+                msg = (r.findtext('.//t:ErrorInfo/t:Message', '', ns) or '').strip().splitlines()
+                stack = (r.findtext('.//t:ErrorInfo/t:StackTrace', '', ns) or '').splitlines()
+                print(f"FAILED {r.get('testName')}")
+                for line in (msg if len(msg) <= 4 else msg[:2] + ['...'] + msg[-2:]):
+                    print('   ', line.strip()[:400])
+                for line in [l.strip() for l in stack if ' in /' in l][:4]:
+                    print('   ', line[:400])
+
+    - name: Upload results
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: integration-test-results-${{ inputs.shard }}
+        path: TestResults
+        if-no-files-found: warn

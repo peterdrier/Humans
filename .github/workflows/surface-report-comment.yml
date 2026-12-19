@@ -1,7 +1,9 @@
-name: PR Surface Report Comment
+# Bound to the Surface Report workflow (surface-report.yml) by its display name:
+# `workflows: ["Surface Report"]` below must match that file's `name:` exactly.
+name: Post Surface Report
 
 # Privileged half of the surface report. Triggered by the completion of the
-# "PR Surface Report" build workflow. This job NEVER checks out or builds PR
+# "Surface Report" build workflow. This job NEVER checks out or builds PR
 # code — it only downloads the report artifact and posts it as a comment. That
 # isolation is what makes `issues: write` safe here even for fork PRs: there is
 # no fork-controlled code path in this job to capture the token, set NODE_OPTIONS,
@@ -13,7 +15,7 @@ name: PR Surface Report Comment
 # fork-influenced for fork PRs, but it can only ever land on that fork's own PR.
 on:
   workflow_run:
-    workflows: ["PR Surface Report"]
+    workflows: ["Surface Report"]
     types: [completed]
 
 permissions:
@@ -30,6 +32,7 @@ concurrency:
 
 jobs:
   comment:
+    name: Comment
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success'

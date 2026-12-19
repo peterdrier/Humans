@@ -1,0 +1,36 @@
+name: Report failure
+description: >-
+  Opens the nightly-red issue for a red run on main, or comments on the open one. Callers need
+  contents: read and issues: write, and serialize on the nightly-red-issue concurrency group.
+
+inputs:
+  title:
+    description: Issue title; one open issue per title.
+    required: true
+  details:
+    description: Where the failure is and how to reproduce it.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Open or update the nightly-red issue
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TITLE: ${{ inputs.title }}
+        DETAILS: ${{ inputs.details }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        gh label create nightly-red --repo "$GITHUB_REPOSITORY" --color B60205 \
+          --description "A nightly test run failed" --force
+        existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --label nightly-red --state open \
+          --search "in:title \"$TITLE\"" --json number,title --jq "[.[] | select(.title == env.TITLE)][0].number // empty")"
+        if [ -n "$existing" ]; then
+          gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Still red: $RUN_URL"
+        else
+          printf 'A run on main failed: %s\n\n%s\n\nFix the code or the test at its source. Never skip, disable or weaken a test to get green. Close this issue with the PR that makes the run pass.\n' \
+            "$RUN_URL" "$DETAILS" > "$RUNNER_TEMP/issue.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label nightly-red --body-file "$RUNNER_TEMP/issue.md"
+        fi

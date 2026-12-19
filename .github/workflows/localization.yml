@@ -1,4 +1,4 @@
-name: Localization coverage sweep
+name: Localization
 
 # Renders the app through the pseudo-localizer and reports hard-coded strings on
 # public pages + localized strings on admin pages. Report-only — a maintenance
@@ -6,9 +6,8 @@ name: Localization coverage sweep
 # job excludes ~Integration and this test SkipUnless RUN_LOCALIZATION_SWEEP=1),
 # so it only runs here, on this schedule or on demand.
 #
-# Runs on GitHub-hosted ubuntu-latest: Docker is present there, so Testcontainers
-# (the seeded Postgres the integration host spins up) works without the
-# container-in-container networking the self-hosted devbox runners need.
+# Runs on vars.BUILD_RUNS_ON (default ubuntu-latest), which needs Docker for
+# Testcontainers (the seeded Postgres the integration host spins up).
 #
 # NOTE: scheduled triggers only fire once this file is on the default branch
 # (main). Until then, run it from the Actions tab via "Run workflow".
@@ -24,28 +23,14 @@ permissions:
   contents: read
   issues: write
 
-env:
-  DOTNET_VERSION: '10.0.x'
-
 jobs:
   sweep:
-    runs-on: ubuntu-latest
+    name: Sweep
+    runs-on: ${{ fromJSON(vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      # Same key as build.yml, so this run reads the cache build.yml maintains
-      # on main rather than keeping one of its own.
-      - name: Cache NuGet packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
-          restore-keys: nuget-${{ runner.os }}-
+      - uses: ./.github/actions/dotnet
 
       - name: Run localization sweep
         env:

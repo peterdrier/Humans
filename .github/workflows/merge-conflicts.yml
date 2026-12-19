@@ -1,4 +1,4 @@
-name: Flag PRs with merge conflicts
+name: Merge Conflicts
 
 # A conflicted PR gets the merge-conflict label plus one comment; the comment
 # wakes whichever session is watching the PR. GitHub sends no event of its own
@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   check:
+    name: Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v9

@@ -1,0 +1,301 @@
+name: Deploy QA
+
+# Every merge to main: build and attest the image, deploy it to QA, and test it. QA goes
+# live as soon as the image is pushed; tests, code checks, migrations and integration run
+# beside the deploy and never delay it. Deploy Production promotes only images this
+# workflow attested, from runs that concluded success.
+on:
+  push:
+    branches: [main]
+
+# A newer merge cancels an older run. Plan diffs against the nearest *successful* run,
+# so whatever a cancelled run skipped is built and tested by the next one.
+concurrency:
+  group: deploy-qa-main
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.plan.outputs.code }}
+      image: ${{ steps.plan.outputs.image }}
+      integration: ${{ steps.plan.outputs.integration }}
+      contexts: ${{ steps.plan.outputs.contexts }}
+      contexts_digest: ${{ steps.plan.outputs.contexts_digest }}
+      shard_count: ${{ steps.plan.outputs.shard_count }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS_ON: ${{ vars.BUILD_RUNS_ON || '["ubuntu-latest"]' }}
+          INTEGRATION_SHARD_COUNT: ${{ vars.INTEGRATION_SHARD_COUNT }}
+        run: python3 -I .github/scripts/plan.py main
+      - name: Test CI scripts
+        if: steps.plan.outputs.ci_scripts == 'true'
+        run: python3 -m unittest discover -s .github/scripts -v
+
+  try_prox:
+    name: Try Proxmox
+    needs: plan
+    if: ${{ vars.PROX_WORKER_ENABLED == 'true' && github.run_attempt == 1 && needs.plan.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      result: ${{ steps.route.outputs.result }}
+      worker: ${{ steps.route.outputs.worker }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Try the Proxmox worker
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+          EVENT_ACTION: ${{ github.event_name }}
+          EF_DIGEST: ${{ needs.plan.outputs.contexts_digest }}
+          CONTEXTS: ${{ needs.plan.outputs.contexts }}
+        run: python3 -I .github/scripts/prox-build.py
+
+  # One compile feeds both the integration shards (integration-tests-bin) and the image.
+  build_image:
+    name: Build Image
+    needs: plan
+    if: ${{ needs.plan.outputs.image == 'true' || needs.plan.outputs.integration == 'true' }}
+    runs-on: ${{ fromJSON(vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      published: ${{ steps.attest.outcome == 'success' }}
+      image_tag: sha-${{ github.sha }}
+      image_digest: ${{ steps.build.outputs.digest }}
+      image_sha: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-image
+        id: build
+        with:
+          head_sha: ${{ github.sha }}
+          tag: sha-${{ github.sha }}
+          push: ${{ needs.plan.outputs.image }}
+          build_integration_tests: 'true'
+          update_base_cache: 'true'
+      # Signed by this workflow on main: Deploy Production verifies it with
+      # `gh attestation verify --signer-workflow .../deploy-qa.yml --source-digest <sha>`.
+      - name: Attest provenance
+        id: attest
+        if: needs.plan.outputs.image == 'true'
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-name: ${{ steps.build.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: false
+
+  deploy_qa:
+    name: Deploy QA
+    needs: [plan, build_image]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+      (needs.build_image.result == 'success' || needs.build_image.result == 'skipped') }}
+    environment: qa
+    runs-on: ${{ fromJSON(vars.QA_COOLIFY_RUNS_ON || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    concurrency:
+      group: coolify-deploy-qa
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # A merge that built no image still reconciles QA onto the newest image on main,
+      # so QA never stays stranded on an older commit.
+      - name: Resolve image
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GHCR_TOKEN: ${{ github.token }}
+          PUBLISHED: ${{ needs.build_image.outputs.published }}
+        run: |
+          set -euo pipefail
+          export IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [ "$PUBLISHED" = true ]; then
+            printf 'image_sha=%s\nimage_tag=sha-%s\n' "$GITHUB_SHA" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            python3 -I .github/scripts/verify-qa.py latest-image "$GITHUB_SHA"
+          fi
+      - uses: ./.github/actions/deploy
+        with:
+          api_url: ${{ secrets.COOLIFY_API_URL }}
+          api_token: ${{ secrets.COOLIFY_API_TOKEN }}
+          app_uuid: ${{ vars.COOLIFY_APP_UUID }}
+          image_tag: ${{ steps.image.outputs.image_tag }}
+          expected_sha: ${{ steps.image.outputs.image_sha }}
+          app_url: ${{ vars.APP_URL }}
+          on_downgrade: skip
+
+  unit_tests:
+    name: Unit Tests
+    needs: [plan, try_prox]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.code == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_unit-tests.yml
+    with:
+      prox_result: ${{ needs.try_prox.outputs.result }}
+      prox_worker_run_id: ${{ needs.try_prox.outputs.worker }}
+      contexts: ${{ needs.plan.outputs.contexts }}
+      contexts_digest: ${{ needs.plan.outputs.contexts_digest }}
+
+  code_checks:
+    name: Code Checks
+    needs: plan
+    if: ${{ needs.plan.outputs.code == 'true' }}
+    runs-on: ${{ fromJSON(vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dotnet
+      - name: Restore dependencies
+        run: dotnet restore Humans.slnx
+      - name: Build with analyzers
+        run: dotnet build Humans.slnx --no-restore --configuration Release -p:UseSharedCompilation=false
+      - name: Check formatting
+        run: dotnet format whitespace Humans.slnx --verify-no-changes --no-restore
+      - name: Forbid RS0030 suppressions in test code
+        run: |
+          if grep -rn --include='*.cs' --exclude-dir=Humans.Testing 'RS0030' tests/; then
+            echo "::error::RS0030 suppressions in test code are forbidden. Use [HumansFact] / [HumansTheory] (or set Timeout = N) instead of suppressing the analyzer."
+            exit 1
+          fi
+
+  migrations:
+    name: Migrations
+    needs: plan
+    if: ${{ needs.plan.outputs.contexts != '' }}
+    runs-on: ${{ fromJSON(vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: humans
+          POSTGRES_PASSWORD: humans
+          POSTGRES_DB: humans
+        ports: ['5432']
+        options: >-
+          --health-cmd="pg_isready -U humans -d humans"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dotnet
+      - name: Restore dependencies
+        run: dotnet restore src/Humans.Web
+      - name: Build (Release)
+        run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false -p:UseSharedCompilation=false
+      - name: Apply per-section baselines from scratch
+        env:
+          CONTEXTS: ${{ needs.plan.outputs.contexts }}
+          PGPASSWORD: humans
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          dotnet tool install --tool-path "$RUNNER_TEMP/tools" dotnet-ef --version '10.0.*'
+          export PATH="$RUNNER_TEMP/tools:$PATH"
+          read -ra pairs <<< "$CONTEXTS"
+          for pair in "${pairs[@]}"; do
+            db="humans_$(echo "${pair%%:*}" | tr '[:upper:]' '[:lower:]')"
+            psql -h 127.0.0.1 -p "$PGPORT" -U humans -d postgres -c "CREATE DATABASE $db"
+          done
+          apply_ef() {
+            local pair="$1"
+            local ctx="${pair%%:*}"
+            local db="humans_$(echo "$ctx" | tr '[:upper:]' '[:lower:]')"
+            ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=$PGPORT;Database=$db;Username=humans;Password=humans" \
+              dotnet ef database update \
+                --context "$ctx" \
+                --project "${pair#*:}" \
+                --startup-project src/Humans.Web \
+                --no-build --configuration Release
+          }
+          export -f apply_ef
+          apply_ef "${pairs[0]}"
+          if [ "${#pairs[@]}" -gt 1 ]; then
+            printf '%s\n' "${pairs[@]:1}" | xargs -P 4 -I {} bash -c 'set -euo pipefail; apply_ef "$1"' _ {}
+          fi
+
+  integration:
+    name: Integration (${{ matrix.shard }}/${{ needs.plan.outputs.shard_count }})
+    needs: [plan, build_image]
+    if: ${{ !cancelled() && needs.build_image.result == 'success' && needs.plan.outputs.integration == 'true' }}
+    runs-on: ${{ fromJSON(vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
+    strategy:
+      # A red shard must not hide what the others found.
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards || '[1]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/integration-shard
+        with:
+          shard: ${{ matrix.shard }}
+          shard_count: ${{ needs.plan.outputs.shard_count }}
+
+  # A red main is owned work; merges and the nightly run share one open issue per title.
+  report_failure:
+    name: Report Failure
+    needs: [plan, build_image, deploy_qa, unit_tests, code_checks, migrations, integration]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: nightly-red-issue
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/report-failure
+        with:
+          title: CI on main is red
+          details: >-
+            Each failed integration test is listed at the end of its job log, in the "Summarize failures"
+            step. To reproduce integration failures, start Docker and run
+            `HUMANS_INTEGRATION_TESTS=1 dotnet test tests/Humans.Integration.Tests -v quiet`.

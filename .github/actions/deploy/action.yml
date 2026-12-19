@@ -1,0 +1,147 @@
+name: Deploy to Coolify
+description: >-
+  Points a Coolify Docker Image app (or one PR preview of it) at an image tag, waits for the
+  rollout, and checks the running commit at /api/version. App deploys refuse to move the app to an
+  older or unrelated commit unless allow_rollback is 'true'. May run on a self-hosted runner:
+  needs no checkout and runs nothing from a pull request.
+
+inputs:
+  api_url:
+    required: true
+  api_token:
+    required: true
+  app_uuid:
+    required: true
+  image_tag:
+    description: sha-<sha> for the app, pr-<N>-<run>-<attempt> for a preview.
+    required: true
+  expected_sha:
+    description: The commit the image was built from; /api/version must report it.
+    required: true
+  pr_number:
+    description: Set for a PR preview; blank deploys the app itself.
+    default: ''
+  app_url:
+    description: Base URL whose /api/version must report expected_sha. Blank skips the check.
+    default: ''
+  on_downgrade:
+    description: "'skip' (QA: a newer merge already deployed) or 'fail' (production)."
+    default: fail
+  allow_rollback:
+    description: Deploy even when the app runs a newer or unrelated commit.
+    default: 'false'
+
+outputs:
+  deployed:
+    description: "'true' once Coolify accepted the deployment."
+    value: ${{ steps.deploy.outputs.deployed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Deploy through Coolify
+      id: deploy
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        COOLIFY_API_URL: ${{ inputs.api_url }}
+        COOLIFY_API_TOKEN: ${{ inputs.api_token }}
+        APP_UUID: ${{ inputs.app_uuid }}
+        IMAGE_TAG: ${{ inputs.image_tag }}
+        EXPECTED_SHA: ${{ inputs.expected_sha }}
+        PR_NUMBER: ${{ inputs.pr_number }}
+        ON_DOWNGRADE: ${{ inputs.on_downgrade }}
+        ALLOW_ROLLBACK: ${{ inputs.allow_rollback }}
+      run: |
+        set -euo pipefail
+        echo "deployed=false" >> "$GITHUB_OUTPUT"
+        [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::expected_sha must be a full commit SHA"; exit 1; }
+        api="${COOLIFY_API_URL%/}/api/v1"
+        auth="Authorization: Bearer $COOLIFY_API_TOKEN"
+
+        if [ -n "$PR_NUMBER" ]; then
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$IMAGE_TAG" == "pr-$PR_NUMBER-"* ]] || { echo "::error::Bad preview $PR_NUMBER / $IMAGE_TAG"; exit 1; }
+          # force=true: Coolify drops a deploy matching one still queued.
+          query="uuid=$APP_UUID&pull_request_id=$PR_NUMBER&docker_tag=$IMAGE_TAG&force=true"
+        else
+          [[ "$IMAGE_TAG" == "sha-$EXPECTED_SHA" ]] || { echo "::error::App tag $IMAGE_TAG does not name $EXPECTED_SHA"; exit 1; }
+          app=$(curl --fail-with-body -sS "$api/applications/$APP_UUID" -H "$auth")
+          # Accepts the 7-character tags from before the cutover as well as full SHAs.
+          current=$(sed -nE 's/.*"docker_registry_image_tag":"sha-([0-9a-f]{7,40})".*/\1/p' <<<"$app")
+          if [ "sha-$current" = "$IMAGE_TAG" ]; then
+            echo "The app already runs $IMAGE_TAG."
+            exit 0
+          fi
+          if [ -n "$current" ]; then
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$current...$EXPECTED_SHA" --jq .status 2>/dev/null || echo unknown)
+            echo "The app runs sha-$current; $EXPECTED_SHA is $status of it."
+            case "$status" in
+              ahead|identical) ;;
+              *)
+                if [ "$ALLOW_ROLLBACK" = true ]; then
+                  echo "::warning::Rolling back or across: the app runs sha-$current ($status)."
+                elif [ "$status" = behind ] && [ "$ON_DOWNGRADE" = skip ]; then
+                  echo "The app already runs newer sha-$current. Not deploying $IMAGE_TAG."
+                  exit 0
+                else
+                  echo "::error::The app runs sha-$current, and $IMAGE_TAG is $status of it. Run with allow_rollback to override."
+                  exit 1
+                fi ;;
+            esac
+          fi
+          curl --fail-with-body -sS -o /dev/null -X PATCH "$api/applications/$APP_UUID" \
+            -H "$auth" -H 'Content-Type: application/json' \
+            -d "{\"docker_registry_image_tag\":\"$IMAGE_TAG\"}"
+          query="uuid=$APP_UUID&force=true"
+        fi
+
+        response=$(curl --fail-with-body -sS -X POST "$api/deploy?$query" -H "$auth")
+        echo "$response"
+        # Coolify answers 200 even when it queued nothing (unknown preview, missing permission).
+        deployment=$(sed -nE 's/.*"deployment_uuid":"([^"]+)".*/\1/p' <<<"$response" | head -n1)
+        [ -n "$deployment" ] || { echo "::error::Coolify queued no deployment for $IMAGE_TAG"; exit 1; }
+        echo "deployed=true" >> "$GITHUB_OUTPUT"
+        echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+
+    - name: Wait for the rollout
+      if: steps.deploy.outputs.deployment != ''
+      shell: bash
+      env:
+        COOLIFY_API_URL: ${{ inputs.api_url }}
+        COOLIFY_API_TOKEN: ${{ inputs.api_token }}
+        DEPLOYMENT: ${{ steps.deploy.outputs.deployment }}
+      run: |
+        set -uo pipefail
+        url="${COOLIFY_API_URL%/}/api/v1/deployments/$DEPLOYMENT"
+        for _ in $(seq 1 60); do
+          body=$(curl -sS --fail-with-body "$url" -H "Authorization: Bearer $COOLIFY_API_TOKEN") || {
+            echo "::warning::Coolify cannot report deployment $DEPLOYMENT; relying on /api/version."; exit 0; }
+          status=$(sed -nE 's/.*"status":"([a-z_-]+)".*/\1/p' <<<"$body" | head -n1)
+          case "$status" in
+            finished) echo "Deployment $DEPLOYMENT finished."; exit 0 ;;
+            failed|cancelled*|error) echo "::error::Deployment $DEPLOYMENT $status."; exit 1 ;;
+          esac
+          sleep 10
+        done
+        echo "::error::Deployment $DEPLOYMENT still ${status:-unknown} after 10 minutes."
+        exit 1
+
+    - name: Check the running commit
+      if: steps.deploy.outputs.deployment != '' && inputs.app_url != ''
+      shell: bash
+      env:
+        APP_URL: ${{ inputs.app_url }}
+        EXPECTED_SHA: ${{ inputs.expected_sha }}
+      run: |
+        set -uo pipefail
+        want="${EXPECTED_SHA::7}"
+        for _ in $(seq 1 30); do
+          commit=$(curl -fsS "${APP_URL%/}/api/version" | sed -nE 's/.*"commit":"([0-9a-f]*)".*/\1/p')
+          if [ -n "$commit" ] && [[ "$commit" == "$want"* || "$want" == "$commit"* ]]; then
+            echo "$APP_URL runs $commit."
+            exit 0
+          fi
+          sleep 10
+        done
+        echo "::error::$APP_URL reports ${commit:-nothing}, not $want."
+        exit 1

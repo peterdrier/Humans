@@ -1,0 +1,217 @@
+# Listens for the PR workflow (pr.yml) by its display name: `workflow_run.workflows: ["PR"]`
+# must match pr.yml's `name:` exactly, or previews silently stop deploying.
+name: PR Preview
+
+# Every preview is reconciled from the PR's *live* state under a per-PR lock, whatever event
+# woke it: an eligible PR (open, ready, same-repo, not Dependabot, into main) gets a database
+# and uploads cloned from QA, then the image its latest green PR run built; anything else is
+# torn down. Runs main's copy of this file and scripts only; nothing from a PR executes.
+# Repos without vars.PREVIEW_SETUP_RUNS_ON skip every job.
+on:
+  workflow_run:
+    workflows: ["PR"]
+    types: [completed]
+  # Starts the database clone while PR CI is still running. PRs retargeted away from main are
+  # left to the daily sweep.
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, closed, converted_to_draft]
+    branches: [main]
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR number to reconcile. Blank sweeps every orphaned preview.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve PR
+    if: >-
+      ${{ vars.PREVIEW_SETUP_RUNS_ON != '' && github.event_name != 'schedule' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.pr_number == '') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      pr_number: ${{ steps.pr.outputs.pr_number }}
+      mode: ${{ steps.pr.outputs.mode }}
+    steps:
+      - id: pr
+        uses: actions/github-script@v9
+        env:
+          DISPATCH_PR: ${{ inputs.pr_number }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const self = `${owner}/${repo}`;
+            let number;
+            if (context.eventName === 'workflow_run') {
+              const run = context.payload.workflow_run;
+              if (run.path !== '.github/workflows/pr.yml' || run.event !== 'pull_request'
+                  || run.head_repository?.full_name !== self) {
+                core.info('Not a same-repo PR run.');
+                return core.setOutput('mode', 'noop');
+              }
+              // Tie the run to exactly one PR by head repo + branch + sha, never "first PR with this sha".
+              const prs = (await github.rest.repos.listPullRequestsAssociatedWithCommit(
+                { owner, repo, commit_sha: run.head_sha })).data.filter(p =>
+                  p.head.sha === run.head_sha && p.head.ref === run.head_branch && p.head.repo?.full_name === self);
+              if (prs.length !== 1) {
+                core.info(`Expected one PR for ${run.head_branch}@${run.head_sha}; found ${prs.length}.`);
+                return core.setOutput('mode', 'noop');
+              }
+              number = prs[0].number;
+            } else if (context.eventName === 'pull_request_target') {
+              number = context.payload.pull_request.number;
+            } else {
+              if (!/^[1-9][0-9]*$/.test(process.env.DISPATCH_PR)) return core.setFailed('Invalid PR number');
+              number = Number(process.env.DISPATCH_PR);
+            }
+            const pr = (await github.rest.pulls.get({ owner, repo, pull_number: number })).data;
+            // Forks and Dependabot never get a preview, so there is nothing to tear down either.
+            const outsider = pr.head.repo?.full_name !== self || pr.user.login === 'dependabot[bot]';
+            const eligible = pr.state === 'open' && !pr.draft && pr.base.ref === 'main';
+            const mode = outsider ? 'noop' : eligible ? 'reconcile' : 'teardown';
+            core.info(`PR #${number}: ${mode}`);
+            core.setOutput('pr_number', String(number));
+            core.setOutput('mode', mode);
+
+  reconcile_preview:
+    name: Reconcile Preview
+    needs: resolve
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && needs.resolve.outputs.mode != 'noop' }}
+    runs-on: ${{ fromJSON(vars.PREVIEW_SETUP_RUNS_ON) }}
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    concurrency:
+      group: pr-preview-${{ needs.resolve.outputs.pr_number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Reconcile database and uploads
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          PR: ${{ needs.resolve.outputs.pr_number }}
+        run: .github/scripts/preview.sh reconcile "$PR"
+      - name: Deploy preview
+        id: deploy
+        if: steps.preview.outputs.tag != ''
+        uses: ./.github/actions/deploy
+        with:
+          api_url: ${{ secrets.COOLIFY_API_URL }}
+          api_token: ${{ secrets.COOLIFY_API_TOKEN }}
+          app_uuid: ${{ vars.COOLIFY_APP_UUID }}
+          image_tag: ${{ steps.preview.outputs.tag }}
+          expected_sha: ${{ steps.preview.outputs.head_sha }}
+          pr_number: ${{ needs.resolve.outputs.pr_number }}
+      # Only after a deploy succeeded: the next push compares its migrations to these.
+      - name: Record deployed migrations
+        if: steps.deploy.outputs.deployed == 'true'
+        env:
+          PR: ${{ needs.resolve.outputs.pr_number }}
+        run: .github/scripts/preview.sh record "$PR"
+
+  # A preview leaves a database, an uploads folder and a Coolify container, each naming its PR.
+  # They are listed before the open PRs, so a preview created during the run is never swept.
+  list_orphans:
+    name: List Orphan Previews
+    if: >-
+      ${{ vars.PREVIEW_SETUP_RUNS_ON != '' && (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pr_number == '')) }}
+    runs-on: ${{ fromJSON(vars.PREVIEW_SETUP_RUNS_ON) }}
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      orphans: ${{ steps.list.outputs.orphans }}
+    steps:
+      - name: List previews without an eligible PR
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+        run: |
+          set -euo pipefail
+          {
+            docker exec humans-db psql -U humans -tAc "SELECT datname FROM pg_database WHERE datname LIKE 'humans_pr_%';"
+            docker run --rm -v /opt/docker/human:/h alpine:3.20 find /h -maxdepth 1 -name 'uploads-pr-*'
+            docker ps -a --filter "label=coolify.applicationUuid=$APP_UUID" --format '{{.Label "coolify.pullRequestId"}}'
+          } > "$RUNNER_TEMP/found"
+          found=$(sed -E 's/.*[-_]pr[-_]//' "$RUNNER_TEMP/found" | { grep -xE '[1-9][0-9]*' || true; } | sort -u)
+          live=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
+            --jq ".[] | select(.draft == false and .head.repo.full_name == \"$GITHUB_REPOSITORY\" and .user.login != \"dependabot[bot]\") | .number" | sort -u)
+          orphans=$(comm -23 <(echo "$found") <(echo "$live") | sed '/^$/d' | sed 's/.*/"&"/' | paste -sd, -)
+          echo "Previews to remove: ${orphans:-none}"
+          echo "orphans=[$orphans]" >> "$GITHUB_OUTPUT"
+
+  # Each orphan gets the same live-state reconcile under its PR's lock: torn down if still
+  # ineligible, rebuilt if it became eligible meanwhile. One failure never stops the rest.
+  sweep_item:
+    name: "Cleanup Preview #${{ matrix.pr }}"
+    needs: list_orphans
+    if: >-
+      ${{ !cancelled() && needs.list_orphans.result == 'success' &&
+      needs.list_orphans.outputs.orphans != '' && needs.list_orphans.outputs.orphans != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.list_orphans.outputs.orphans) }}
+    runs-on: ${{ fromJSON(vars.PREVIEW_SETUP_RUNS_ON) }}
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    concurrency:
+      group: pr-preview-${{ matrix.pr }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Reconcile database and uploads
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          PR: ${{ matrix.pr }}
+        run: .github/scripts/preview.sh reconcile "$PR"
+      - name: Deploy preview
+        id: deploy
+        if: steps.preview.outputs.tag != ''
+        uses: ./.github/actions/deploy
+        with:
+          api_url: ${{ secrets.COOLIFY_API_URL }}
+          api_token: ${{ secrets.COOLIFY_API_TOKEN }}
+          app_uuid: ${{ vars.COOLIFY_APP_UUID }}
+          image_tag: ${{ steps.preview.outputs.tag }}
+          expected_sha: ${{ steps.preview.outputs.head_sha }}
+          pr_number: ${{ matrix.pr }}
+      - name: Record deployed migrations
+        if: steps.deploy.outputs.deployed == 'true'
+        env:
+          PR: ${{ matrix.pr }}
+        run: .github/scripts/preview.sh record "$PR"
