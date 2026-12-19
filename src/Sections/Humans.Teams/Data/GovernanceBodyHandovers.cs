@@ -2,7 +2,6 @@ using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Teams.Domain;
 using Humans.Teams.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Teams.Data;
 
@@ -95,14 +94,7 @@ internal static class GovernanceBodyHandovers
             [TeamsAuditActions.TeamRoleUnassigned, TeamsAuditActions.TeamRoleDefinitionDeleted],
             [Baseline])
         {
-            Reload = ReloadAsync,
+            Retired = true,
         },
     ];
-
-    /// <summary>The statements bypass the team cache.</summary>
-    private static Task ReloadAsync(IServiceProvider services, CancellationToken ct)
-    {
-        services.GetRequiredService<ITeamManagementService>().InvalidateActiveTeamsCache();
-        return Task.CompletedTask;
-    }
 }

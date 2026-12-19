@@ -14,7 +14,7 @@ Migrations are schema-only. Nothing that mutates data (`UPDATE`, `INSERT`, `DELE
 
 **Default scope when tightening an invariant:** enforce on writes going forward and surface existing violations through a scanner page. Stop there. Rows already wrong get fixed through the UI. Self-healing on read (idempotent, fires when the data is touched) is fine.
 
-**When Peter asks for a bulk fix:** register an `ISectionBackfills` contribution in the owning section. `/Debug/Backfills` then supplies the every-row review list, the `data-confirm` Apply and the `DataMigrationApplied` audit entry ([Debug.md](../../src/Sections/Humans.Debug/Docs/Debug.md#backfills)). Never a new per-section screen.
+**When Peter asks for a bulk fix:** register an `ISectionBackfills` contribution in the owning section. `/Debug/Backfills` then supplies the every-row review list, the `data-confirm` Apply and the `DataMigrationApplied` audit entry ([Debug.md](../../src/Sections/Humans.Debug/Docs/Debug.md#backfills)). Never a new per-section screen. Once production reports it done, the next PR retires it ([database-changes.md](../../docs/architecture/database-changes.md#moving-data-from-an-old-place-to-a-new-one)).
 
 **A copy that plain SQL can express** is registered as a `Handover` (`ISectionHandovers`) by the section that owns the new place, and shows on the same screen. Its statements live only in that registration: raw `UPDATE`/`INSERT`/`DELETE` anywhere else outside a repository is blocked by the agent hook. A copy may read and write two sections' tables; that is allowed for copies and for nothing else.
 

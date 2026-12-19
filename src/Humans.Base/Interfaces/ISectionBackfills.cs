@@ -8,8 +8,9 @@ namespace Humans.Base.Interfaces;
 /// <remarks>
 /// The review → confirm admin screen that memory/process/no-data-backfills.md requires, in
 /// one place for every section. Operators apply a registered backfill.
-/// Keep it and its inputs until the checkpoint rules in docs/architecture/database-changes.md
-/// permit retirement across supported deployments. A local completion flag alone cannot do that.
+/// Once production reports it done its retirement PR deletes it. Start-up cannot run it, so the PR
+/// registers a retired handover under its key where plain SQL can express the copy, and otherwise lists it
+/// as a checkpoint in docs/architecture/database-changes.md, where other deployments stop to apply it.
 /// The delegates resolve the owning section's own services, so the copy stays inside the
 /// owner and the host only calls this interface.
 /// </remarks>

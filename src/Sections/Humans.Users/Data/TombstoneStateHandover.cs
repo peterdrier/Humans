@@ -1,13 +1,12 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Users.Data;
 
 /// <summary>
 /// Stores Deleted or Merged on accounts whose columns record that tombstone but whose state doesn't: rows from before
 /// every write stored its state, which the column checks retired in peterdrier/Humans#2878 used to catch. A handover,
-/// so a deployment that never pressed the button still gets it once retired.
+/// so a deployment that never pressed the button still gets it.
 /// </summary>
 internal static class TombstoneStateHandover
 {
@@ -36,7 +35,7 @@ internal static class TombstoneStateHandover
 
     internal static readonly Handover Handover = new(Key, "Users",
         "Store Deleted or Merged on accounts whose columns record that tombstone but whose state doesn't",
-        "Nothing: once production reports done it is marked Retired, so start-up runs it on every other deployment",
+        "Nothing: start-up runs it on every other deployment",
         $"""
         {Targets}
         SELECT "Id" AS "User", "State", becomes AS "Becomes", legacy_email AS "Legacy User.Email",
@@ -61,13 +60,6 @@ internal static class TombstoneStateHandover
         [UsersAuditActions.TombstoneStateRecorded],
         [UsersHead])
     {
-        Reload = ReloadAsync,
+        Retired = true,
     };
-
-    /// <summary>The statement bypasses the UserInfo cache.</summary>
-    private static Task ReloadAsync(IServiceProvider services, CancellationToken ct)
-    {
-        services.GetRequiredService<CachingUserService>().Clear();
-        return Task.CompletedTask;
-    }
 }

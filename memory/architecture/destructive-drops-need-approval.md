@@ -37,7 +37,7 @@ backfill (`ISectionBackfills`, reported by `GET /api/backfills`) the gate collap
 
 This is the only standing approval.
 
-**Upgrade safety is a separate check.** A production reading covers one database. Follow [Other deployments](../../docs/architecture/database-changes.md#other-deployments). Until checkpoints and the automatic code path exist, retain code migrations and everything they read. Keep retired handovers registered with prerequisites and `Before` pointing to the drop. Verify an older supported copy moves first and failure halts the chain. Hold when evidence is missing.
+**Upgrade safety is a separate check.** A production reading covers one database. Follow [Other deployments](../../docs/architecture/database-changes.md#other-deployments). What a code migration read is dropped only once the migration is retired: replaced by a retired handover that names the drop as its `Before`, or on the [checkpoint list](../../docs/architecture/database-changes.md#checkpoints). Keep retired handovers registered with prerequisites and `Before` pointing to the drop. Verify an older supported copy moves first and failure halts the chain. Hold when evidence is missing.
 
 ## Also
 
