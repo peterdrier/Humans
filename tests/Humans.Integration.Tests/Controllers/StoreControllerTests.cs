@@ -110,6 +110,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
                 Id = Guid.NewGuid(),
                 CampSeasonId = seasonId,
                 Year = product.Year,
+                EventSettingsId = product.EventSettingsId,
                 State = OrderState.Open,
                 CreatedAt = orderCreatedAt,
                 UpdatedAt = orderCreatedAt,
@@ -154,6 +155,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
 
     private async Task<int> SeedActiveProductAsync(string name)
     {
+        var eventId = await Factory.SeedActiveEventAsync();
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
@@ -166,6 +168,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         {
             Id = Guid.NewGuid(),
             Year = year,
+            EventSettingsId = eventId,
             Name = name,
             Description = "Description for integration test",
             UnitPriceEur = 25m,

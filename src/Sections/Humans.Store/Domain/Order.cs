@@ -20,8 +20,8 @@ internal sealed class Order
     public int Year { get; set; }
 
     /// <summary>
-    /// The Settings event the order belongs to. Null on rows written before orders carried one; those belong to the
-    /// earliest event of their <see cref="Year"/> until the <c>store.event-ids</c> backfill stamps them.
+    /// The Settings event the order belongs to. Null only on legacy <c>Year = 0</c> orders, read against the active event
+    /// until repaired, and on old rows of a year that had no event, which belong to no event.
     /// </summary>
     public Guid? EventSettingsId { get; set; }
 

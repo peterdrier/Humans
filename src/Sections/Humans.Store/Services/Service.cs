@@ -70,6 +70,8 @@ internal sealed class Service(
         var existing = await repo.GetOrdersForCampSeasonAsync(campSeasonId, ct);
         if (existing.Count > 0)
             return RefuseCreation("Store_CampOrderExists", "camp season", campSeasonId, actorUserId);
+        if (season.EventSettingsId is null)
+            return RefuseCreation("Store_CreateOrderFailed", "camp season", campSeasonId, actorUserId);
 
         var order = new Order
         {
@@ -92,7 +94,9 @@ internal sealed class Service(
         if (team.ParentTeamId is not null)
             return RefuseCreation("Store_DepartmentOnly", "team", teamId, actorUserId);
 
-        var key = await storeEvents.CurrentAsync(ct);
+        var key = storeEvents.Current();
+        if (key.EventSettingsId is null)
+            return RefuseCreation("Store_CreateOrderFailed", "team", teamId, actorUserId);
 
         var existing = await repo.GetOrderForTeamAsync(teamId, key, ct);
         if (existing is not null)
@@ -518,7 +522,7 @@ internal sealed class Service(
     {
         var userId = await storeCaller.RequireUserIdAsync(ct);
         var allCounterparties = await storeCaller.ReadsAllOrdersAsync(userId, ct);
-        var key = await storeEvents.CurrentAsync(ct);
+        var key = storeEvents.Current();
         var products = await repo.GetAllProductsForEventAsync(key, ct);
         var activeProducts = products.Where(product => product.IsActive).Select(CatalogService.MapProduct).ToList();
         var currentPrices = ToPrices(products);
@@ -586,26 +590,9 @@ internal sealed class Service(
     private async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(StoreEventKey key, CancellationToken ct) =>
         key.EventSettingsId is { } eventId ? await campService.GetCampsForEventAsync(eventId, ct) : [];
 
-    /// <summary>Unstamped rows on either side compare by year, the event they fall back to.</summary>
+    /// <summary>A row without an event id matches nothing.</summary>
     internal static bool SameEvent(Product product, Order order) =>
-        product.EventSettingsId is { } productEvent && order.EventSettingsId is { } orderEvent
-            ? productEvent == orderEvent
-            : product.Year == order.Year;
-
-    /// <summary>Per year, the unstamped products and orders and the event each will get; years with no event are left out.</summary>
-    internal async Task<IReadOnlyList<(int Year, int Products, int Orders, EventSettingsInfo Event)>> GetEventIdPlanAsync(
-        CancellationToken ct = default)
-    {
-        var all = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedCountsAsync(ct))
-            .Select(r => (r.Year, r.Products, r.Orders, Event: StoreEvents.PickEventForYear(all, r.Year)))
-            .Where(r => r.Event is not null)
-            .Select(r => (r.Year, r.Products, r.Orders, r.Event!))];
-    }
-
-    internal async Task<int> StampEventIdsAsync(CancellationToken ct = default) =>
-        await repo.StampEventIdsAsync(
-            (await GetEventIdPlanAsync(ct)).ToDictionary(p => p.Year, p => p.Event.Id), ct);
+        product.EventSettingsId is { } productEvent && order.EventSettingsId == productEvent;
 
     /// <summary>
     /// The fiscal year the transfer screens open on: the active event's, or the current UTC year before one exists.

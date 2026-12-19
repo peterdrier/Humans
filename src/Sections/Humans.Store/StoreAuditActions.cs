@@ -53,6 +53,9 @@ internal sealed class StoreAuditActions : AuditActionContributor
     // A Store correction path resolved a legacy order's persisted year from its camp season.
     public static readonly AuditActionDefinition StoreOrderYearBackfilled = new("StoreOrderYearBackfilled", AuditKept.Forever);
 
+    // The store.event-ids handover filed a product or order without an event id under the event of its year.
+    public static readonly AuditActionDefinition StoreEventIdStamped = new("StoreEventIdStamped", AuditKept.Forever);
+
     // Retired: nothing writes it since the int Method column was dropped; declared so stored rows keep resolving.
     public static readonly AuditActionDefinition StorePaymentMethodBackfilled = new("StorePaymentMethodBackfilled", AuditKept.Forever);
 

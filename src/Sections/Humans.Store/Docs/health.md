@@ -36,7 +36,7 @@ An admin sees per event what each counterparty owes, the total quantity of each 
 crossed. The finance side pulls a year's order lines, settled payments and order histories as
 rows, priced exactly as the admin sees them. One repair screen brings legacy rows up to shape: payments
 from before the method was stored as text. A second, for orders that predate a stored year, remains
-until no such row is left. A one-off backfill stamps legacy rows with their event.
+until no such row is left.
 
 ## 2. The shapes
 
@@ -54,7 +54,7 @@ until no such row is left. A one-off backfill stamps legacy rows with their even
 | 10 | *Book department usage* | `GET /Store/Admin/Transfers`, `POST /Store/Admin/Transfers/Book` |
 | 11 | *What was ordered and paid?* | `GET /Store/Admin/Summary`, the `/Admin` dashboard tile, and `IStoreAccountingRead` (served by Backdoor under `/api/backdoor/store`) |
 | 12 | *Store settings* | the Store tab of `/Settings`, `POST /Store/Admin/Settings` |
-| 13 | *Bring legacy rows up to shape* | `GET /Store/Admin/OrderYears`, `POST /Store/Admin/OrderYears/Repair`, backfill `store.event-ids` |
+| 13 | *Bring legacy rows up to shape* | `GET /Store/Admin/OrderYears`, `POST /Store/Admin/OrderYears/Repair`, handover `store.event-ids` (start-up) |
 
 Shape 11 is the only one another section reaches: Backdoor reads it through
 `IStoreAccountingRead`. Shape 13 retires itself row by row.
@@ -179,8 +179,9 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
   event's camp seasons and departments: a picture of who is ordering. The accounting export walks
   the persisted year: the books, which must not lose a row whose counterparty has gone. Per order
   their prices agree.
-- **Unstamped rows belong to the earliest event of their year**, and a `Year = 0` order to the
-  active event, until stamped — `StoreEvents.ForRowAsync`.
+- **A row without an event id belongs to no event**, except a `Year = 0` order, which reads the
+  active event until repaired — `StoreEvents.ForRowAsync`. With no active event, no order is
+  created and the current-event reads show nothing.
 - **Holded and processor writes never take the request's cancellation token.** A torn write there
   has no local compensation.
 - **The Holded document tag, not the note, is the recovery key** — Holded's list endpoints return

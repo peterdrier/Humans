@@ -1,4 +1,3 @@
-using System.Globalization;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -26,10 +25,10 @@ public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionPermissions,
     ISectionPolicies,
-    ISectionSettings,
-    ISectionBackfills
+    ISectionSettings
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -83,27 +82,7 @@ public sealed class Section :
         new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage),
     ];
 
-    internal const string EventIdsKey = "store.event-ids";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(EventIdsKey, "Store",
-            "Give every store product and order the event of its year",
-            "Store products and orders without an event id, and the year fallback that reads them",
-            EventIdsStatusAsync, ApplyEventIdsAsync),
-    ];
-
-    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Year", "Products", "Orders", "Event"],
-            [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.Year.ToString(CultureInfo.InvariantCulture),
-                    p.Products.ToString(CultureInfo.InvariantCulture),
-                    p.Orders.ToString(CultureInfo.InvariantCulture),
-                    p.Event.EventName])]);
-
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [

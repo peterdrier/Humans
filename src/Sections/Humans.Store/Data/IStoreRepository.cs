@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Humans.Base.Interfaces.Repositories;
 using Humans.Store.Domain;
 
@@ -90,16 +91,10 @@ internal interface IStoreRepository : IRepository
     Task<StoreSettings> GetSettingsAsync(CancellationToken ct = default);
 
     Task SaveSettingsAsync(StoreSettings settings, CancellationToken ct = default);
-
-    /// <summary>Per year, the products and orders still without an event id; legacy <c>Year = 0</c> orders aside.</summary>
-    Task<IReadOnlyList<(int Year, int Products, int Orders)>> GetUnstampedCountsAsync(CancellationToken ct = default);
-
-    /// <summary>Stamps unstamped products and orders of each mapped year with its event; returns the rows written.</summary>
-    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
 
 /// <summary>
-/// Which products and orders belong to an event: those stamped with its id, plus, when it owns them, the unstamped
-/// rows of its year. A null id (no active event yet) reads only unstamped rows of the year.
+/// Which products and orders belong to an event: those stamped with its id. A null id (no event) matches no row.
 /// </summary>
-internal readonly record struct StoreEventKey(Guid? EventSettingsId, int Year, bool OwnsUnstampedRows);
+[StructLayout(LayoutKind.Auto)]
+internal readonly record struct StoreEventKey(Guid? EventSettingsId, int Year);

@@ -120,7 +120,7 @@ internal sealed class StoreAdminController(
     [Authorize(Policy = StorePolicies.Manage)]
     public async Task<IActionResult> Edit()
     {
-        var key = await events.CurrentAsync();
+        var key = events.Current();
         var model = new ProductInputModel
         {
             EventSettingsId = key.EventSettingsId,
@@ -143,7 +143,7 @@ internal sealed class StoreAdminController(
         var model = new ProductInputModel
         {
             Id = p.Id,
-            EventSettingsId = p.EventSettingsId ?? (await events.ForRowAsync(null, p.Year)).EventSettingsId,
+            EventSettingsId = p.EventSettingsId,
             Name = p.Name,
             Description = p.Description,
             UnitPriceEur = p.UnitPriceEur,

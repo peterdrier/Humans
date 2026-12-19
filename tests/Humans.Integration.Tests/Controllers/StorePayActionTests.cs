@@ -106,6 +106,7 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         {
             Id = Guid.NewGuid(),
             Year = year,
+            EventSettingsId = await Factory.SeedActiveEventAsync(),
             Name = "Pay test product",
             Description = "Used by Pay action integration tests",
             UnitPriceEur = 25m,

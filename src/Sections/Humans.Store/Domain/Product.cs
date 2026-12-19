@@ -10,8 +10,8 @@ internal sealed class Product
     public int Year { get; set; }
 
     /// <summary>
-    /// The Settings event whose catalog this is. Null on rows written before products carried one; those belong to the
-    /// earliest event of their <see cref="Year"/> until the <c>store.event-ids</c> backfill stamps them.
+    /// The Settings event whose catalog this is. Null only on old rows of a year that had no event; those belong to no
+    /// event.
     /// </summary>
     public Guid? EventSettingsId { get; set; }
 

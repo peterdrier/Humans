@@ -135,6 +135,39 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
+    public async Task CreateTeamOrderAsync_NoActiveEvent_IsRefused()
+    {
+        var teamId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        _shifts.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
+        _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
+            .Returns(MakeDepartment(teamId, "Kitchen", userId));
+
+        var result = await _service.As(Caller, userId).CreateTeamOrderAsync(teamId);
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorKey.Should().Be("Store_CreateOrderFailed");
+        await _repo.DidNotReceive().AddOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task CreateOrderAsync_SeasonWithoutEvent_IsRefused()
+    {
+        var seasonId = Guid.NewGuid();
+        _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
+            .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), 2026, null,
+                "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
+                YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null));
+        _repo.GetOrdersForCampSeasonAsync(seasonId, Arg.Any<CancellationToken>()).Returns(new List<Order>());
+
+        var result = await _service.As(Caller, Guid.NewGuid()).CreateOrderAsync(seasonId);
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorKey.Should().Be("Store_CreateOrderFailed");
+        await _repo.DidNotReceive().AddOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task UpdateCounterpartyAsync_TeamOrder_IsRefused()
     {
         var orderId = Guid.NewGuid();
@@ -180,10 +213,12 @@ public class ServiceTeamOrdersTests
     {
         var orderId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var product = new Product
         {
             Id = Guid.NewGuid(),
             Year = 2025,
+            EventSettingsId = eventId,
             IsActive = true,
             OrderableUntil = new LocalDate(2026, 12, 31),
             UnitPriceEur = 10m,
@@ -202,7 +237,8 @@ public class ServiceTeamOrdersTests
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(new CampSeasonInfo(seasonId, Guid.NewGuid(), 2025, null,
                 "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
-                YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null));
+                YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
+            { EventSettingsId = eventId });
 
         _repo.AddLineAsync(Arg.Any<OrderLine>(), Arg.Any<CancellationToken>()).Returns(_ =>
         {

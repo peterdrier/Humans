@@ -87,7 +87,7 @@ public class CatalogAccountsTests
         var ice = MakeProduct("Ice", income: 75900008);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([gas, ice]);
 
-        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true), [
+        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(Guid.NewGuid(), 2026), [
             new ProductAccounts(gas.Id, 75900008, 62900001, 62990001),
             new ProductAccounts(ice.Id, 75900008, null, null),
         ]);
@@ -110,7 +110,7 @@ public class CatalogAccountsTests
         var ice = MakeProduct("Ice");
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([gas, ice]);
 
-        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true), [
+        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(Guid.NewGuid(), 2026), [
             new ProductAccounts(gas.Id, 75900008, null, null),
             new ProductAccounts(ice.Id, null, 62990001, null),
         ]);

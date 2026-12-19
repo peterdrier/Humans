@@ -13,7 +13,7 @@ Folder: `src/Sections/Humans.Store/Services/` (namespace
 
 ### StoreEvents
 
-Resolves the event for catalog and order operations through `ISettingsService` and the clock. Without an active event, `CurrentAsync` uses unstamped rows for the current UTC year. No direct repository reads, writes or cache keys.
+Resolves the event for catalog and order operations through `ISettingsService` and the clock. Without an active event, `Current` returns a key that matches no row. No direct repository reads, writes or cache keys.
 
 ### CatalogService (Scoped — `IApplicationService`)
 

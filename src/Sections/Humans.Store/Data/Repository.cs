@@ -14,18 +14,17 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
     public async Task<IReadOnlyList<Product>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default) =>
         await RunAsync(ctx => ProductsOf(ctx.Products.AsNoTracking(), key).ToListAsync(ct), ct);
 
+    // The null guard matters: EF translates `== eventId` with a null parameter to IS NULL, which reads unstamped rows.
     private static IQueryable<Product> ProductsOf(IQueryable<Product> products, StoreEventKey key)
     {
-        var (eventId, year, ownsUnstamped) = key;
-        return products.Where(p => (eventId != null && p.EventSettingsId == eventId)
-            || (ownsUnstamped && p.EventSettingsId == null && p.Year == year));
+        var eventId = key.EventSettingsId;
+        return products.Where(p => eventId != null && p.EventSettingsId == eventId);
     }
 
     private static IQueryable<Order> OrdersOf(IQueryable<Order> orders, StoreEventKey key)
     {
-        var (eventId, year, ownsUnstamped) = key;
-        return orders.Where(o => (eventId != null && o.EventSettingsId == eventId)
-            || (ownsUnstamped && o.EventSettingsId == null && o.Year == year));
+        var eventId = key.EventSettingsId;
+        return orders.Where(o => eventId != null && o.EventSettingsId == eventId);
     }
 
     public async Task<IReadOnlyList<Product>> GetAllProductsForYearAsync(int year, CancellationToken ct = default) =>
@@ -273,38 +272,5 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         row.StripeGatewayTreasuryId = settings.StripeGatewayTreasuryId;
         row.SimplifiedInvoiceThresholdEur = settings.SimplifiedInvoiceThresholdEur;
         await ctx.SaveChangesAsync(ct);
-    }
-
-    public async Task<IReadOnlyList<(int Year, int Products, int Orders)>> GetUnstampedCountsAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var products = await ctx.Products.AsNoTracking()
-            .Where(p => p.EventSettingsId == null)
-            .GroupBy(p => p.Year)
-            .Select(g => new { Year = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Year, g => g.Count, ct);
-        var orders = await ctx.Orders.AsNoTracking()
-            .Where(o => o.EventSettingsId == null && o.Year != 0)
-            .GroupBy(o => o.Year)
-            .Select(g => new { Year = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Year, g => g.Count, ct);
-        return [.. products.Keys.Union(orders.Keys).Order()
-            .Select(y => (y, products.GetValueOrDefault(y), orders.GetValueOrDefault(y)))];
-    }
-
-    public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var years = eventByYear.Keys.ToList();
-        var products = await ctx.Products
-            .Where(p => p.EventSettingsId == null && years.Contains(p.Year))
-            .ToListAsync(ct);
-        var orders = await ctx.Orders
-            .Where(o => o.EventSettingsId == null && years.Contains(o.Year))
-            .ToListAsync(ct);
-        foreach (var product in products) product.EventSettingsId = eventByYear[product.Year];
-        foreach (var order in orders) order.EventSettingsId = eventByYear[order.Year];
-        await ctx.SaveChangesAsync(ct);
-        return products.Count + orders.Count;
     }
 }
