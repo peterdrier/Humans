@@ -134,7 +134,7 @@
     <value>Créer un signalement</value>
   </data>
   <data name="Agent_HandoffDrafted" xml:space="preserve">
-    <value>Je ne peux pas répondre à cela moi-même. J'ai rédigé un signalement pour l'équipe — relis-le et envoie-le, s'il te plaît.</value>
+    <value>Je ne peux pas répondre à cela moi-même. J'ai rédigé un signalement pour l'équipe — relis-le et envoie-le.</value>
   </data>
   <data name="Agent_SilentTurnFallback" xml:space="preserve"><value>Je n'ai pas réussi à formuler une réponse — peux-tu reformuler ta question ou réessayer ?</value></data>
   <data name="Agent_DistressReply" xml:space="preserve"><value>Je ne peux pas t’aider avec cela. Si tu es en détresse, contacte une personne coordinatrice ou les services d’urgence.</value></data>

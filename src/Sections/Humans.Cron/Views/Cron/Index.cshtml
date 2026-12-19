@@ -86,7 +86,7 @@
         Every job: on a schedule, or run when its section starts it. Times are @zone.Id.
         @if (!Model.SchedulerEnabled)
         {
-            <span class="badge bg-warning text-dark ms-1">Schedule off on this host</span>
+            <status-badge value="@CronScheduleState.Off" text="Schedule off on this host" class="ms-1" />
         }
     </page-header-subtitle>
 </page-header>

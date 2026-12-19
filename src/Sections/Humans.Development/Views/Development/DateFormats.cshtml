@@ -11,6 +11,16 @@
     <strong>@Model.SampleUtc</strong> → <strong>@Model.SampleLocal</strong> (<code>@Model.SampleZone</code>)
 </p>
 
+@{
+    Func<FormatterCard, IHtmlContent> sameOutput = @<text>
+        @if (item.SameOutputAs.Count > 0)
+        {
+            <status-badge value="@FormatOverlap.SameOutput" text="@Localizer["Development_SameOutput"].Value"
+                          title="@string.Join(", ", item.SameOutputAs)" />
+        }
+    </text>;
+}
+
 @foreach (var bucket in new[]
 {
     (Localizer["Development_Localized"], Model.CultureSensitive),
@@ -18,60 +28,27 @@
 })
 {
     <h2 class="h5 mt-4">@bucket.Item1</h2>
-    <div class="table-responsive">
-    <table class="table table-sm table-striped align-middle">
-        <thead>
-            <tr>
-                <th>@Localizer["Development_Formatter"]</th>
-                <th>@Localizer["Development_Input"]</th>
-                <th>es-ES</th>
-                <th>en-US</th>
-                <td></td>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var card in bucket.Item2)
-            {
-                <tr>
-                    <td><code>@card.Name</code></td>
-                    <td><span class="text-muted small">@card.InputType</span></td>
-                    <td><code>@card.EsOutput</code></td>
-                    <td><code>@card.EnOutput</code></td>
-                    <td>
-                        @if (card.SameOutputAs.Count > 0)
-                        {
-                            <span class="badge bg-warning text-dark"
-                                  title="@string.Join(", ", card.SameOutputAs)">@Localizer["Development_SameOutput"]</span>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-    </div>
+    var formatterTable = TableModel.For(bucket.Item2)
+        .Template(Localizer["Development_Formatter"].Value, card => new HtmlContentBuilder().AppendHtml("<code>").Append(card.Name).AppendHtml("</code>"), sortBy: card => card.Name)
+        .Column(Localizer["Development_Input"].Value, card => card.InputType, c => c.Css("text-muted small"))
+        .Template("es-ES", card => new HtmlContentBuilder().AppendHtml("<code>").Append(card.EsOutput).AppendHtml("</code>"), sortBy: card => card.EsOutput)
+        .Template("en-US", card => new HtmlContentBuilder().AppendHtml("<code>").Append(card.EnOutput).AppendHtml("</code>"), sortBy: card => card.EnOutput)
+        .Template("", sameOutput, c => c.NoSort())
+        .Empty(Localizer["Development_Table_Empty"].Value)
+        .Css("table-striped align-middle")
+        .Build();
+    <partial name="_Table" model="formatterTable" />
 }
 
 <h2 class="h5 mt-4">@Localizer["Development_Patterns"] <small class="text-muted">NodaTime <code>*Pattern</code></small></h2>
-<div class="table-responsive">
-<table class="table table-sm table-striped align-middle">
-    <thead>
-        <tr>
-            <th>@Localizer["Development_Pattern"]</th>
-            <th>@Localizer["Development_ValueType"]</th>
-            <th>@Localizer["Development_PatternText"]</th>
-            <th>@Localizer["Development_Sample"]</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var pattern in Model.Patterns)
-        {
-            <tr>
-                <td><code>@pattern.Name</code></td>
-                <td><span class="text-muted small">@pattern.ValueType</span></td>
-                <td><code>@pattern.PatternText</code></td>
-                <td><code>@pattern.SampleOutput</code></td>
-            </tr>
-        }
-    </tbody>
-</table>
-</div>
+@{
+    var patternTable = TableModel.For(Model.Patterns)
+        .Template(Localizer["Development_Pattern"].Value, pattern => new HtmlContentBuilder().AppendHtml("<code>").Append(pattern.Name).AppendHtml("</code>"), sortBy: pattern => pattern.Name)
+        .Column(Localizer["Development_ValueType"].Value, pattern => pattern.ValueType, c => c.Css("text-muted small"))
+        .Template(Localizer["Development_PatternText"].Value, pattern => new HtmlContentBuilder().AppendHtml("<code>").Append(pattern.PatternText).AppendHtml("</code>"), sortBy: pattern => pattern.PatternText)
+        .Template(Localizer["Development_Sample"].Value, pattern => new HtmlContentBuilder().AppendHtml("<code>").Append(pattern.SampleOutput).AppendHtml("</code>"), sortBy: pattern => pattern.SampleOutput)
+        .Empty(Localizer["Development_Table_Empty"].Value)
+        .Css("table-striped align-middle")
+        .Build();
+}
+<partial name="_Table" model="patternTable" />

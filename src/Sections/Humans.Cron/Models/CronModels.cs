@@ -4,6 +4,9 @@ using NodaTime;
 
 namespace Humans.Cron.Models;
 
+/// <summary>This host runs no scheduled jobs.</summary>
+internal enum CronScheduleState { Off }
+
 /// <summary>The tabs on <c>/Cron</c>: every job, or one agenda view.</summary>
 internal enum CronTab
 {

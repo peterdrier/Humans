@@ -2,6 +2,15 @@ using Humans.Base.Configuration;
 
 namespace Humans.Debug.Models;
 
+/// <summary>A backfill with nothing left pending.</summary>
+internal enum BackfillState { Done }
+
+/// <summary>A configuration group with every setting set.</summary>
+internal enum ConfigGroupState { AllSet }
+
+/// <summary>An inactive section that running code still consumes.</summary>
+internal enum SectionState { Unmet }
+
 /// <summary>The value is already masked for display.</summary>
 internal sealed class ConfigurationItemViewModel
 {

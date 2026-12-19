@@ -12,7 +12,7 @@
         </div>
     </page-header>
 
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-circle-info me-1"></i>
         Every response with status &gt; 399 across <em>all</em> traffic (pages, assets, API, probes);
         aborted requests are recorded as <strong>499</strong>. In-memory — resets on every
@@ -35,7 +35,7 @@
 
     @if (Model.Entries.Count == 0)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success" role="status">
             <i class="fa-solid fa-check-circle"></i> No error responses in the buffer.
         </div>
     }

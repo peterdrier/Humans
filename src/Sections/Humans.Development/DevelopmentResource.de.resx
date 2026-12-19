@@ -1816,17 +1816,26 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Überschrift {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Groß ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normal ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Klein ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Bildtext ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Noch keine Konten. Nutze eine Persona-Schaltfläche auf der Anmeldeseite, um eines anzulegen.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Fett</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Kursiv</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Linksbündig</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Zentrieren</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Fettgedruckter Text.</value>

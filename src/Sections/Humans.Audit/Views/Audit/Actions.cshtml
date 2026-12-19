@@ -8,6 +8,7 @@
         .Template("Action", @<code>@item.Name</code>, c => c.Sort("action"), sortBy: a => a.Rank)
         .Column("Kept", a => a.Kept == AuditKept.Forever ? "Forever" : "Retention period")
         .Column("Verb", a => a.Verb ?? string.Empty)
+        .Empty("No audit actions registered. Sections register them when the app starts.")
         .Build("action");
 }
 

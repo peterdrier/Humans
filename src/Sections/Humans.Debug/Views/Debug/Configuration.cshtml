@@ -164,7 +164,7 @@ else
                                         }
                                         @if (allSet)
                                         {
-                                            <span class="badge bg-success">All set</span>
+                                            <status-badge value="@ConfigGroupState.AllSet" text="All set" />
                                         }
                                         else
                                         {
@@ -477,10 +477,10 @@ else
             background-color: var(--h-vellum);
         }
         .config-data-row.table-warning:hover > * {
-            --bs-table-bg-state: #f9e6c4;
+            --bs-table-bg-state: color-mix(in srgb, var(--h-amber) 10%, var(--h-alert-warning-bg));
         }
         .config-data-row.table-danger:hover > * {
-            --bs-table-bg-state: #efd5d2;
+            --bs-table-bg-state: color-mix(in srgb, var(--h-rust) 10%, var(--h-alert-danger-bg));
         }
 
         .config-dot {

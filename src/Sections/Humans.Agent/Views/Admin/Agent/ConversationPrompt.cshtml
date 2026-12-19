@@ -32,12 +32,12 @@
     {
         <div class="small text-muted mt-1">Measured via Anthropic's token-count API for <code>@Model.Model</code>.</div>
     }
-    <pre class="bg-light border rounded p-3 small mt-2" style="white-space: pre-wrap; max-height: 60vh; overflow: auto;">@Model.SystemPrompt</pre>
+    <pre class="border rounded p-3 small mt-2" style="white-space: pre-wrap; max-height: 60vh; overflow: auto;">@Model.SystemPrompt</pre>
 </details>
 
 <details class="mb-4" open>
     <summary class="h5">User context tail (per-turn, not cached)</summary>
-    <pre class="bg-light border rounded p-3 small mt-2 pre-wrap">@Model.UserContextTail</pre>
+    <pre class="border rounded p-3 small mt-2 pre-wrap">@Model.UserContextTail</pre>
 </details>
 
 <details class="mb-4">
@@ -48,7 +48,7 @@
             <div class="card-header py-1"><code>@tool.Name</code></div>
             <div class="card-body py-2">
                 <p class="mb-1 small">@tool.Description</p>
-                <pre class="bg-light border rounded p-2 small mb-0 pre-wrap">@tool.JsonSchema</pre>
+                <pre class="border rounded p-2 small mb-0 pre-wrap">@tool.JsonSchema</pre>
             </div>
         </div>
     }

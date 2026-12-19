@@ -14,11 +14,11 @@
                     <div>
                         @if (problem.Severity == TileSeverity.Critical)
                         {
-                            <span class="badge bg-danger">Urgent</span>
+                            <status-badge value="@ProblemUrgency.Urgent" text="Urgent" />
                         }
                         else if (problem.Severity == TileSeverity.Warning)
                         {
-                            <span class="badge bg-warning text-dark">Needs attention</span>
+                            <status-badge value="@ProblemUrgency.NeedsAttention" text="Needs attention" />
                         }
                         <span class="text-muted small">@problem.Section</span>
                         <div>@problem.Description</div>

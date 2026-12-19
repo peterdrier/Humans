@@ -18,6 +18,7 @@
         .Column("Created", r => r.CreatedAt.ToDateTime(), c => c.Sort("createdAt"))
         .Column("Last login", r => r.LastSignInAt?.ToDateTime() ?? "—", c => c.Sort("lastSignInAt"))
         .ServerMode(Model.SortBy, Model.SortDesc, pagerModel)
+        .Empty("No accounts on this page. They appear once people sign up.")
         .Build();
 }
 

@@ -17,19 +17,19 @@
     Func<BackdoorKeyRow, IHtmlContent> statusCell = @<text>
         @if (item.IsRevoked)
         {
-            <span class="badge bg-secondary">@Localizer["Backdoor_Status_Revoked", Stamp(item.RevokedAt)]</span>
+            <status-badge value="@BackdoorKeyState.Revoked" text="@Localizer["Backdoor_Status_Revoked", Stamp(item.RevokedAt)].Value" />
         }
         else if (!item.IsOwnerEligible)
         {
-            <span class="badge bg-warning text-dark" title="@Localizer["Backdoor_Status_DisabledHint"]">@Localizer["Backdoor_Status_Disabled"]</span>
+            <status-badge value="@BackdoorKeyState.Disabled" text="@Localizer["Backdoor_Status_Disabled"].Value" title="@Localizer["Backdoor_Status_DisabledHint"]" />
         }
         else if (item.IsExpired)
         {
-            <span class="badge bg-warning text-dark">@Localizer["Backdoor_Status_Expired"]</span>
+            <status-badge value="@BackdoorKeyState.Expired" text="@Localizer["Backdoor_Status_Expired"].Value" />
         }
         else
         {
-            <span class="badge bg-success">@Localizer["Backdoor_Status_Active"]</span>
+            <status-badge value="@BackdoorKeyState.Active" text="@Localizer["Backdoor_Status_Active"].Value" />
         }
     </text>;
     Func<BackdoorKeyRow, IHtmlContent> actionsCell = @<text>
@@ -59,6 +59,7 @@
         .Template(Localizer["Backdoor_Actions"], actionsCell, o => o.NoSort().Css("text-end").HeaderCss("text-end"))
         .RowCss(k => k.IsUsable ? null : "text-muted")
         .Css("align-middle")
+        .Empty(Localizer["Backdoor_Empty"].Value)
         .Build();
 
     Func<BackdoorConnectionRow, IHtmlContent> connectedCell = @<text>@Stamp(item.CreatedAt)</text>;
@@ -78,6 +79,7 @@
         .Template(Localizer["Backdoor_Connections_Connected"], connectedCell, c => c.Css("text-nowrap"), sortBy: c => c.CreatedAt)
         .Template(Localizer["Backdoor_Actions"], connectionActionsCell, o => o.NoSort().Css("text-end").HeaderCss("text-end"))
         .Css("align-middle")
+        .Empty(Localizer["Backdoor_Connections_Empty"].Value)
         .Build();
 }
 
@@ -132,14 +134,7 @@ else
         </div>
     </div>
 
-    @if (Model.Keys.Count == 0)
-    {
-        <empty-state>@Localizer["Backdoor_Empty"]</empty-state>
-    }
-    else
-    {
-        <partial name="_Table" model="keysTable" />
-    }
+    <partial name="_Table" model="keysTable" />
 }
 
 @if (Model.ShowsKeys)
@@ -158,14 +153,7 @@ else
     </div>
 </div>
 
-@if (Model.Connections.Count == 0)
-{
-    <empty-state>@Localizer["Backdoor_Connections_Empty"]</empty-state>
-}
-else
-{
-    <partial name="_Table" model="connectionsTable" />
-}
+<partial name="_Table" model="connectionsTable" />
 
 @if (Model.ShowsKeys)
 {

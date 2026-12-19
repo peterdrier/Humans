@@ -22,7 +22,7 @@
     if (group.Count == 0)
     {
         <div data-group-name="@group.Name" hidden="@(group.Name != first)">
-            <p class="alert alert-info">No accounts in this group right now.</p>
+            <p class="alert alert-info" role="status">No accounts in this group right now.</p>
         </div>
         continue;
     }

@@ -1816,17 +1816,26 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Títol {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Gran ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normal ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Petit ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Peu ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Encara no hi ha cap compte. Fes servir un botó de perfil de prova a la pàgina d’accés per crear-ne un.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Negreta</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Cursiva</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Alinea a l’esquerra</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Centra</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Text en negreta.</value>

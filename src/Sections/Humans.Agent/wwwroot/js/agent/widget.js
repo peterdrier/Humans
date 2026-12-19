@@ -56,7 +56,7 @@
     }
 
     if (closeBtn) {
-        closeBtn.addEventListener('click', function () { panel.style.display = 'none'; });
+        closeBtn.addEventListener('click', function () { panel.hidden = true; });
     }
 
     // Guard on sendBtn.disabled so rapid Enter can't double-send mid-turn, and skip during IME composition so

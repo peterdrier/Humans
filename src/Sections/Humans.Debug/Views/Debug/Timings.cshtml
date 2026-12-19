@@ -11,14 +11,7 @@
     </a>
 </page-header>
 
-@if (Model.Count == 0)
-{
-    <div class="alert alert-info">
-        <i class="fa-solid fa-info-circle me-1"></i>No timing data recorded yet. Use the app to generate data.
-    </div>
-}
-else
-{
+@{
     var timingsTable = TableModel.For(Model)
         .Column("Operation", r => r.Key)
         .Column("Count", r => r.Count, c => c.Number().End())
@@ -29,6 +22,7 @@ else
         .Column("Total (ms)", r => Math.Round(r.TotalMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
         .Column("Last At (UTC)", r => r.LastAt == default ? "—" : r.LastAt.ToInvariantTimestamp(), c => c.End())
         .Id("timingsTable")
+        .Empty("No timing data recorded yet. Use the app to generate data.")
         .Build();
-    <partial name="_Table" model="timingsTable" />
 }
+<partial name="_Table" model="timingsTable" />

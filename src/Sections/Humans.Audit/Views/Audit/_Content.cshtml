@@ -48,7 +48,7 @@
 
 @if (Model.Entries.Count == 0)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         No audit log entries found.
     </div>
 }
@@ -59,7 +59,7 @@ else
     Func<AuditEntry, IHtmlContent> actorCell = @<text>
         @if (!item.ActorUserId.HasValue)
         {
-            <span class="badge bg-info">@item.ToSystemActorLabel()</span>
+            <span class="badge bg-secondary">@item.ToSystemActorLabel()</span>
         }
         else
         {

@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Humans.Audit.Contracts;
 using Humans.Settings.Controllers;
+using Humans.Base.Models.Tables;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -21,6 +22,13 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [EventSettingsStatus.Active] = "bg-success",
+            [EventSettingsStatus.Inactive] = "bg-secondary",
+            [EventSettingsStatus.Deleted] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, SettingsAuditActions>();
         // Sentinel stays the pre-rename "system_settings": the history table was renamed too, so an existing database
         // reads an empty history. The sentinel must name a table that exists before this section's pending migrations.

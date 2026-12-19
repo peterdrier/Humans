@@ -28,14 +28,7 @@
 else
 {
     Func<EventSettingsInfo, IHtmlContent> statusCell = @<text>
-        @if (item.Status == EventSettingsStatus.Active)
-        {
-            <span class="badge bg-success">Active</span>
-        }
-        else
-        {
-            <span class="badge bg-secondary">@item.Status</span>
-        }
+        <status-badge value="@item.Status" />
     </text>;
     Func<EventSettingsInfo, IHtmlContent> actionsCell = @<text>
         <a class="btn btn-sm btn-outline-secondary" href="/Settings?event=@item.Id#event">Edit</a>

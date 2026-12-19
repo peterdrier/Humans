@@ -3,7 +3,7 @@
 @{
     if (Model is null)
     {
-        <div class="alert alert-warning">Community figures are unavailable. Try again later.</div>
+        <div class="alert alert-warning" role="status">Community figures are unavailable. Try again later.</div>
         return;
     }
     var season = Model.EventName is not null;

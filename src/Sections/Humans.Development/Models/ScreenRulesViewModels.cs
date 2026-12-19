@@ -39,6 +39,15 @@ internal sealed class RuleExampleSide(bool isDo)
     public string Id(string name) => Do ? $"{name}-do" : $"{name}-dont";
 }
 
+/// <summary>A date formatter whose output another formatter repeats.</summary>
+internal enum FormatOverlap { SameOutput }
+
+/// <summary>A language with no missing keys.</summary>
+internal enum TranslationState { Complete }
+
+/// <summary>Sample states for the palette page's table specimen.</summary>
+internal enum PaletteMemberState { Active, Pending, Suspended }
+
 /// <summary>The label over each side of an example, shown with <c>&lt;status-badge&gt;</c>.</summary>
 internal enum RuleVerdict
 {

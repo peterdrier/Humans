@@ -24,7 +24,7 @@
 
 <details class="mb-4 agent-context-card">
     <summary class="fw-semibold">@Localizer["Agent_ContextCardSummary"]</summary>
-    <div class="alert alert-warning small mb-2 mt-2">@Localizer["Agent_ContextCardCaveat"]</div>
+    <div class="alert alert-warning small mb-2 mt-2" role="status">@Localizer["Agent_ContextCardCaveat"]</div>
     @if (!string.IsNullOrWhiteSpace(Model.CurrentUserContextTail))
     {
         <pre class="agent-context-body small">@Model.CurrentUserContextTail</pre>

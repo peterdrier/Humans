@@ -5,9 +5,9 @@
 
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
+        <page-header title="@Localizer["Backdoor_Authorize_Title", Model.ClientName]" />
         <div class="card">
             <div class="card-body">
-                <h1 class="h4 mb-3"><i class="fa-solid fa-plug me-2"></i>@Localizer["Backdoor_Authorize_Title", Model.ClientName]</h1>
                 <p>@Localizer["Backdoor_Authorize_Body", Model.ClientName]</p>
                 <p class="mb-1 text-muted small">@Localizer["Backdoor_Authorize_ReturnsTo"]</p>
                 <p><code>@Model.ReturnHost</code></p>

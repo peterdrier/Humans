@@ -15,6 +15,7 @@
                 .AppendHtml("\" class=\"btn btn-sm btn-outline-primary\">")
                 .Append(SharedLocalizer["Login_Login"].Value).AppendHtml("</a>");
         }, c => c.NoSort().End())
+        .Empty(Localizer["Development_DevLogin_NoUsers"].Value)
         .Build();
 }
 

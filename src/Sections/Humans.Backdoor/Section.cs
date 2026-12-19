@@ -5,11 +5,13 @@ using Humans.Backdoor.Filters;
 using Humans.Backdoor.Jobs;
 using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Mcp;
+using Humans.Backdoor.Models;
 using Humans.Backdoor.Services;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Humans.Gdpr.Contracts;
@@ -34,6 +36,14 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [BackdoorKeyState.Active] = "bg-success",
+            [BackdoorKeyState.Disabled] = "bg-warning text-dark",
+            [BackdoorKeyState.Expired] = "bg-warning text-dark",
+            [BackdoorKeyState.Revoked] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, BackdoorAuditActions>();
         services.AddSectionDbContext<BackdoorDbContext>(sentinelTable: "backdoor_api_keys");
 

@@ -1816,17 +1816,26 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Kop {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Groot ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normaal ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Klein ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Bijschrift ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Nog geen accounts. Gebruik een personaknop op de aanmeldpagina om er een te maken.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Vet</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Cursief</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Links uitlijnen</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Centreren</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Vetgedrukte tekst.</value>

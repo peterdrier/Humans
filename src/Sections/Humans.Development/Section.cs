@@ -26,6 +26,11 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs
         {
             [RuleVerdict.Do] = "bg-success",
             [RuleVerdict.Dont] = "bg-danger",
+            [FormatOverlap.SameOutput] = "bg-warning text-dark",
+            [TranslationState.Complete] = "bg-success",
+            [PaletteMemberState.Active] = "bg-success",
+            [PaletteMemberState.Pending] = "bg-warning text-dark",
+            [PaletteMemberState.Suspended] = "bg-danger",
         });
 
         if (!IsEnabled(configuration))

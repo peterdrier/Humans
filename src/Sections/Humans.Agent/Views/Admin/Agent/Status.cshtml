@@ -27,11 +27,11 @@
             <dd class="col-sm-9">
                 @if (Model.Settings.Enabled)
                 {
-                    <span class="badge text-bg-success">Enabled</span>
+                    <status-badge value="@AgentSwitch.Enabled" text="Enabled" />
                 }
                 else
                 {
-                    <span class="badge text-bg-secondary">Disabled</span>
+                    <status-badge value="@AgentSwitch.Disabled" text="Disabled" />
                 }
             </dd>
             <dt class="col-sm-3">Model</dt>
@@ -50,11 +50,11 @@
             <dd class="col-sm-9">
                 @if (report.SettingsStoreWarm)
                 {
-                    <span class="badge text-bg-success">Warm</span>
+                    <status-badge value="@AgentStoreWarmth.Warm" text="Warm" />
                 }
                 else
                 {
-                    <span class="badge text-bg-warning">Not yet warmed</span>
+                    <status-badge value="@AgentStoreWarmth.Cold" text="Not yet warmed" />
                 }
             </dd>
         </dl>
@@ -132,6 +132,7 @@
                 .Column("Outcome", bucket => bucket.Outcome, o => o.Code())
                 .Column("Count", r => r.Count, o => o.Number().End())
                 .Css("w-auto")
+                .Empty("No outcomes recorded. They appear after the agent answers a turn.")
                 .Build();
             <partial name="_Table" model="outcomesTable" />
         }

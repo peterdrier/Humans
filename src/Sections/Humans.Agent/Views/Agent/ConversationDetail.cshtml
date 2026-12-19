@@ -50,11 +50,11 @@
                 }
                 @if (!string.IsNullOrEmpty(msg.Outcome))
                 {
-                    <div class="alert alert-warning mt-2 mb-0 py-1">@Localizer["Agent_DetailOutcome", msg.Outcome]</div>
+                    <div class="alert alert-warning mt-2 mb-0 py-1" role="status">@Localizer["Agent_DetailOutcome", msg.Outcome]</div>
                 }
                 @if (Model.IsAdminView && msg.HandedOffToFeedbackId.HasValue)
                 {
-                    <div class="alert alert-info mt-2 mb-0 py-1">Handed off to feedback: <code>@msg.HandedOffToFeedbackId</code></div>
+                    <div class="alert alert-info mt-2 mb-0 py-1" role="status">Handed off to feedback: <code>@msg.HandedOffToFeedbackId</code></div>
                 }
                 @if (Model.IsAdminView && msg.FetchedDocs is { Length: > 0 })
                 {
@@ -65,11 +65,11 @@
                             var colon = entry.IndexOf(':');
                             var toolName = colon > 0 ? entry[..colon] : entry;
                             var toolArgs = colon > 0 ? entry[(colon + 1)..] : "";
-                            <div class="border rounded p-2 mt-2 bg-light">
+                            <div class="border rounded p-2 mt-2">
                                 <div class="small"><strong>@toolName</strong></div>
                                 @if (!string.IsNullOrWhiteSpace(toolArgs))
                                 {
-                                    <pre class="small mb-0 mt-1" style="white-space: pre-wrap; word-break: break-word;">@toolArgs</pre>
+                                    <pre class="small mb-0 mt-1 pre-wrap text-break">@toolArgs</pre>
                                 }
                             </div>
                         }

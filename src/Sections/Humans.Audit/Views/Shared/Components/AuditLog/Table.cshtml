@@ -12,7 +12,7 @@
         Func<AuditEntry, IHtmlContent> actorCell = @<text>
             @if (!item.ActorUserId.HasValue)
             {
-                <span class="badge bg-info">@item.ToSystemActorLabel(Localizer)</span>
+                <span class="badge bg-secondary">@item.ToSystemActorLabel(Localizer)</span>
             }
             else
             {

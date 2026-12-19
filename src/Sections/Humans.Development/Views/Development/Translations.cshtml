@@ -15,7 +15,7 @@
             <code>@lang</code>
             @if (missing == 0)
             {
-                <span class="badge bg-success">@Localizer["Development_Complete"]</span>
+                <status-badge value="@TranslationState.Complete" text="@Localizer["Development_Complete"].Value" />
             }
             else
             {
@@ -26,9 +26,9 @@
 </div>
 
 <form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm" style="max-width: 320px"
+    <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm mw-280"
            placeholder="@Localizer["Development_Query"]" autocomplete="off" />
-    <select name="set" id="loc-set" class="form-select form-select-sm js-auto-submit" style="max-width: 260px" aria-label="@Localizer["Development_Set"]">
+    <select name="set" id="loc-set" class="form-select form-select-sm js-auto-submit w-auto" aria-label="@Localizer["Development_Set"]">
         <option value="@TranslationsPageModelBuilder.AllName" selected="@(Model.SelectedSet is null)">@Localizer["Development_AllSets"]</option>
         @foreach (var set in Model.Sets)
         {
@@ -64,7 +64,7 @@ else
 
 @if (!Model.IsSearch && Model.Selected is { } selected && selected.Gallery.OrphanKeysByLanguage.Any(kv => kv.Value.Count > 0))
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         @Localizer["Development_Orphans"]
         <ul class="mb-0">
             @foreach (var (lang, keys) in selected.Gallery.OrphanKeysByLanguage.Where(kv => kv.Value.Count > 0))
@@ -85,7 +85,7 @@ else
                     {
                         <th>@Localizer["Development_Set"]</th>
                     }
-                    <th style="min-width: 16rem">@Localizer["Development_Key"]</th>
+                    <th>@Localizer["Development_Key"]</th>
                     <th>en</th>
                     @foreach (var lang in Model.Languages)
                     {

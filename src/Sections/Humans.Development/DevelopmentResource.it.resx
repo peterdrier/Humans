@@ -1816,17 +1816,26 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Titolo {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Grande ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normale ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Piccolo ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Didascalia ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Ancora nessun account. Usa un pulsante persona nella pagina di accesso per crearne uno.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Grassetto</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Corsivo</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Allinea a sinistra</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Allinea al centro</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Testo in grassetto.</value>

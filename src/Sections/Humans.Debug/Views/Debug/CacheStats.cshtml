@@ -40,7 +40,7 @@
 <h2 class="h5 mt-4">IMemoryCache</h2>
 @if (Model.Entries.Count == 0)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-info-circle me-1"></i>No cache statistics recorded yet. Navigate around the app to generate data.
     </div>
 }
@@ -81,7 +81,7 @@ else
 <h2 class="h5 mt-4">Caching Decorators</h2>
 @if (Model.DecoratorEntries.Count == 0)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-info-circle me-1"></i>No decorator caches registered.
     </div>
 }

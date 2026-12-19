@@ -1816,17 +1816,26 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Título {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Grande ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normal ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Pequeño ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Pie ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Todavía no hay cuentas. Usa un botón de perfil de prueba en la página de acceso para crear una.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Negrita</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Cursiva</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Alinear a la izquierda</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Centrar</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Texto en negrita.</value>

@@ -12,6 +12,8 @@ using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
+using Humans.Agent.Models;
 using Humans.Base.Services;
 using Humans.Gdpr.Contracts;
 using Humans.Settings.Contracts;
@@ -39,6 +41,14 @@ public sealed class Section :
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [AgentSwitch.Enabled] = "bg-success",
+            [AgentSwitch.Disabled] = "bg-secondary",
+            [AgentStoreWarmth.Warm] = "bg-success",
+            [AgentStoreWarmth.Cold] = "bg-warning text-dark",
+        });
+
         services.AddSingleton<IAuditActionContributor, AgentAuditActions>();
         services.AddSectionDbContext<AgentDbContext>(sentinelTable: "agent_conversations");
 

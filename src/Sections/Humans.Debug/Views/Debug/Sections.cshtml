@@ -23,7 +23,7 @@
 
 @if (unmet.Count > 0)
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <p class="mb-2">
             <i class="fa-solid fa-circle-exclamation me-1"></i>
             <strong>@unmet.Count inactive section(s) are still consumed by what runs.</strong>
@@ -41,7 +41,7 @@
 
 @if (Model.UnmatchedAnnotations.Count > 0)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <p class="mb-2">
             <i class="fa-solid fa-triangle-exclamation me-1"></i>
             <strong>@Model.UnmatchedAnnotations.Count contributed fact(s) name no known section.</strong>
@@ -59,138 +59,131 @@
     </div>
 }
 
-<div class="table-responsive">
-    <table class="table table-sm table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Section</th>
-                <th class="text-center" title="Owns its own DbContext and tables">Tables</th>
-                <th class="text-center" title="Ships a .Contracts leaf">Contracts</th>
-                <th class="text-center" title="Carries its own .resx set">Resx</th>
-                <th class="text-center" title="Has a volunteer-facing guide page">Guide</th>
-                <th class="text-center" title="The agent can fetch a grounding doc for it">Agent</th>
-                <th class="text-center" title="Reported issues route to a queue for it">Issues</th>
-                <th>Seams</th>
-                <th>Depends on</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach (var entry in Model.Sections)
+@{
+    Func<SectionInfo, IHtmlContent> sectionCell = @<text>
+        <strong>@item.Name</strong>
+        @if (!item.IsActive)
         {
-            <tr class="@(entry.IsActive ? null : "table-secondary")">
-                <td>
-                    <strong>@entry.Name</strong>
-                    @if (!entry.IsActive)
-                    {
-                        <span class="badge bg-secondary ms-1">inactive</span>
-                    }
-                    @if (entry.ConsumedWhileInactiveBy.Count > 0)
-                    {
-                        <span class="badge bg-danger ms-1" title="Consumed by @string.Join(", ", entry.ConsumedWhileInactiveBy)">unmet</span>
-                    }
-                    <div class="small text-muted">
-                        @if (entry.ServiceInterfaces.Count > 0)
-                        {
-                            <span title="@string.Join(", ", entry.ServiceInterfaces)">
-                                @entry.ServiceInterfaces.Count service interface@(entry.ServiceInterfaces.Count == 1 ? "" : "s")
-                            </span>
-                        }
-                        @if (entry.Repositories.Count > 0)
-                        {
-                            <span title="@string.Join(", ", entry.Repositories)">
-                                · @entry.Repositories.Count repositor@(entry.Repositories.Count == 1 ? "y" : "ies")
-                            </span>
-                        }
-                    </div>
-                </td>
-                <td class="text-center">
-                    @if (entry.DbContexts.Count > 0)
-                    {
-                        <i class="fa-solid fa-check text-success" title="@string.Join(", ", entry.DbContexts)"></i>
-                    }
-                    else
-                    {
-                        <span class="text-muted" title="Orchestrator or crosscut — owns no tables">—</span>
-                    }
-                </td>
-                <td class="text-center">
-                    @if (entry.HasContracts)
-                    {
-                        <i class="fa-solid fa-check text-success"></i>
-                    }
-                    else
-                    {
-                        <span class="text-muted">—</span>
-                    }
-                </td>
-                <td class="text-center">
-                    @if (entry.HasResources)
-                    {
-                        <i class="fa-solid fa-check text-success"></i>
-                    }
-                    else
-                    {
-                        <span class="text-muted">—</span>
-                    }
-                </td>
-                <td class="text-center">
-                    @if (Has(entry, "Guide page"))
-                    {
-                        <a href="@Facet(entry, "Guide page")" title="@Facet(entry, "Guide page")">
-                            <i class="fa-solid fa-book"></i>
-                        </a>
-                    }
-                    else
-                    {
-                        <span class="text-muted">—</span>
-                    }
-                </td>
-                <td class="text-center">
-                    @if (Has(entry, "Agent doc key"))
-                    {
-                        <i class="fa-solid fa-robot text-success" title="@Facet(entry, "Agent doc key")"></i>
-                    }
-                    else
-                    {
-                        <span class="text-muted" title="The agent answers from the community FAQ for this section">—</span>
-                    }
-                </td>
-                <td class="text-center">
-                    @if (Has(entry, "Issue queue"))
-                    {
-                        <i class="fa-solid fa-bug text-success" title="Routes to: @Facet(entry, "Issue queue")"></i>
-                    }
-                    else
-                    {
-                        <span class="text-muted" title="Reported issues land in the Admin queue">—</span>
-                    }
-                </td>
-                <td class="small">
-                    @if (entry.Seams.Count == 0)
-                    {
-                        <span class="text-muted">—</span>
-                    }
-                    else
-                    {
-                        @foreach (var seam in entry.Seams)
-                        {
-                            <span class="badge bg-light text-dark border me-1">@seam.Replace("ISection", "", StringComparison.Ordinal)</span>
-                        }
-                    }
-                </td>
-                <td class="small text-muted">
-                    @(entry.DependsOn.Count == 0 ? "—" : string.Join(", ", entry.DependsOn))
-                </td>
-            </tr>
+            <span class="badge bg-secondary ms-1">inactive</span>
         }
-        </tbody>
-    </table>
-</div>
+        @if (item.ConsumedWhileInactiveBy.Count > 0)
+        {
+            <status-badge value="@SectionState.Unmet" text="unmet" class="ms-1" title="Consumed by @string.Join(", ", item.ConsumedWhileInactiveBy)" />
+        }
+        <div class="small text-muted">
+            @if (item.ServiceInterfaces.Count > 0)
+            {
+                <span title="@string.Join(", ", item.ServiceInterfaces)">
+                    @item.ServiceInterfaces.Count service interface@(item.ServiceInterfaces.Count == 1 ? "" : "s")
+                </span>
+            }
+            @if (item.Repositories.Count > 0)
+            {
+                <span title="@string.Join(", ", item.Repositories)">
+                    · @item.Repositories.Count repositor@(item.Repositories.Count == 1 ? "y" : "ies")
+                </span>
+            }
+        </div>
+    </text>;
+    Func<SectionInfo, IHtmlContent> tablesCell = @<text>
+        @if (item.DbContexts.Count > 0)
+        {
+            <i class="fa-solid fa-check text-success" title="@string.Join(", ", item.DbContexts)"></i>
+        }
+        else
+        {
+            <span class="text-muted" title="Orchestrator or crosscut — owns no tables">—</span>
+        }
+    </text>;
+    Func<SectionInfo, IHtmlContent> contractsCell = @<text>
+        @if (item.HasContracts)
+        {
+            <i class="fa-solid fa-check text-success"></i>
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </text>;
+    Func<SectionInfo, IHtmlContent> resxCell = @<text>
+        @if (item.HasResources)
+        {
+            <i class="fa-solid fa-check text-success"></i>
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </text>;
+    Func<SectionInfo, IHtmlContent> guideCell = @<text>
+        @if (Has(item, "Guide page"))
+        {
+            <a href="@Facet(item, "Guide page")" title="@Facet(item, "Guide page")" aria-label="@item.Name guide page">
+                <i class="fa-solid fa-book" aria-hidden="true"></i>
+            </a>
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </text>;
+    Func<SectionInfo, IHtmlContent> agentCell = @<text>
+        @if (Has(item, "Agent doc key"))
+        {
+            <i class="fa-solid fa-robot text-success" title="@Facet(item, "Agent doc key")"></i>
+        }
+        else
+        {
+            <span class="text-muted" title="The agent answers from the community FAQ for this section">—</span>
+        }
+    </text>;
+    Func<SectionInfo, IHtmlContent> issuesCell = @<text>
+        @if (Has(item, "Issue queue"))
+        {
+            <i class="fa-solid fa-bug text-success" title="Routes to: @Facet(item, "Issue queue")"></i>
+        }
+        else
+        {
+            <span class="text-muted" title="Reported issues land in the Admin queue">—</span>
+        }
+    </text>;
+    Func<SectionInfo, IHtmlContent> seamsCell = @<text>
+        @if (item.Seams.Count == 0)
+        {
+            <span class="text-muted">—</span>
+        }
+        else
+        {
+            @foreach (var seam in item.Seams)
+            {
+                <span class="badge bg-light text-dark border me-1">@seam.Replace("ISection", "", StringComparison.Ordinal)</span>
+            }
+        }
+    </text>;
 
-<p class="small text-muted">
+    var sectionsTable = TableModel.For(Model.Sections)
+        .Template("Section", sectionCell, o => o.Css("align-middle"), sortBy: e => e.Name)
+        .Template("Tables", tablesCell, o => o.Css("text-center align-middle").HeaderCss("text-center"), sortBy: e => e.DbContexts.Count)
+        .Template("Contracts", contractsCell, o => o.Css("text-center align-middle").HeaderCss("text-center"), sortBy: e => e.HasContracts)
+        .Template("Resx", resxCell, o => o.Css("text-center align-middle").HeaderCss("text-center"), sortBy: e => e.HasResources)
+        .Template("Guide", guideCell, o => o.Css("text-center align-middle").HeaderCss("text-center"), sortBy: e => Has(e, "Guide page"))
+        .Template("Agent", agentCell, o => o.Css("text-center align-middle").HeaderCss("text-center"), sortBy: e => Has(e, "Agent doc key"))
+        .Template("Issues", issuesCell, o => o.Css("text-center align-middle").HeaderCss("text-center"), sortBy: e => Has(e, "Issue queue"))
+        .Template("Seams", seamsCell, o => o.Css("small align-middle").NoSort())
+        .Template("Depends on", r => new HtmlContentBuilder().Append(r.DependsOn.Count == 0 ? "—" : string.Join(", ", r.DependsOn)), o => o.Css("small text-muted align-middle").NoSort())
+        .RowCss(e => e.IsActive ? null : "table-secondary")
+        .Empty("No sections discovered. A section registers itself through ISection.")
+        .Build();
+}
+<partial name="_Table" model="sectionsTable" />
+
+<p class="small text-muted mt-3">
     Everything on this page is derived at startup from the assemblies themselves — seams from the
     <code>ISectionContribution</code> types a section declares, dependencies from its real assembly
     references, tables from its <code>DbContext</code>. The Guide / Agent / Issues columns are facts
     those three sections publish about the others through <code>ISectionAnnotations</code>; each still
-    owns its own list, and this page is where a list that has drifted shows up.
+    owns its own list, and this page is where a list that has drifted shows up. Column key: Tables, owns its own DbContext and
+    tables; Contracts, ships a .Contracts leaf; Resx, carries its own .resx set; Guide, has a volunteer-facing
+    guide page; Agent, the agent can fetch a grounding doc for it; Issues, reported issues route to a queue
+    for it.
 </p>

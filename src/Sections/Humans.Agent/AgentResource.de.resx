@@ -134,15 +134,15 @@
     <value>Problem melden</value>
   </data>
   <data name="Agent_HandoffDrafted" xml:space="preserve">
-    <value>Das kann ich selbst nicht beantworten. Ich habe einen Vorgang für das Team entworfen — bitte prüfe und sende ihn ab.</value>
+    <value>Das kann ich selbst nicht beantworten. Ich habe einen Vorgang für das Team entworfen — prüfe ihn und sende ihn ab.</value>
   </data>
   <data name="Agent_SilentTurnFallback" xml:space="preserve"><value>Ich konnte dazu keine Antwort zusammenstellen — kannst du die Frage umformulieren oder es noch einmal versuchen?</value></data>
-  <data name="Agent_DistressReply" xml:space="preserve"><value>Dabei kann ich dir nicht helfen. Wenn du in einer Notlage bist, wende dich bitte an eine koordinierende Person oder den Rettungsdienst.</value></data>
+  <data name="Agent_DistressReply" xml:space="preserve"><value>Dabei kann ich dir nicht helfen. Wenn du in einer Notlage bist, wende dich an eine koordinierende Person oder den Rettungsdienst.</value></data>
   <data name="Agent_HttpError" xml:space="preserve"><value>Fehler: {0}</value></data>
   <data name="Agent_NetworkError" xml:space="preserve"><value>Netzwerkfehler.</value></data>
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(Der Assistent ist derzeit deaktiviert.)</value></data>
   <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Tageslimit erreicht — versuche es morgen erneut.)</value></data>
-  <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Beim Beantworten ist etwas schiefgegangen. Bitte versuche es erneut.)</value></data>
+  <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Beim Beantworten ist etwas schiefgegangen. Versuche es erneut.)</value></data>
   <data name="Agent_Gallery_Description" xml:space="preserve"><value>Schwebende Schaltfläche „{0}“ mit einem aufklappbaren Menü; ersetzt die bisherigen getrennten Schaltflächen für Meldungen und den Assistenten. Menüpunkte: „{1}“ (wenn &lt;code&gt;{2}&lt;/code&gt;) und „{3}“. Bereits über den Bereich &lt;code&gt;{4}&lt;/code&gt; auf jeder Seite eingebunden, auch hier. Verwende die schwebende Schaltfläche der Seite, statt hier eine zweite anzuzeigen.</value></data>
   <data name="Agent_Gallery_Access" xml:space="preserve"><value>Nur für angemeldete Personen. Das Assistentenfenster enthält unter dem Eingabefeld einen Link „{0}“ (&lt;code&gt;{1}&lt;/code&gt;); kein zusätzlicher Zustimmungsschritt.</value></data>
   <data name="Agent_Gallery_RenderedElsewhere" xml:space="preserve"><value>In die Seitenoberfläche eingebunden: Die schwebende Schaltfläche befindet sich unten rechts.</value></data>

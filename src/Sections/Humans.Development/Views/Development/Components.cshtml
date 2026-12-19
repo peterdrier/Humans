@@ -69,9 +69,9 @@
         background: var(--h-bg-subtle, #eee);
         color: var(--h-sepia);
     }
-    .wg-card-kind.kind-th { background: #d6e9ff; color: #0a3d6b; }
-    .wg-card-kind.kind-vc { background: #ffe1cc; color: #6b3a0a; }
-    .wg-card-kind.kind-pa { background: #d8f0d8; color: #1f5b1f; }
+    .wg-card-kind.kind-th { background: var(--h-alert-info-bg); color: var(--h-alert-info-text); }
+    .wg-card-kind.kind-vc { background: var(--h-alert-warning-bg); color: var(--h-alert-warning-text); }
+    .wg-card-kind.kind-pa { background: var(--h-alert-success-bg); color: var(--h-alert-success-text); }
     .wg-card-path {
         font-family: 'Source Sans 3', monospace;
         font-size: 0.7rem;
@@ -125,7 +125,7 @@
         margin: 0 0 0.6rem 0;
         padding: 0.35rem 0.6rem;
         background: rgba(255, 215, 0, 0.08);
-        border-left: 3px solid #ffaa00;
+        border-left: 3px solid var(--h-amber);
         border-radius: 0 4px 4px 0;
     }
     .wg-auth-line::before {
@@ -270,7 +270,7 @@
                         <div class="wg-variant-render"><vc:human user-id="@Model.CurrentUserId" layout="AvatarName" size="48" /></div>
 
                         <div class="wg-variant-label">layout="Card"<span class="wg-variant-sub">size=64</span></div>
-                        <div class="wg-variant-render"><div style="max-width: 160px;"><vc:human user-id="@Model.CurrentUserId" layout="Card" size="64" /></div></div>
+                        <div class="wg-variant-render"><div class="mw-240"><vc:human user-id="@Model.CurrentUserId" layout="Card" size="64" /></div></div>
 
                         <div class="wg-variant-label">@ReferenceLocalizer["Development_Reference_Variant_Human2"]</div>
                         <div class="wg-variant-render"><vc:human user-id="@Model.CurrentUserId" link="Admin" /></div>
@@ -284,7 +284,7 @@
 
             <section id="sections" class="wg-section">
                 <h2>@ReferenceLocalizer["Development_Reference_Heading_SectionWidgets"]</h2>
-                <div class="wg-card-note" style="margin-bottom: 1.5rem;">@ReferenceLocalizer["Development_Reference_Note_SectionWidgets", "ChromeSlots.WidgetGallery", "<vc:chrome-slot>", "Section", "ISectionChrome"]</div>
+                <div class="wg-card-note mb-4">@ReferenceLocalizer["Development_Reference_Note_SectionWidgets", "ChromeSlots.WidgetGallery", "<vc:chrome-slot>", "Section", "ISectionChrome"]</div>
                 <vc:chrome-slot name="@ChromeSlots.WidgetGallery" />
 
             </section>
@@ -461,10 +461,14 @@
                         ("allow-email", ReferenceLocalizer["Development_Reference_Param_HumanSearch_AllowEmail", "bool", "@@"]),
                         ("ticket-lookup-url", ReferenceLocalizer["Development_Reference_Param_HumanSearch_TicketLookupUrl", "string?", "?q=…"])
                     )
-                    <div class="wg-card-example" style="max-width: 400px;">
-                        <vc:human-search field-name="exampleUserId"
-                                         instance-key="widget-gallery-demo"
-                                         placeholder="@Localizer["Development_Demo_SearchName"]" />
+                    <div class="wg-card-example">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <vc:human-search field-name="exampleUserId"
+                                                 instance-key="widget-gallery-demo"
+                                                 placeholder="@Localizer["Development_Demo_SearchName"]" />
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -566,9 +570,9 @@
                         </div>
                         <span class="wg-card-path">src/Humans.Base/TagHelpers/PageHeaderTagHelper.cs</span>
                     </div>
-                    <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_PageHeader", "<h1>", "subtitle", "<page-header-subtitle>", "<small>", "<page-header-title>", "<status-badge>", "<page-header-badge>", "variant=\"compact\"", "page-head"]</div>
+                    <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_PageHeader", "h1", "subtitle", "<page-header-subtitle>", "<small>", "<page-header-title>", "<status-badge>", "<page-header-badge>", "variant=\"compact\"", "page-head"]</div>
                     @ParamsBlock(
-                        ("title", ReferenceLocalizer["Development_Reference_Param_PageHeader_Title", "string", "<h1>", "<page-header-title>"]),
+                        ("title", ReferenceLocalizer["Development_Reference_Param_PageHeader_Title", "string", "h1", "<page-header-title>"]),
                         ("subtitle", ReferenceLocalizer["Development_Reference_Param_PageHeader_Subtitle", "string?", "<page-header-subtitle>"]),
                         ("badge / badge-class", ReferenceLocalizer["Development_Reference_Param_PageHeader_BadgeBadgeClass", "string?", "bg-secondary"]),
                         ("variant", ReferenceLocalizer["Development_Reference_Param_PageHeader_Variant", "string?", "compact", "page-head"]),
@@ -982,6 +986,7 @@
                                 .Footer(new TableFooterCell(SharedLocalizer["Common_Total"].Value), new TableFooterCell(""),
                                         new TableFooterCell(Model.SampleTableRows.Sum(r => r.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), "text-end"),
                                         new TableFooterCell(""), new TableFooterCell(""))
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                         }
                         <partial name="_Table" model="demoTable" />
@@ -1016,6 +1021,7 @@
                                 .Template("", approveCell, c => c.NoSort())
                                 .Id("wg-act-in-place-table")
                                 .ActInPlace()
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                         }
                         <partial name="_Table" model="actInPlaceTable" />
@@ -1039,17 +1045,20 @@
                                 .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
                                 .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
                                 .RowHref(_ => "#wg-tables")
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                             var groupedTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
                                 .Column(Localizer["Development_Table_Name"].Value, r => r.Name)
                                 .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
                                 .GroupBy(r => r.Status.ToString(), r => new HtmlString(Html.Encode(Localizer.EnumDisplay(r.Status))))
                                 .SearchBox(placeholder: Localizer["Development_Table_SearchGroups"].Value)
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                             var noHeaderTable = TableModel.For(Model.SampleTableRows)
                                 .Column(Localizer["Development_Table_Name"].Value, r => r.Name)
                                 .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
                                 .NoHeader()
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                         }
                         <partial name="_Table" model="detailTable" />
@@ -1082,6 +1091,7 @@
                                 .Footer(new TableFooterCell(SharedLocalizer["Common_Total"].Value), new TableFooterCell(""),
                                         new TableFooterCell(Model.SampleTableRows.Sum(r => r.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), "text-end"),
                                         new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""))
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                             var groupedCardTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
                                 .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))
@@ -1089,6 +1099,7 @@
                                 .Column(SharedLocalizer["Admin_Joined"].Value, r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
                                 .GroupBy(r => r.Status.ToString(), r => new HtmlString(Html.Encode(Localizer.EnumDisplay(r.Status))))
                                 .RowHref(_ => "#wg-tables")
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                             var emptyCardTable = TableModel.For(new List<TableDemoRow>())
                                 .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))

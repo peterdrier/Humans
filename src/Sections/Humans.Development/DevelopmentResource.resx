@@ -1816,17 +1816,26 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Heading {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Large ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Regular ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Small ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Caption ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>No accounts yet. Use a persona button on the sign-in page to create one.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Italic</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Align left</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Align centre</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Bold text.</value>

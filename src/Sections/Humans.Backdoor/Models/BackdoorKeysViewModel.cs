@@ -2,6 +2,9 @@ using Humans.Backdoor.Services;
 
 namespace Humans.Backdoor.Models;
 
+/// <summary>What a key's status column shows.</summary>
+internal enum BackdoorKeyState { Active, Disabled, Expired, Revoked }
+
 internal sealed class BackdoorKeysViewModel
 {
     /// <summary>Every key for Admin and Board; only the viewer's own for anyone else.</summary>

@@ -9,6 +9,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
+using Humans.Debug.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Debug.Controllers;
@@ -35,6 +37,13 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [BackfillState.Done] = "bg-success",
+            [ConfigGroupState.AllSet] = "bg-success",
+            [SectionState.Unmet] = "bg-danger",
+        });
+
         services.AddSingleton<IAuditActionContributor, DebugAuditActions>();
         // Scoped: the backfills' delegates resolve the request's services.
         services.AddScoped<BackfillService>();

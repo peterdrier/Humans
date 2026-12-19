@@ -44,14 +44,7 @@
         <small class="text-muted align-self-center">(lifetime counts since app start — click to hide/show rows)</small>
     </div>
 
-    @if (Model.Count == 0)
-    {
-        <div class="alert alert-success">
-            <i class="fa-solid fa-check-circle"></i> No log events in the buffer.
-        </div>
-    }
-    else
-    {
+    @{
         Func<Serilog.Events.LogEvent, IHtmlContent> timestampCell = @<text>@NodaTime.Instant.FromDateTimeOffset(item.Timestamp).ToInvariantTimestamp()</text>;
         Func<Serilog.Events.LogEvent, IHtmlContent> userCell = @<text>
             @{ var evtUserId = CurrentUserEnricher.ExtractFromEvent(item); }
@@ -69,8 +62,8 @@
             @if (item.Exception != null)
             {
                 <details class="mt-1">
-                    <summary class="text-danger" style="cursor: pointer;">Exception</summary>
-                    <pre class="mb-0 text-wrap" style="font-size: 0.75rem;">@item.Exception</pre>
+                    <summary class="text-danger">Exception</summary>
+                    <pre class="mb-0 text-wrap small">@item.Exception</pre>
                 </details>
             }
         </text>;
@@ -88,9 +81,10 @@
             })
             .RowData("level", e => e.Level.ToString())
             .Css("font-monospace small")
+            .Empty("No log events in the buffer.")
             .Build();
-        <partial name="_Table" model="logsTable" />
     }
+    <partial name="_Table" model="logsTable" />
 </div>
 
 @section Styles {

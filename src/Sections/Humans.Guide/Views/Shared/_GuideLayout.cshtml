@@ -20,7 +20,7 @@
     <section class="col-md-9">
         @if (TempData["GuideRefreshStatus"] is string status)
         {
-            <div class="alert alert-info">@status</div>
+            <div class="alert alert-info" role="status">@status</div>
         }
 
         <article class="guide-content">

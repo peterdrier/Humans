@@ -9,6 +9,7 @@ using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Jobs;
 using Humans.Cron.Mcp;
+using Humans.Cron.Models;
 using Humans.Cron.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string> { [CronScheduleState.Off] = "bg-warning text-dark" });
+
         services.AddSectionDbContext<CronDbContext>(sentinelTable: "cron_runs");
         services.AddScoped<ICronRepository, Repository>();
         services.AddScoped<ICronService, CronService>();

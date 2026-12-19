@@ -23,6 +23,7 @@
     .cp-swatch-color {
         width: 100%;
         height: 64px;
+        background-color: var(--cp-swatch);
     }
     .cp-swatch-info {
         padding: 0.5rem;
@@ -375,8 +376,8 @@
             {
                 <div class="mb-2">
                     <small class="text-muted">@v</small>
-                    <div class="progress" style="height: 20px;">
-                        <div class="progress-bar bg-@v" role="progressbar" style="width: 65%;" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100">65%</div>
+                    <div class="progress">
+                        <div class="progress-bar bg-@v w-75" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100">75%</div>
                     </div>
                 </div>
             }
@@ -386,7 +387,7 @@
         <div class="d-flex flex-wrap gap-3 mb-4">
             @foreach (var v in new[] { ("success", "fa-check-circle", Localizer["Development_Palette_Success"].Value), ("warning", "fa-exclamation-triangle", Localizer["Development_Palette_Warning"].Value), ("danger", "fa-times-circle", Localizer["Development_Palette_Error"].Value), ("info", "fa-info-circle", Localizer["Development_Palette_Info"].Value) })
             {
-                <div class="toast show" role="alert" style="min-width: 250px;">
+                <div class="toast show" role="alert">
                     <div class="toast-header">
                         <i class="fa-solid @v.Item2 text-@v.Item1 me-2"></i>
                         <strong class="me-auto">@v.Item3</strong>
@@ -434,12 +435,12 @@
                 <div class="cp-lego-demo">
                     <div class="btn-toolbar gap-2" role="toolbar">
                         <div class="btn-group">
-                            <button type="button" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-bold"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-italic"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="@(Localizer["Development_Palette_Bold"].Value)"><i class="fa-solid fa-bold" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="@(Localizer["Development_Palette_Italic"].Value)"><i class="fa-solid fa-italic" aria-hidden="true"></i></button>
                         </div>
                         <div class="btn-group">
-                            <button type="button" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-align-left"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-align-center"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="@(Localizer["Development_Palette_AlignLeft"].Value)"><i class="fa-solid fa-align-left" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="@(Localizer["Development_Palette_AlignCenter"].Value)"><i class="fa-solid fa-align-center" aria-hidden="true"></i></button>
                         </div>
                     </div>
                 </div>
@@ -511,7 +512,7 @@
             <div class="cp-variant-card cp-lego">
                 @{ LegoHead(Localizer["Development_Palette_NavPills"].Value, ".nav-pills", Localizer["Development_Palette_GuideNavPills"].Value); }
                 <div class="cp-lego-demo">
-                    <ul class="nav nav-pills flex-column" style="max-width: 220px;">
+                    <ul class="nav nav-pills flex-column mw-240">
                         <li class="nav-item"><a class="nav-link active" href="#">@(Localizer["Development_Palette_Dashboard"].Value)</a></li>
                         <li class="nav-item"><a class="nav-link" href="#">@(Localizer["Development_ScreenExample_Humans"].Value)</a></li>
                         <li class="nav-item"><a class="nav-link" href="#">@(SharedLocalizer["LinkPreview_Settings_Title"].Value)</a></li>
@@ -521,13 +522,10 @@
             <div class="cp-variant-card cp-lego">
                 @{ LegoHead(Localizer["Development_Palette_Breadcrumb"].Value, ".breadcrumb", Localizer["Development_Palette_GuideBreadcrumb"].Value); }
                 <div class="cp-lego-demo">
-                    <nav aria-label="breadcrumb">
-                        <ol class="breadcrumb mb-0">
-                            <li class="breadcrumb-item"><a href="#">@(SharedLocalizer["Home_Title"].Value)</a></li>
-                            <li class="breadcrumb-item"><a href="#">@(SharedLocalizer["Teams_Title"].Value)</a></li>
-                            <li class="breadcrumb-item active" aria-current="page">@(Localizer["Development_Demo_FireSafety"].Value)</li>
-                        </ol>
-                    </nav>
+                    @{
+                        Func<object?, IHtmlContent> crumbs = @<text><a href="#">@(SharedLocalizer["Home_Title"].Value)</a> <a href="#">@(SharedLocalizer["Teams_Title"].Value)</a> <span>@(Localizer["Development_Demo_FireSafety"].Value)</span></text>;
+                    }
+                    <vc:breadcrumb trail="@crumbs(null)"></vc:breadcrumb>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
@@ -577,7 +575,7 @@
                     <div class="modal fade" id="cp-modal" tabindex="-1">
                         <div class="modal-dialog">
                             <div class="modal-content">
-                                <div class="modal-header"><h5 class="modal-title">@(Localizer["Development_Palette_ConfirmAction"].Value)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-header"><h5 class="modal-title">@(Localizer["Development_Palette_ConfirmAction"].Value)</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button></div>
                                 <div class="modal-body">@(Localizer["Development_Palette_AreYouSureYouWantToContinue"].Value)</div>
                                 <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@(SharedLocalizer["Common_Cancel"].Value)</button><button type="button" class="btn btn-primary">@(Localizer["Development_Palette_Confirm"].Value)</button></div>
                             </div>
@@ -590,7 +588,7 @@
                 <div class="cp-lego-demo">
                     <button class="btn btn-outline-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#cp-offcanvas">@(Localizer["Development_Palette_OpenPanel"].Value)</button>
                     <div class="offcanvas offcanvas-end" tabindex="-1" id="cp-offcanvas">
-                        <div class="offcanvas-header"><h5 class="offcanvas-title">@(Localizer["Development_Palette_Filters"].Value)</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+                        <div class="offcanvas-header"><h5 class="offcanvas-title">@(Localizer["Development_Palette_Filters"].Value)</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button></div>
                         <div class="offcanvas-body">@(Localizer["Development_Palette_SlideInPanelContent"].Value)</div>
                     </div>
                 </div>
@@ -640,7 +638,7 @@
                 @{ LegoHead(Localizer["Development_Palette_ListGroup"].Value, ".list-group", Localizer["Development_Palette_GuideListGroup"].Value); }
                 <div class="cp-lego-demo">
                     <ul class="list-group">
-                        <li class="list-group-item d-flex justify-content-between align-items-center">@(Localizer["Development_Palette_Inbox"].Value) <span class="badge bg-primary rounded-pill">14</span></li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">@(Localizer["Development_Palette_Inbox"].Value) <span class="badge bg-secondary rounded-pill">14</span></li>
                         <li class="list-group-item active">@(Localizer["Development_Palette_ActiveItem"].Value)</li>
                         <li class="list-group-item disabled">@(Localizer["Development_Palette_DisabledItem"].Value)</li>
                     </ul>
@@ -651,7 +649,7 @@
                 <div class="cp-lego-demo">
                     <div class="d-flex gap-3 align-items-center">
                         <button type="button" class="btn-close" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button>
-                        <div class="alert alert-warning alert-dismissible mb-0">@(Localizer["Development_Palette_Dismissible"].Value)<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button></div>
+                        <div class="alert alert-warning alert-dismissible mb-0" role="status">@(Localizer["Development_Palette_Dismissible"].Value)<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button></div>
                     </div>
                 </div>
             </div>
@@ -659,7 +657,7 @@
                 @{ LegoHead(Localizer["Development_Palette_Figure"].Value, ".figure", Localizer["Development_Palette_GuideFigure"].Value); }
                 <div class="cp-lego-demo">
                     <figure class="figure mb-0">
-                        <div class="figure-img img-fluid rounded mb-1" style="width: 120px; height: 80px; background: var(--h-muted-bg);"></div>
+                        <svg class="figure-img img-fluid rounded mb-1" width="120" height="80" aria-hidden="true"><rect width="100%" height="100%" fill="var(--h-muted-bg)" /></svg>
                         <figcaption class="figure-caption">@(Localizer["Development_Palette_ACaptionForTheImageAbove"].Value)</figcaption>
                     </figure>
                 </div>
@@ -683,7 +681,7 @@
             <div class="col-md-6">
                 <div class="cp-typo-sample">
                     <h4 class="text-muted mb-3">@Localizer["Development_Palette_DisplayFont", "Cormorant Garamond"].Value</h4>
-                    <h1>@Localizer["Development_Palette_Heading", 1, "De Artibus"].Value</h1>
+                    <p class="h1">@Localizer["Development_Palette_Heading", 1, "De Artibus"].Value</p>
                     <h2>@Localizer["Development_Palette_Heading", 2, "Humanitas et Veritas"].Value</h2>
                     <h3>@Localizer["Development_Palette_Heading", 3, "Codex Naturae"].Value</h3>
                     <h4>@Localizer["Development_Palette_Heading", 4, "Lumen Scientiae"].Value</h4>
@@ -694,22 +692,14 @@
             <div class="col-md-6">
                 <div class="cp-typo-sample">
                     <h4 class="text-muted mb-3">@Localizer["Development_Palette_BodyFont", "Source Sans 3"].Value</h4>
-                    <p style="font-size: 1.25rem;">
-                        <strong>@Localizer["Development_Palette_LargeSize", "1.25rem"].Value</strong> Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-                        Vivamus lacinia odio vitae vestibulum vestibulum.
-                    </p>
                     <p>
                         <strong>@Localizer["Development_Palette_RegularSize", "1rem"].Value</strong> Cras mattis consectetur purus sit amet fermentum.
                         Donec sed odio dui. Nulla vitae elit libero, a pharetra augue. Nullam id dolor id
                         nibh ultricies vehicula ut id elit.
                     </p>
-                    <p style="font-size: 0.875rem;">
-                        <strong>@Localizer["Development_Palette_SmallSize", "0.875rem"].Value</strong> Aenean eu leo quam. Pellentesque ornare sem lacinia
+                    <p class="small">
+                        <strong>@Localizer["Development_Palette_SmallSize", ".small"].Value</strong> Aenean eu leo quam. Pellentesque ornare sem lacinia
                         quam venenatis vestibulum. Donec id elit non mi porta gravida at eget metus.
-                    </p>
-                    <p style="font-size: 0.75rem;" class="text-muted">
-                        <strong>@Localizer["Development_Palette_CaptionSize", "0.75rem"].Value</strong> Maecenas faucibus mollis interdum.
-                        Integer posuere erat a ante venenatis dapibus posuere velit aliquet.
                     </p>
                     <hr />
                     <p>
@@ -730,42 +720,23 @@
         <div class="card">
             <div class="card-header">@(Localizer["Development_Palette_SampleDataTable"].Value)</div>
             <div class="card-body p-0">
-                <table class="table table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>@(Localizer["Development_Table_Name"].Value)</th>
-                            <th>@(SharedLocalizer["MyTeams_Role"].Value)</th>
-                            <th>@(SharedLocalizer["Common_Status"].Value)</th>
-                            <th>@(SharedLocalizer["Admin_Joined"].Value)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Marcus Aurelius</td>
-                            <td><span class="badge bg-primary">@(Localizer["Development_Palette_Admin"].Value)</span></td>
-                            <td><span class="badge bg-success">@(SharedLocalizer["AdminHuman_Active"].Value)</span></td>
-                            <td>@(new NodaTime.LocalDate(2024, 3, 15).ToDate())</td>
-                        </tr>
-                        <tr>
-                            <td>Leonardo da Vinci</td>
-                            <td><span class="badge bg-info">@(SharedLocalizer["Enum_SystemTeamType_Board"].Value)</span></td>
-                            <td><span class="badge bg-success">@(SharedLocalizer["AdminHuman_Active"].Value)</span></td>
-                            <td>@(new NodaTime.LocalDate(2024, 1, 2).ToDate())</td>
-                        </tr>
-                        <tr>
-                            <td>Hypatia of Alexandria</td>
-                            <td><span class="badge bg-secondary">@(Localizer["Development_Palette_Volunteer"].Value)</span></td>
-                            <td><span class="badge bg-warning">@(SharedLocalizer["AdminApp_Pending"].Value)</span></td>
-                            <td>@(new NodaTime.LocalDate(2025, 2, 28).ToDate())</td>
-                        </tr>
-                        <tr>
-                            <td>Hildegard von Bingen</td>
-                            <td><span class="badge bg-secondary">@(Localizer["Development_Palette_Volunteer"].Value)</span></td>
-                            <td><span class="badge bg-danger">@(Localizer["Development_Palette_Suspended"].Value)</span></td>
-                            <td>@(new NodaTime.LocalDate(2023, 12, 10).ToDate())</td>
-                        </tr>
-                    </tbody>
-                </table>
+                @{
+                    var sampleRows = new[]
+                    {
+                        new { Name = "Marcus Aurelius", Role = Localizer["Development_Palette_Admin"].Value, State = PaletteMemberState.Active, Label = SharedLocalizer["AdminHuman_Active"].Value, Joined = new NodaTime.LocalDate(2024, 3, 15) },
+                        new { Name = "Leonardo da Vinci", Role = SharedLocalizer["Enum_SystemTeamType_Board"].Value, State = PaletteMemberState.Active, Label = SharedLocalizer["AdminHuman_Active"].Value, Joined = new NodaTime.LocalDate(2024, 1, 2) },
+                        new { Name = "Hypatia of Alexandria", Role = Localizer["Development_Palette_Volunteer"].Value, State = PaletteMemberState.Pending, Label = SharedLocalizer["AdminApp_Pending"].Value, Joined = new NodaTime.LocalDate(2025, 2, 28) },
+                        new { Name = "Hildegard von Bingen", Role = Localizer["Development_Palette_Volunteer"].Value, State = PaletteMemberState.Suspended, Label = Localizer["Development_Palette_Suspended"].Value, Joined = new NodaTime.LocalDate(2023, 12, 10) },
+                    };
+                    var sampleTable = TableModel.For(sampleRows)
+                        .Column(Localizer["Development_Table_Name"].Value, r => r.Name)
+                        .Template(SharedLocalizer["MyTeams_Role"].Value, r => new HtmlContentBuilder().AppendHtml("<span class=\"badge bg-secondary\">").Append(r.Role).AppendHtml("</span>"), sortBy: r => r.Role)
+                        .Column(SharedLocalizer["Common_Status"].Value, r => r.State, c => c.EnumBadge(state => sampleRows.First(r => r.State.Equals(state)).Label))
+                        .Column(SharedLocalizer["Admin_Joined"].Value, r => r.Joined, c => c.Date())
+                        .Empty(Localizer["Development_Table_Empty"].Value)
+                        .Build();
+                }
+                <partial name="_Table" model="sampleTable" />
             </div>
         </div>
     </div>

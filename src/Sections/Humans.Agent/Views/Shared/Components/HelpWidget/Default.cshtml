@@ -2,19 +2,15 @@
 @inject IStringLocalizer<SharedResource> SharedLocalizer
 
 <!-- Floating "Help" bubble + popover menu -->
-<div class="help-widget position-fixed" style="bottom: 24px; right: 24px; z-index: 1050;">
+<div class="help-widget position-fixed">
     <button type="button" class="btn btn-primary rounded-circle shadow help-widget-launcher"
             id="helpWidgetLauncher"
-            style="width: 56px; height: 56px;"
             aria-haspopup="true" aria-expanded="false" aria-controls="helpWidgetMenu"
             title="@Localizer["Agent_Help_WidgetButton"]">
         <i class="fa-solid fa-question fa-lg"></i>
     </button>
-    <div class="help-widget-menu shadow-lg" id="helpWidgetMenu"
-         role="menu" aria-labelledby="helpWidgetLauncher"
-         style="display: none; position: absolute; bottom: 68px; right: 0;
-                background: white; border-radius: 12px; min-width: 240px;
-                padding: 8px 0; overflow: hidden;">
+    <div class="help-widget-menu shadow-lg py-2 overflow-hidden" id="helpWidgetMenu"
+         role="menu" aria-labelledby="helpWidgetLauncher" hidden>
         @if (Model.AgentAvailable)
         {
             <button type="button" role="menuitem" class="help-widget-menu-item help-widget-menu-item-primary"
@@ -34,15 +30,14 @@
 
 @if (Model.AgentAvailable)
 {
-    <div class="agent-panel position-fixed shadow-lg" id="agentPanel"
+    <div class="agent-panel position-fixed shadow-lg overflow-hidden" id="agentPanel"
          data-handoff-drafted-text="@Localizer["Agent_HandoffDrafted"]"
          data-http-error-text="@Localizer["Agent_HttpError"]"
          data-network-error-text="@Localizer["Agent_NetworkError"]"
          data-disabled-text="@Localizer["Agent_DisabledReply"]"
          data-rate-limited-text="@Localizer["Agent_RateLimitedReply"]"
          data-turn-error-text="@Localizer["Agent_TurnErrorReply"]"
-         style="display: none; bottom: 92px; right: 24px; width: 420px; max-height: 70vh;
-                z-index: 1050; background: white; border-radius: 12px; overflow: hidden;">
+         hidden>
         <div class="agent-header d-flex justify-content-between align-items-center p-3 border-bottom">
             <strong>@Localizer["Agent_PanelTitle"]</strong>
             <div class="d-flex align-items-center gap-2">
@@ -54,7 +49,7 @@
                 <button type="button" class="btn-close" id="agentPanelClose" aria-label="@SharedLocalizer["Common_Close"]"></button>
             </div>
         </div>
-        <div class="agent-body" id="agentBody" style="display: flex; flex-direction: column;">
+        <div class="agent-body d-flex flex-column" id="agentBody">
             <div class="agent-messages flex-grow-1 p-3 overflow-auto" id="agentMessages"
                  style="max-height: 50vh;"></div>
             <form class="agent-composer p-3 border-top" id="agentComposer">
@@ -94,19 +89,19 @@
         if (launcher && menu) {
             launcher.addEventListener('click', function (e) {
                 e.stopPropagation();
-                var open = menu.style.display === 'block';
-                menu.style.display = open ? 'none' : 'block';
+                var open = !menu.hidden;
+                menu.hidden = open;
                 launcher.setAttribute('aria-expanded', open ? 'false' : 'true');
             });
             document.addEventListener('click', function (e) {
                 if (!menu.contains(e.target) && e.target !== launcher) {
-                    menu.style.display = 'none';
+                    menu.hidden = true;
                     launcher.setAttribute('aria-expanded', 'false');
                 }
             });
             document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && menu.style.display === 'block') {
-                    menu.style.display = 'none';
+                if (e.key === 'Escape' && !menu.hidden) {
+                    menu.hidden = true;
                     launcher.setAttribute('aria-expanded', 'false');
                     launcher.focus();
                 }
@@ -118,8 +113,8 @@
         var agentPanel = document.getElementById('agentPanel');
         if (agentItem && agentPanel) {
             agentItem.addEventListener('click', function () {
-                agentPanel.style.display = 'block';
-                if (menu) menu.style.display = 'none';
+                agentPanel.hidden = false;
+                if (menu) menu.hidden = true;
                 if (launcher) launcher.setAttribute('aria-expanded', 'false');
             });
         }
@@ -128,7 +123,7 @@
         var issueItem = document.getElementById('helpWidgetIssueItem');
         if (issueItem) {
             issueItem.addEventListener('click', function () {
-                if (menu) menu.style.display = 'none';
+                if (menu) menu.hidden = true;
                 if (launcher) launcher.setAttribute('aria-expanded', 'false');
             });
         }
