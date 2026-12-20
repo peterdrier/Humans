@@ -72,3 +72,24 @@ public sealed record AccountingOrderHistoryDto(
     Guid? ActorUserId,
     string? ActorDisplayName,
     string Description);
+
+/// <summary>
+/// One camp order and where its invoice stands. Totals are at today's catalog price while the order is Open, frozen
+/// once the invoice is issued.
+/// </summary>
+/// <remarks>
+/// <paramref name="TotalEur"/> is lines, VAT and deposits before any payment. <paramref name="BalanceEur"/> is
+/// <paramref name="TotalEur"/> less settled payments and pending refunds: positive means the camp still owes us,
+/// negative means we owe the camp a refund. <paramref name="IssueRefusal"/> is set only on an Open order that issuing
+/// would refuse (an unpaid balance is one reason); null on an Open order does not cover the checks only Holded can
+/// answer. <paramref name="CampName"/> and <paramref name="IssueRefusal"/> have any IBAN masked.
+/// </remarks>
+public sealed record AccountingCampInvoicingDto(
+    int Year,
+    Guid OrderId,
+    string CampName,
+    OrderState State,
+    decimal TotalEur,
+    decimal BalanceEur,
+    string? IssueRefusal,
+    Instant CreatedAt);

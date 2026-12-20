@@ -1,6 +1,7 @@
 using Humans.Audit.Contracts;
 using AwesomeAssertions;
 using Humans.Base.Enums;
+using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Contracts;
@@ -85,6 +86,7 @@ public class AccountingReadTests
             .Returns([ice, pallet]);
         _repo.GetInvoicesForOrdersAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([]);
+        _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings());
 
         var campOrder = new Order
         {
@@ -294,6 +296,39 @@ public class AccountingReadTests
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreOrderHistoryExported, Arg.Any<string>(), Guid.Empty,
             Arg.Is<string>(d => d.Contains("5 entries")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task CampInvoicing_CampOrder_PublishesInternalRead()
+    {
+        var reader = _reader.As(Caller, Guid.NewGuid());
+
+        var internalRow = (await reader.GetCampInvoicingAsync(2026)).Single();
+        var published = (await ((IStoreAccountingRead)reader).GetCampInvoicingAsync(2026)).Single();
+
+        published.Should().Be(new AccountingCampInvoicingDto(
+            2026, CampOrderId, "Camp Alpha", OrderState.Open, internalRow.Total, internalRow.Balance,
+            internalRow.Refusal, internalRow.CreatedAt));
+        published.BalanceEur.Should().Be(7.40m, "the camp still owes: positive");
+    }
+
+    [HumansFact]
+    public async Task CampInvoicing_IbanInCampName_IsMasked()
+    {
+        const string iban = "ES9121000418450200051332";
+        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([MakeCampInfo(SeasonId, $"Camp {iban}")]);
+
+        var row = (await ((IStoreAccountingRead)_reader.As(Caller, Guid.NewGuid())).GetCampInvoicingAsync(2026)).Single();
+
+        row.CampName.Should().Be(IbanFormatter.MaskAllIn($"Camp {iban}")).And.NotContain(iban);
+    }
+
+    [HumansFact]
+    public async Task CampInvoicing_NotStoreAdmin_IsDenied()
+    {
+        var act = () => ((IStoreAccountingRead)_reader.As(Caller, null)).GetCampInvoicingAsync(2026);
+
+        await act.Should().ThrowAsync<Humans.Base.Authorization.AccessDeniedException>();
     }
 
     private static CampInfo MakeCampInfo(Guid seasonId, string name)

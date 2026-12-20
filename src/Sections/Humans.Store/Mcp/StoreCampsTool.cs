@@ -19,7 +19,7 @@ namespace Humans.Store.Mcp;
 /// </summary>
 [McpServerToolType]
 [Authorize(Policy = StorePolicies.Manage)]
-internal sealed class StoreCampsTool(InvoiceService invoices, Service orders, IOrgTimeZone orgTimeZone)
+internal sealed class StoreCampsTool(Service orders, IOrgTimeZone orgTimeZone)
 {
     private const string Ready = "ready";
     private const string NotReady = "not ready";
@@ -34,7 +34,7 @@ internal sealed class StoreCampsTool(InvoiceService invoices, Service orders, IO
     {
         var wanted = status is null ? null : ParseStatus(status);
         var selectedYear = year ?? orders.GetCurrentEventYear();
-        var shown = (await invoices.GetCampInvoicingAsync(selectedYear, ct))
+        var shown = (await orders.GetCampInvoicingAsync(selectedYear, ct))
             .Where(c => wanted is null || string.Equals(StatusOf(c), wanted, StringComparison.Ordinal))
             .OrderBy(c => c.Camp, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => c.OrderId)
@@ -50,7 +50,7 @@ internal sealed class StoreCampsTool(InvoiceService invoices, Service orders, IO
         _ => throw new McpException("status must be ready, not_ready or invoiced."),
     };
 
-    private StoreCampRow Row(InvoiceService.CampInvoicing c) => new(
+    private StoreCampRow Row(Service.CampInvoicing c) => new(
         IbanFormatter.MaskAllIn(c.Camp), c.OrderId,
         Money(c.Total), Money(c.Card), Money(c.Bank), Money(c.Other), Money(c.Refunded), Money(c.Returned),
         Money(c.WrittenOff), Money(c.KeptDeposits), Money(c.Balance),
@@ -61,12 +61,12 @@ internal sealed class StoreCampsTool(InvoiceService invoices, Service orders, IO
         c.Invoice is { } i ? (i.BookingState ?? InvoiceBookingState.NotBooked).ToString() : null,
         Masked(c.Invoice?.BookingNote));
 
-    private static string StatusOf(InvoiceService.CampInvoicing c) =>
+    private static string StatusOf(Service.CampInvoicing c) =>
         c.State == OrderState.InvoiceIssued ? Invoiced : c.Refusal is null ? Ready : NotReady;
 
-    private static StoreCampRow Totals(IReadOnlyList<InvoiceService.CampInvoicing> shown)
+    private static StoreCampRow Totals(IReadOnlyList<Service.CampInvoicing> shown)
     {
-        string Sum(Func<InvoiceService.CampInvoicing, decimal> column) => Money(shown.Sum(column));
+        string Sum(Func<Service.CampInvoicing, decimal> column) => Money(shown.Sum(column));
         return new StoreCampRow(
             "TOTAL", null, Sum(c => c.Total), Sum(c => c.Card), Sum(c => c.Bank), Sum(c => c.Other),
             Sum(c => c.Refunded), Sum(c => c.Returned), Sum(c => c.WrittenOff), Sum(c => c.KeptDeposits),

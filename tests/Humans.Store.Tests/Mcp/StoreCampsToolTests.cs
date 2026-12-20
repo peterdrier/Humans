@@ -5,7 +5,6 @@ using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
-using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Contracts;
@@ -71,10 +70,7 @@ public sealed class StoreCampsToolTests
             Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), clock, settings, Substitute.For<IStripeService>(),
             new CatalogService(_repo, audit, clock, Substitute.For<IHoldedService>(), events, caller, NullLogger<CatalogService>.Instance),
             events, caller, NullLogger<Service>.Instance);
-        var invoices = new InvoiceService(
-            _repo, audit, clock, Substitute.For<IHoldedService>(), Substitute.For<IHoldedWrite>(), Substitute.For<IStripeService>(),
-            Substitute.For<IFinanceService>(), service, caller, NullLogger<InvoiceService>.Instance);
-        _tool = new StoreCampsTool(invoices, service, FixedOrgTimeZone.Madrid);
+        _tool = new StoreCampsTool(service, FixedOrgTimeZone.Madrid);
     }
 
     /// <summary>An Open camp order of <paramref name="qty"/> ice at EUR 12.10 each, identified unless told not to.</summary>

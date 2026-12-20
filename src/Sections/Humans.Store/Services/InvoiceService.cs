@@ -61,47 +61,6 @@ internal sealed class InvoiceService(
     public async Task<Invoice?> GetInvoiceAsync(Guid orderId, CancellationToken ct = default) =>
         (await repo.GetInvoicesForOrdersAsync([orderId], ct)).SingleOrDefault();
 
-    /// <summary>Every camp order of the year, selected and priced as the accounting reads are, with its counted payments
-    /// by method and, while Open, why issuing would refuse it. Asks Holded nothing.</summary>
-    internal async Task<IReadOnlyList<CampInvoicing>> GetCampInvoicingAsync(int year, CancellationToken ct = default)
-    {
-        await storeCaller.RequireStoreAdminAsync(ct);
-        var priced = (await orders.GetPricedOrdersAsync(year, ct)).Where(p => p.Order.TeamId is null).ToList();
-        var products = (await repo.GetProductsByIdsAsync(
-                [.. priced.SelectMany(p => p.Order.Lines).Select(l => l.ProductId).Distinct()], ct))
-            .ToDictionary(p => p.Id);
-        var invoices = (await repo.GetInvoicesForOrdersAsync(
-                [.. priced.Where(p => p.Order.IssuedInvoiceId is not null).Select(p => p.Order.Id)], ct))
-            .ToDictionary(i => i.OrderId);
-        var threshold = (await repo.GetSettingsAsync(ct)).SimplifiedInvoiceThresholdEur;
-
-        return [.. priced.Select(p =>
-        {
-            var (order, camp, totals) = p;
-            var plan = StoreInvoicePlan.Build(order, totals, ProductNames(order, products));
-            // Counted as the balance counts them, so the split ties to it.
-            var counted = order.Payments
-                .Where(x => x.Status == PaymentStatus.Paid || (x.Status == PaymentStatus.Pending && x.AmountEur < 0m))
-                .ToList();
-            decimal Sum(PaymentMethod method) => counted.Where(x => x.MethodName == method).Sum(x => x.AmountEur);
-            return new CampInvoicing(
-                order.Id, camp, order.State, totals.TotalDueEur,
-                Sum(PaymentMethod.Stripe), Sum(PaymentMethod.BankTransfer),
-                counted.Where(x => x.MethodName is PaymentMethod.Manual or null).Sum(x => x.AmountEur),
-                Sum(PaymentMethod.Refund), Sum(PaymentMethod.DepositReturn), Sum(PaymentMethod.WriteOff),
-                plan.KeptDepositsEur, totals.BalanceEur,
-                order.State == OrderState.Open ? GetIssueRefusal(order, plan, products, threshold) : null,
-                invoices.GetValueOrDefault(order.Id));
-        })];
-    }
-
-    /// <summary><paramref name="Other"/> is Manual plus any payment without a method, so the split always ties to
-    /// <paramref name="Balance"/>.</summary>
-    internal sealed record CampInvoicing(
-        Guid OrderId, string Camp, OrderState State, decimal Total,
-        decimal Card, decimal Bank, decimal Other, decimal Refunded, decimal Returned, decimal WrittenOff,
-        decimal KeptDeposits, decimal Balance, string? Refusal, Invoice? Invoice);
-
     [ExternalWrite]
     public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId)
     {
@@ -485,7 +444,7 @@ internal sealed class InvoiceService(
 
     /// <summary>Issuing's own refusals, in issuing's order, less those only Holded can answer (configured, an earlier
     /// document, the chart of accounts).</summary>
-    private static string? GetIssueRefusal(
+    internal static string? GetIssueRefusal(
         Order order, StoreInvoicePlan plan, IReadOnlyDictionary<Guid, Product> products, decimal simplifiedThresholdEur) =>
         order.Lines.Count == 0
             ? NoLinesRefusal
@@ -494,7 +453,7 @@ internal sealed class InvoiceService(
               ?? MissingAccountRefusal(plan, products)
               ?? CounterpartyRefusal(order, ResolveInvoiceCounterparty(order), plan.TotalEur, simplifiedThresholdEur);
 
-    private static Dictionary<Guid, string> ProductNames(Order order, IReadOnlyDictionary<Guid, Product> products) =>
+    internal static Dictionary<Guid, string> ProductNames(Order order, IReadOnlyDictionary<Guid, Product> products) =>
         order.Lines.Select(l => l.ProductId).Distinct()
             .ToDictionary(id => id, id => products.GetValueOrDefault(id)?.Name ?? "(unknown product)");
 

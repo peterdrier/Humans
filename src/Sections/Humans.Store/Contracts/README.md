@@ -1,8 +1,10 @@
 # Contracts
 
 **Store publishes one cross-section surface:** `IStoreAccountingRead` (peterdrier/Humans#1719),
-the year-filtered order-line and payment export Backdoor serves at `/api/backdoor/store/*`, with
-its three DTOs (`AccountingOrderLineDto`, `AccountingPaymentDto`, `AccountingOrderHistoryDto`)
+the year-filtered order-line and payment export Backdoor serves at `/api/backdoor/store/*` plus
+the camp invoicing read Finance's `/Finance/ToDo` lists, with its four DTOs
+(`AccountingOrderLineDto`, `AccountingPaymentDto`, `AccountingOrderHistoryDto`,
+`AccountingCampInvoicingDto`)
 and the `OrderCounterpartyType` / `OrderState` enums they carry. The role, policy and permission
 names (`StoreRoles`, `StorePolicies`, `StorePermissions`) are `public` too. Everything else in
 this folder is `internal`, like the rest of the section; outside it only two more types are

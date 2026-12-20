@@ -82,7 +82,7 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
   `StoreStripeWebhookController` the processor's.
 - **Vendors through their own sections' contracts:** `IStripeService`, `IHoldedService` /
   `IHoldedWrite`; Finance and Budget for the bank treasury and department accounts.
-- **Public surface is the accounting read** (`IStoreAccountingRead`, its three row DTOs and the two
+- **Public surface is the accounting read** (`IStoreAccountingRead`, its four row DTOs and the two
   enums they carry), the role, policy and permission constants, `Section` and `StoreResource`.
 
 ## 4. Invariants
