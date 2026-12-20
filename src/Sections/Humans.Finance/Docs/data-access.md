@@ -49,6 +49,12 @@ mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAs
 zero-net accounts. It checks each account against its mirror balance before selecting the Madrid period
 and grouping the complete entries. Counterpart accounts distinguish sales and purchases from settlements.
 
+### FinanceTodoService (Scoped, section-internal)
+
+No repository, no tables, no cache. Composes `/Finance/ToDo` from `FinanceOverviewService`
+(`GetCashAccountsAsync`, `GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync` and this section's own
+`IFinanceService.ListCreditorAccountsAsync`; the rules are the pure `FinanceTodo`. Injected by `FinanceController` only.
+
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 
 Orchestrates Pleo → Holded; no cache. Reads `IPleoService.GetSettledEntriesAsync` / `GetWalletBalanceAsync` /
