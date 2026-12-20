@@ -354,6 +354,40 @@
         </div>
     </div>
 
+    @if (Model.Shred is { Ballots: > 0 } shred)
+    {
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Ballots</div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span>@shred.Ballots ballot(s) on closed items still hold what the person chose.</span>
+                    @if (shred.Unlocked)
+                    {
+                        <form asp-action="ShredBallots" asp-route-assemblyId="@agenda.Id" method="post" class="ms-auto">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-danger btn-sm"
+                                    data-confirm="Shred the choices of @shred.Ballots ballot(s) on this assembly? Who voted and the results stay. This cannot be undone.">Shred ballots</button>
+                        </form>
+                    }
+                    else
+                    {
+                        var lockReason = shred.UnlocksAt is { } at
+                            ? $"Unlocks {at.ToDateTime(orgZone)}, 41 days after the last item closed."
+                            : "Unlocks 41 days after the last item closes.";
+                        <span class="d-inline-block ms-auto" tabindex="0" title="@lockReason">
+                            <button type="button" class="btn btn-danger btn-sm" disabled>Shred ballots</button>
+                        </span>
+                    }
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                    <strong>Shred ballots</strong> empties what each person chose on every closed or cancelled item.
+                    Who voted, turnout and the results stay. Members have 40 days to challenge a decision in court,
+                    so it unlocks on day 41.
+                </p>
+            </div>
+        </div>
+    }
+
     @* The shared preview dialog, filled with the email the server builds instead of composed Markdown. *@
     @await Html.PartialAsync("_EmailPreviewModal", "announcePreviewModal")
     <script>

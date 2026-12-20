@@ -160,6 +160,7 @@
   <data name="Governance_Votes_Choice_No" xml:space="preserve"><value>No</value></data>
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve"><value>Abstain</value></data>
   <data name="Governance_Votes_Choice_Ranked" xml:space="preserve"><value>Ranked</value></data>
+  <data name="Governance_Votes_ChoiceShredded" xml:space="preserve"><value>You voted. What you chose is no longer kept.</value></data>
   <data name="Governance_Votes_RankOptions" xml:space="preserve"><value>Rank the options</value></data>
   <data name="Governance_Votes_AbstainOption" xml:space="preserve"><value>Abstain</value></data>
   <data name="Governance_Votes_RankedOptionHeader" xml:space="preserve"><value>Option</value></data>

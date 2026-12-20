@@ -63,6 +63,13 @@ internal sealed record GeneralAssemblyAgendaItem(
 /// </summary>
 internal sealed record PastAssembly(Guid Id, Instant StartsAt, Instant? ResultsAt, bool ResultsAreNew);
 
+/// <summary>
+/// <paramref name="Ballots"/> still holding a choice on the assembly's items. <paramref name="UnlocksAt"/> is when
+/// they may be shredded: 41 days after its last item closed; null while an item is open or none has closed.
+/// <paramref name="Unlocked"/>: that time has passed.
+/// </summary>
+internal sealed record BallotShred(int Ballots, Instant? UnlocksAt, bool Unlocked);
+
 /// <summary>An assembly's agenda and, by vote id, the totals of each closed item: no ballot of anyone.</summary>
 internal sealed record AssemblyResults(
     GeneralAssemblyAgenda Agenda, IReadOnlyDictionary<Guid, AssemblyVoteResultsView> Results);

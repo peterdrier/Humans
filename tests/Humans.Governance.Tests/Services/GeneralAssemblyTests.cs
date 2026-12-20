@@ -722,6 +722,54 @@ public sealed class GeneralAssemblyTests : IDisposable
         listed.Electorate.Should().Be(2);
     }
 
+    [HumansFact]
+    public async Task ShredBallotsAsync_Day40_ReturnsWrongState()
+    {
+        var (secretary, vocales) = await StartElectionsAsync();
+        await _fx.Service.StopAsync(secretary, _actorId);
+        await _fx.Service.StopAsync(vocales, _actorId);
+        _fx.Clock.Advance(Duration.FromDays(40));
+
+        var (result, shredded) = await _fx.Service.ShredBallotsAsync(_startedAssembly);
+
+        result.Should().Be(AssemblyVoteActionResult.WrongState);
+        shredded.Should().Be(0);
+        (await _fx.Db.AssemblyBallots.AsNoTracking().ToListAsync()).Should().OnlyContain(b => b.Choice != null);
+    }
+
+    [HumansFact]
+    public async Task ShredBallotsAsync_ItemStillOpen_ReturnsWrongState()
+    {
+        var (secretary, _) = await StartElectionsAsync();
+        await _fx.Service.StopAsync(secretary, _actorId);
+
+        (await _fx.Service.GetBallotShredAsync(_startedAssembly))!.UnlocksAt.Should().BeNull();
+        (await _fx.Service.ShredBallotsAsync(_startedAssembly)).Result.Should().Be(AssemblyVoteActionResult.WrongState);
+    }
+
+    [HumansFact]
+    public async Task ShredBallotsAsync_Day41_EmptiesChoicesKeepsRows()
+    {
+        var (secretary, vocales) = await StartElectionsAsync();
+        await _fx.Service.StopAsync(secretary, _actorId);
+        await _fx.Service.StopAsync(vocales, _actorId);
+        var votersBefore = (await _fx.Service.GetAssembliesAsync()).Single(a => a.Id == _startedAssembly).Voters;
+        _fx.Clock.Advance(Duration.FromDays(41));
+
+        (await _fx.Service.GetBallotShredAsync(_startedAssembly))!.Unlocked.Should().BeTrue();
+        var (result, shredded) = await _fx.Service.ShredBallotsAsync(_startedAssembly);
+
+        result.Should().Be(AssemblyVoteActionResult.Ok);
+        shredded.Should().Be(6);
+        (await _fx.Db.AssemblyBallots.AsNoTracking().ToListAsync())
+            .Should().HaveCount(6).And.OnlyContain(b => b.Choice == null && b.Ranking == null);
+        (await _fx.Service.GetAssembliesAsync()).Single(a => a.Id == _startedAssembly).Voters.Should().Be(votersBefore);
+        (await _fx.Service.GetAssemblyResultsAsync(_startedAssembly, viewerIsBoardOrAdmin: true))!
+            .Results.Should().HaveCount(2);
+        await _fx.Audit.Received(2).LogAsync(
+            GovernanceAuditActions.AssemblyBallotsShredded, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
+    }
+
     private async Task<(Guid AssemblyId, Guid[] Items)> OpenTwoItemsAsync()
     {
         StubTwoTiers();

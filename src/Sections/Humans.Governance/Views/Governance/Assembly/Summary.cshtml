@@ -20,8 +20,10 @@
     {
         if (vote.OwnBallot is not { } ballot)
             return (vote.Status == AssemblyVoteStatus.Open ? Localizer["Governance_Flow_NotVotedYet"] : Localizer["Governance_Flow_DidNotVote"]).Value;
-        if (ballot.Choice != AssemblyBallotChoice.Ranked)
-            return Localizer["Governance_Votes_Choice_" + ballot.Choice].Value;
+        if (ballot.Choice is not { } choice)
+            return Localizer["Governance_Votes_ChoiceShredded"].Value;
+        if (choice != AssemblyBallotChoice.Ranked)
+            return Localizer["Governance_Votes_Choice_" + choice].Value;
         // An election shows names, never Yes or No: a lone candidate's Yes and No are stored as ranked or left off.
         if (ballot.Ranking is not { Count: > 0 } ranking)
             return Localizer["Governance_Votes_RankSummaryLeftOut", string.Join(", ", vote.Options.Select(o => o.Label))].Value;

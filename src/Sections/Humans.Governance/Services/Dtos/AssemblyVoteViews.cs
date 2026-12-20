@@ -54,9 +54,12 @@ internal sealed record AssemblyVoteDetail(
 /// </summary>
 internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order, Guid? UserId = null, string? Url = null);
 
-/// <summary>A member's own ballot, with the full revision history they are entitled to see.</summary>
+/// <summary>
+/// A member's own ballot, with the revision history they are entitled to see. <paramref name="Choice"/> is
+/// null once the assembly's ballots are shredded; the history is empty from close on.
+/// </summary>
 internal sealed record AssemblyBallotView(
-    AssemblyBallotChoice Choice,
+    AssemblyBallotChoice? Choice,
     IReadOnlyList<string>? Ranking,
     int Revision,
     Instant UpdatedAt,

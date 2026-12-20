@@ -107,7 +107,7 @@ else
                 <p class="small text-muted mb-2">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
             }
             <dl class="row mb-0">
-                <dt class="col-sm-4">@Localizer["Governance_Votes_Choice_" + ownBallot.Choice.ToString()]</dt>
+                <dt class="col-sm-4">@(ownBallot.Choice is { } choice ? Localizer["Governance_Votes_Choice_" + choice] : Localizer["Governance_Votes_ChoiceShredded"])</dt>
                 <dd class="col-sm-8">
                     @if (vote.Kind == AssemblyVoteKind.RankedChoice && ownBallot.Choice == AssemblyBallotChoice.Ranked)
                     {

@@ -41,6 +41,8 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition AssemblyBallotChanged = new("AssemblyBallotChanged", AuditKept.Forever);
 
+    public static readonly AuditActionDefinition AssemblyBallotsShredded = new("AssemblyBallotsShredded", AuditKept.Forever);
+
     /// <summary>No longer written: no screen lists ballots. Kept so old rows still read.</summary>
     public static readonly AuditActionDefinition AssemblyBallotsViewed = new("AssemblyBallotsViewed", AuditKept.Forever);
 

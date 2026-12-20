@@ -271,6 +271,22 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
+    public async Task StopAsync_ChangedBallot_DeletesHistoryKeepsBallot()
+    {
+        var vote = await _fx.AddVoteAsync();
+        var userId = Guid.NewGuid();
+        await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
+        await _fx.Service.CastBallotAsync(vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        await _fx.Service.CastBallotAsync(vote.Id, userId, AssemblyBallotChoice.No, null);
+
+        await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
+
+        (await _fx.Db.AssemblyBallotHistories.AsNoTracking().CountAsync()).Should().Be(0);
+        (await _fx.Db.AssemblyBallots.AsNoTracking().SingleAsync(b => b.VoteId == vote.Id))
+            .Choice.Should().Be(AssemblyBallotChoice.No);
+    }
+
+    [HumansFact]
     public async Task CastBallotAsync_AuditEntry_NamesVoterButNeverTheChoice()
     {
         var vote = await _fx.AddVoteAsync();

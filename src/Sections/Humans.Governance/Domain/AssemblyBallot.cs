@@ -9,7 +9,9 @@ namespace Humans.Governance.Domain;
 /// <remarks>
 /// The ballot content lives here and in <see cref="AssemblyBallotHistory"/> and nowhere
 /// else: the audit entry for a cast or a change names the voter and the vote but never the
-/// choice, so the audit log can be read freely without breaking the embargo.
+/// choice, so the audit log can be read freely without breaking the embargo. The history goes
+/// at close and the choice when the Board shreds the assembly's ballots, so neither outlives
+/// the challenge window.
 /// </remarks>
 internal sealed class AssemblyBallot
 {
@@ -30,9 +32,10 @@ internal sealed class AssemblyBallot
 
     /// <summary>
     /// The recorded answer. <see cref="AssemblyBallotChoice.Ranked"/> on a RankedChoice
-    /// vote, where the preference order is in <see cref="Ranking"/>.
+    /// vote, where the preference order is in <see cref="Ranking"/>. Null once shredded: the row
+    /// then only records that this roster member voted.
     /// </summary>
-    public AssemblyBallotChoice Choice { get; set; }
+    public AssemblyBallotChoice? Choice { get; set; }
 
     /// <summary>
     /// Ordered option keys, best first; RankedChoice only. A partial ranking is valid —
@@ -48,6 +51,6 @@ internal sealed class AssemblyBallot
     /// <summary>When the member last changed it; equals <see cref="CastAt"/> at revision 1.</summary>
     public Instant UpdatedAt { get; set; }
 
-    /// <summary>Append-only revision history. Aggregate-local navigation.</summary>
+    /// <summary>Earlier revisions, deleted when the vote closes. Aggregate-local navigation.</summary>
     public ICollection<AssemblyBallotHistory> History { get; } = [];
 }

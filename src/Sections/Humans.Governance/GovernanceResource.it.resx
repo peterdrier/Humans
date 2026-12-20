@@ -410,6 +410,9 @@
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve">
     <value>Astensione</value>
   </data>
+  <data name="Governance_Votes_ChoiceShredded" xml:space="preserve">
+    <value>Hai votato. La tua scelta non viene più conservata.</value>
+  </data>
   <data name="Governance_Votes_Choice_Ranked" xml:space="preserve">
     <value>In ordine di preferenza</value>
   </data>

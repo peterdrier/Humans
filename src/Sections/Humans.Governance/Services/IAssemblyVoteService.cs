@@ -241,4 +241,17 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>Stops every open item of the assembly through <see cref="StopAsync"/>; returns how many it stopped.</summary>
     Task<(AssemblyVoteActionResult Result, int Stopped)> StopAgendaAsync(
         Guid assemblyId, Guid adminUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// How many ballots of the assembly still hold a choice, and when shredding them unlocks; null when the
+    /// assembly does not exist.
+    /// </summary>
+    Task<BallotShred?> GetBallotShredAsync(Guid assemblyId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Empties every ballot of the assembly's closed and cancelled items, keeping who voted, and audits each item.
+    /// WrongState before it unlocks (see <see cref="GetBallotShredAsync"/>); returns how many ballots it emptied.
+    /// </summary>
+    Task<(AssemblyVoteActionResult Result, int Shredded)> ShredBallotsAsync(
+        Guid assemblyId, CancellationToken ct = default);
 }

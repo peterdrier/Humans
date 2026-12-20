@@ -296,6 +296,38 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Where(b => b.VoteId == voteId)
             .ToListAsync(ct), ct);
 
+    public async Task DeleteBallotHistoryAsync(Guid voteId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.AssemblyBallotHistories.RemoveRange(await ctx.AssemblyBallotHistories
+            .Where(h => h.Ballot.VoteId == voteId)
+            .ToListAsync(ct));
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<int> ShredBallotsAsync(Guid voteId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var ballots = await ctx.AssemblyBallots
+            .Include(b => b.History)
+            .Where(b => b.VoteId == voteId)
+            .ToListAsync(ct);
+
+        var emptied = 0;
+        foreach (var ballot in ballots)
+        {
+            ctx.AssemblyBallotHistories.RemoveRange(ballot.History);
+            if (ballot.Choice is null && ballot.Ranking is null) continue;
+
+            ballot.Choice = null;
+            ballot.Ranking = null;
+            emptied++;
+        }
+
+        await ctx.SaveChangesAsync(ct);
+        return emptied;
+    }
+
     /// <summary>
     /// Aggregates over roster and ballot metadata only — <c>Choice</c>/<c>Ranking</c> never
     /// appear in the projection, which is what keeps this safe under the embargo.

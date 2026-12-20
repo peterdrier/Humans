@@ -113,7 +113,6 @@ namespace Humans.Governance.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Choice")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 

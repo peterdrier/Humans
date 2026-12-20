@@ -8,7 +8,8 @@ namespace Humans.Governance.Data;
 /// <see cref="GetParticipationAsync"/> returns counts and timestamps only, so it is safe to
 /// serve during the embargo. Ballot content is reachable only through
 /// <see cref="GetBallotsAsync"/> and <see cref="GetBallotForRosterAsync"/>, and the service
-/// gates both. History is append-only: <see cref="UpsertBallotAsync"/> is its only writer.
+/// gates both. <see cref="UpsertBallotAsync"/> is the only writer of ballot content; the only
+/// removals are <see cref="DeleteBallotHistoryAsync"/> at close and <see cref="ShredBallotsAsync"/>.
 /// </summary>
 internal interface IAssemblyVoteRepository : IRepository
 {
@@ -115,6 +116,15 @@ internal interface IAssemblyVoteRepository : IRepository
     /// </summary>
     Task<AssemblyBallot?> GetBallotForRosterAsync(
         Guid voteId, Guid rosterId, CancellationToken ct = default);
+
+    /// <summary>Deletes every earlier revision of the vote's ballots. Called at close: only the standing ballot counts.</summary>
+    Task DeleteBallotHistoryAsync(Guid voteId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Empties the choice and ranking of every ballot on the vote and deletes their history. The rows stay,
+    /// as the record of who voted. Returns the number of ballots emptied; zero when already shredded.
+    /// </summary>
+    Task<int> ShredBallotsAsync(Guid voteId, CancellationToken ct = default);
 
     /// <summary>
     /// Every standing ballot for a vote. Ballot content — the service permits this only at

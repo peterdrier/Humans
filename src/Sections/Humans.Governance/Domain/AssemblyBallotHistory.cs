@@ -3,8 +3,8 @@ using NodaTime;
 namespace Humans.Governance.Domain;
 
 /// <summary>
-/// One recorded revision of a ballot. Append-only: the repository exposes add and read
-/// only (design-rules.md, *Append-only entities*), so a member's voting history can never be rewritten.
+/// One recorded revision of a ballot. Never updated; deleted when the vote closes, since only the
+/// standing ballot is counted and members asked that their votes not be kept (Peter, 2026-12-20).
 /// </summary>
 internal sealed class AssemblyBallotHistory
 {

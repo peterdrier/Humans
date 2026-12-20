@@ -30,6 +30,10 @@ internal sealed class GeneralAssemblyFormViewModel
     [BindNever]
     public IReadOnlyDictionary<Guid, AssemblyVoteParticipation> Participation { get; set; } = new Dictionary<Guid, AssemblyVoteParticipation>();
 
+    /// <summary>Ballots still holding a choice and when they may be shredded; filled by the controller, never posted.</summary>
+    [BindNever]
+    public BallotShred? Shred { get; set; }
+
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
     public GeneralAssemblyDraft ToDraft(DateTimeZone orgZone) =>

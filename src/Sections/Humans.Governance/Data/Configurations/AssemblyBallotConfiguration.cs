@@ -12,8 +12,8 @@ internal sealed class AssemblyBallotConfiguration : IEntityTypeConfiguration<Ass
 
         builder.HasKey(b => b.Id);
 
+        // Null once shredded.
         builder.Property(b => b.Choice)
-            .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(30);
 
