@@ -307,5 +307,49 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
 
     public Task AddPleoReceiptUploadAsync(PleoReceiptUpload row, CancellationToken ct = default) =>
         InsertAsync(row, ct);
+
+    public async Task<IReadOnlyList<ManualTodoItem>> GetOpenManualTodoItemsAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.ManualTodoItems.AsNoTracking()
+            .Where(i => i.DoneAt == null)
+            .ToListAsync(ct), ct);
+
+    public Task AddManualTodoItemAsync(ManualTodoItem row, CancellationToken ct = default) =>
+        InsertAsync(row, ct);
+
+    public async Task<bool> MarkManualTodoItemDoneAsync(Guid id, Instant doneAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var existing = await ctx.ManualTodoItems.FirstOrDefaultAsync(i => i.Id == id, ct);
+        if (existing is null || existing.DoneAt is not null) return false;
+
+        existing.DoneAt = doneAt;
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<DailyAccountDifference>> GetDailyAccountDifferencesAsync(
+        int year, CancellationToken ct = default)
+    {
+        var from = new LocalDate(year, 1, 1);
+        var to = from.PlusYears(1);
+        return await RunAsync(ctx => ctx.DailyAccountDifferences.AsNoTracking()
+            .Where(d => d.Date >= from && d.Date < to)
+            .ToListAsync(ct), ct);
+    }
+
+    public async Task UpsertDailyAccountDifferenceAsync(DailyAccountDifference row, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        if (await ctx.DailyAccountDifferences.FirstOrDefaultAsync(d => d.Date == row.Date, ct) is { } existing)
+        {
+            existing.Difference = row.Difference;
+            existing.RecordedAt = row.RecordedAt;
+        }
+        else
+        {
+            ctx.DailyAccountDifferences.Add(row);
+        }
+        await ctx.SaveChangesAsync(ct);
+    }
 }
 

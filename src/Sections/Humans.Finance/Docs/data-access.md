@@ -12,7 +12,9 @@ Folder: `src/Sections/Humans.Finance/Services/` (namespace
 `HoldedCategoryMap`, `HoldedCreditorContacts`,
 `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `StripeLedgerLinks` (`finance_stripe_ledger_links`),
 `Settings` (`finance_settings`), `PleoBookingClaims` (`finance_pleo_booking_claims`), `PleoReceiptUploads`
-(`finance_pleo_receipt_uploads`).
+(`finance_pleo_receipt_uploads`), `ManualTodoItems` (`finance_manual_todo_items`), `DailyAccountDifferences`
+(`finance_daily_account_differences`). The last two back `/Finance/ToDo` and hold no personal data, so they have no
+GDPR export contributor.
 `PaymentDetailsRepository` (`Data/PaymentDetailsRepository.cs`, implements
 `IPaymentDetailsRepository`) owns `PaymentDetails` (`finance_payment_details`) on the same context.
 

@@ -63,4 +63,10 @@ public sealed class FinanceAuditActions : AuditActionContributor
 
     // The Stripe account each 441 ledger account is compared with on /Finance was changed on /Settings#finance.
     public static readonly AuditActionDefinition FinanceStripeLedgerLinksUpdated = new("FinanceStripeLedgerLinksUpdated", AuditKept.Forever);
+
+    // A line added by hand to /Finance/ToDo; the row holds no user id, so this entry is who added it.
+    public static readonly AuditActionDefinition FinanceManualTodoItemAdded = new("FinanceManualTodoItemAdded", AuditKept.Forever);
+
+    // Who ticked a manual /Finance/ToDo line off.
+    public static readonly AuditActionDefinition FinanceManualTodoItemDone = new("FinanceManualTodoItemDone", AuditKept.Forever);
 }
