@@ -70,7 +70,7 @@ async function init() {
 
     wireToggle('toggle-camp-limits', LAYER_GROUPS.campLimits, map);
 
-    const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const css = v => getComputedStyle(document.getElementById('map-page')).getPropertyValue(v).trim();
     const containerColor = css('--container-fill') || '#8b7355';
 
     const containersResp = await loadContainers(CONFIG.EVENT_ID);

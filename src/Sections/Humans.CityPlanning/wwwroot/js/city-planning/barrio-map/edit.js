@@ -178,7 +178,7 @@ export function updateSaveButton() {
     const poly = getAreaFeature(features);
     const editing = poly && appState.activeCampSeasonId;
     const saveButton = document.getElementById('save-btn');
-    saveButton.disabled = !editing || saveButton.dataset.saving === 'true';
+    if (saveButton) saveButton.disabled = !editing || saveButton.dataset.saving === 'true';
     document.getElementById('cancel-btn')?.classList.toggle('d-none', !appState.activeCampSeasonId);
 
     if (poly) {

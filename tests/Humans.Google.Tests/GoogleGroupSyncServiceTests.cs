@@ -899,6 +899,28 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
+    public async Task ReconcileOneAsync_TargetRefusal_LogsOneRedactableWarning()
+    {
+        const string address = "alice@external.test";
+        var userId = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", userId));
+        StubUsers((userId, "Alice", address));
+        StubGroup("team@nobodies.team", "group-1");
+        _membershipClient.CreateMembershipAsync("group-1", address, Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(
+                GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
+
+        diff.ErrorMessage.Should().Contain(address);
+        var warning = _logger.Entries.Where(e => e.Level == LogLevel.Warning).Should().ContainSingle().Which;
+        warning.Properties.Should().Contain(p => p.Key == "Email" && Equals(p.Value, address));
+        warning.Properties.Where(p => !string.Equals(p.Key, "Email", StringComparison.Ordinal))
+            .Should().NotContain(p => p.Value != null && p.Value.ToString()!.Contains(address, StringComparison.Ordinal));
+    }
+
+    [HumansFact]
     public async Task ReconcileOneAsync_GenericGoogle400_KeepsEmailUnrejected()
     {
         // The 400 branch marks Rejected only when the message matches a target-rejection
@@ -1470,6 +1492,7 @@ public sealed class GoogleGroupSyncServiceTests
     private sealed class RecordingLogger<T> : ILogger<T>
     {
         public List<string> Messages { get; } = [];
+        public List<(LogLevel Level, IReadOnlyList<KeyValuePair<string, object?>> Properties)> Entries { get; } = [];
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull
@@ -1485,6 +1508,8 @@ public sealed class GoogleGroupSyncServiceTests
             Func<TState, Exception?, string> formatter)
         {
             Messages.Add(formatter(state, exception));
+            if (state is IEnumerable<KeyValuePair<string, object?>> properties)
+                Entries.Add((logLevel, properties.ToList()));
         }
     }
 

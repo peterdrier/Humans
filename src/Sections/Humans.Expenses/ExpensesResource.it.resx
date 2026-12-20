@@ -337,4 +337,5 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Questo arriva al commercialista insieme alla registrazione. Indica cosa è stato pagato, quando e perché non c’è la ricevuta.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Senza ricevuta: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indica perché non c’è la ricevuta.</value></data>
+  <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
 </root>

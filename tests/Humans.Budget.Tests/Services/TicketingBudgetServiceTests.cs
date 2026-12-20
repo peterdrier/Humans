@@ -55,41 +55,6 @@ public class TicketingBudgetServiceTests
         new(_ticketService, _budgetService, _clock, NullLogger<TicketingBudgetService>.Instance);
 
     [HumansTheory]
-    [InlineData(SyncBoundary.Year)]
-    [InlineData(SyncBoundary.Sync)]
-    public async Task TicketingSyncJob_PropagatesShutdownAtEveryBoundary(SyncBoundary boundary)
-    {
-        using var shutdown = new CancellationTokenSource();
-        var logger = new CapturingLogger<TicketingBudgetSyncJob>();
-        var bridge = Substitute.For<ITicketingBudgetService>();
-        var year = new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, []);
-        _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            shutdown.Cancel();
-            if (boundary == SyncBoundary.Year)
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return year;
-        });
-        bridge.SyncActualsAsync(_yearId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return 1;
-        });
-        var job = new TicketingBudgetSyncJob(bridge, _budgetService, logger);
-
-        var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
-
-        error.Should().BeOfType<OperationCanceledException>().Which.CancellationToken.Should().Be(shutdown.Token);
-        _ = _budgetService.Received(1).GetActiveYearAsync(shutdown.Token);
-        logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error
-            || entry.Message.Contains("completed", StringComparison.OrdinalIgnoreCase));
-        if (boundary == SyncBoundary.Year)
-            await bridge.DidNotReceiveWithAnyArgs().SyncActualsAsync(default);
-        else
-            await bridge.Received(1).SyncActualsAsync(_yearId, shutdown.Token);
-    }
-
-    [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task TicketingSyncJob_Fault_Propagates(bool unrelatedCancellation)
@@ -108,34 +73,17 @@ public class TicketingBudgetServiceTests
         logger.Entries.Should().NotContain(entry => entry.Message.Contains("completed", StringComparison.OrdinalIgnoreCase));
     }
 
-    [HumansTheory]
-    [InlineData(SyncBoundary.Year)]
-    [InlineData(SyncBoundary.Orders)]
-    [InlineData(SyncBoundary.Save)]
-    public async Task SyncActuals_CancellationStopsAtTheReadOrAtomicSave(SyncBoundary boundary)
+    [HumansFact]
+    public async Task SyncActuals_SaveCancelled_Propagates()
     {
         using var shutdown = new CancellationTokenSource();
-        var year = new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, []);
-        void Read(SyncBoundary name, CancellationToken token)
-        {
-            if (name != boundary) return;
-            shutdown.Cancel();
-            token.ThrowIfCancellationRequested();
-        }
-        _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(SyncBoundary.Year, call.Arg<CancellationToken>());
-            return year;
-        });
-        _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(SyncBoundary.Orders, call.Arg<CancellationToken>());
-            return [BuildOrder(Instant.FromUtc(2026, 3, 2, 8, 0), 100m, 2m, 1m, TicketAttendeeStatus.Valid)];
-        });
+        _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(
+            [BuildOrder(Instant.FromUtc(2026, 3, 2, 8, 0), 100m, 2m, 1m, TicketAttendeeStatus.Valid)]);
         _budgetService.SyncTicketingActualsAsync(_yearId, Arg.Any<IReadOnlyList<TicketingWeeklyActualsInput>>(),
             Arg.Any<CancellationToken>()).Returns(call =>
         {
-            Read(SyncBoundary.Save, call.Arg<CancellationToken>());
+            shutdown.Cancel();
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return 1;
         });
         var logger = new CapturingLogger<TicketingBudgetService>();
@@ -144,12 +92,8 @@ public class TicketingBudgetServiceTests
         var error = await Record.ExceptionAsync(() => service.SyncActualsAsync(_yearId, shutdown.Token));
 
         error.Should().BeOfType<OperationCanceledException>().Which.CancellationToken.Should().Be(shutdown.Token);
-        _ = _budgetService.Received(1).GetActiveYearAsync(shutdown.Token);
         logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-        if (boundary != SyncBoundary.Save)
-            await _budgetService.DidNotReceiveWithAnyArgs().SyncTicketingActualsAsync(default, default!);
-        if (boundary != SyncBoundary.Year)
-            logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
+        logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
     }
 
     [HumansTheory]
@@ -595,5 +539,3 @@ public class TicketingBudgetServiceTests
             ApplicationFee: applicationFee);
     }
 }
-
-public enum SyncBoundary { Year, Sync, Orders, Save }

@@ -23,10 +23,11 @@ async function overview() {
         addSource() {}, addLayer: layer => { layers[layer.id] = layer; }, getLayer: id => layers[id],
         setLayoutProperty: (id, name, value) => { (layers[id].layout ??= {})[name] = value; },
     };
+    const page = {};
     const context = {
         CONFIG: { EVENT_ID: 'event-1', MAP_BOUNDS: [], ESRI_TILES: [] },
-        document: { documentElement: {}, getElementById: id => buttons[id] },
-        getComputedStyle: () => ({ getPropertyValue: () => '' }),
+        document: { documentElement: {}, getElementById: id => id === 'map-page' ? page : buttons[id] },
+        getComputedStyle: element => ({ getPropertyValue: () => element === page ? '#123456' : '' }),
         maplibregl: { Map: function () { return map; } },
         initMeasure() {}, wireMeasureButtons: () => buttons['measure-btn'].addEventListener('click', () => measureClicks++),
         addOfficialZonesLayers() {}, SOUND_ZONE_FILL_EXPR: [], SOUND_ZONE_LINE_EXPR: [],
@@ -111,4 +112,9 @@ test('an overview without limits keeps only that toggle disabled', async () => {
     const ui = await overview(); await ui.state({ campPolygons: [] }); await ui.containers();
     assert.equal(ui.buttons['toggle-camp-limits'].disabled, true);
     assert.equal(ui.buttons['toggle-containers'].disabled, false);
+});
+
+test('overview container fill uses its page theme', async () => {
+    const ui = await overview(); await ui.state(); await ui.containers();
+    assert.equal(ui.layers['containers-fill'].paint['fill-color'], '#123456');
 });

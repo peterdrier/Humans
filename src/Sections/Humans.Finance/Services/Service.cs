@@ -1304,7 +1304,7 @@ internal sealed class Service(
 
     /// <summary>The bound contact, the ones their reports name, and any same-named creditor-range contact bound to
     /// nobody else: the race created a second contact for some members.</summary>
-    internal static Dictionary<Guid, IReadOnlySet<string>> MemberContacts(
+    private static Dictionary<Guid, IReadOnlySet<string>> MemberContacts(
         IReadOnlyList<ExpenseHoldedBooking> bookings, IReadOnlyList<HoldedCreditorContact> bindings,
         IReadOnlyDictionary<string, HoldedContactDto> contactById) =>
         HoldedDuplicateMatcher.MemberContacts(
@@ -3043,7 +3043,7 @@ internal sealed class Service(
     }
 
     /// <summary>Approved and still owing. A draft books nothing to the ledger, so paying one posts against nothing.</summary>
-    internal static List<HoldedPurchaseDocInfo> OpenDocs(
+    private static List<HoldedPurchaseDocInfo> OpenDocs(
         IReadOnlyList<HoldedPurchaseDocInfo> docs) =>
         [.. docs.Where(d => d.IsApproved && d.PaymentsPending > 0m)];
 
@@ -3080,7 +3080,7 @@ internal sealed class Service(
 
     /// <summary>A withdrawn transfer was cancelled at the bank, so no line pays it and no file total includes it. Every
     /// pairing path reads through this.</summary>
-    internal static List<SepaPayoutTransferRow> Live(IEnumerable<SepaPayoutTransferRow> rows) =>
+    private static List<SepaPayoutTransferRow> Live(IEnumerable<SepaPayoutTransferRow> rows) =>
         [.. rows.Where(r => !r.IsWithdrawn)];
 
     /// <summary>Any account when the line names none (Sabadell drops the remittance text). More than one is ambiguous.

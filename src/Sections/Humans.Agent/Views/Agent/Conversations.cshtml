@@ -33,9 +33,9 @@
 else
 {
     Func<AgentConversationListSnapshot, IHtmlContent> startedCell =
-        @<text><span class="text-nowrap">@item.StartedAt.ToInvariantTimestamp()</span></text>;
+        @<text><span class="text-nowrap">@item.StartedAt.ToDateTime()</span></text>;
     Func<AgentConversationListSnapshot, IHtmlContent> lastMessageCell =
-        @<text><span class="text-nowrap">@item.LastMessageAt.ToInvariantTimestamp()</span></text>;
+        @<text><span class="text-nowrap">@item.LastMessageAt.ToDateTime()</span></text>;
     // Non-admins get the user-facing transcript; admins keep the token/tool-call diagnostic view.
     Func<AgentConversationListSnapshot, IHtmlContent> viewCell = Model.IsAdminView
         ? @<text><a asp-action="ConversationDetail" asp-route-id="@item.Id">View</a></text>

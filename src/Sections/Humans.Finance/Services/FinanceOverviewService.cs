@@ -508,7 +508,7 @@ internal sealed class FinanceOverviewService(
     }
 
     /// <summary>The 20th of the month after the quarter; Q4's 303 has until 30 January.</summary>
-    internal static LocalDate DueDate(string model, int year, int quarter) => quarter == 4
+    private static LocalDate DueDate(string model, int year, int quarter) => quarter == 4
         ? new LocalDate(year + 1, 1, string.Equals(model, "303", StringComparison.Ordinal) ? 30 : 20)
         : new LocalDate(year, quarter * 3 + 1, 20);
 

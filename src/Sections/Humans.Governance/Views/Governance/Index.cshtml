@@ -104,7 +104,7 @@
         {
             var pastTable = TableModel.For(Model.PastAssemblies)
                 .Link(Localizer["Governance_Assembly_Date"].Value,
-                    p => $"{p.StartsAt.ToDate(orgZone)} · {p.StartsAt.ToTime(orgZone)}",
+                    p => p.StartsAt.ToDateTime(orgZone),
                     p => Url.Action("Assembly", "Governance", new { assemblyId = p.Id }),
                     o => o.NoSort().Css("text-nowrap").Phone(PhonePriority.Primary))
                 .Link("", p => p.ResultsAt is null ? null : Localizer["Governance_Votes_ResultsHeading"].Value,

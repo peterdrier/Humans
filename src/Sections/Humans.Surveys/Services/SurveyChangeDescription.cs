@@ -21,24 +21,7 @@ internal static class SurveyChangeDescription
         if (!existing.InvitationEmailMessage.Equals(updated.InvitationEmailMessage)) changes.Add("invitation message");
         if (!string.Equals(existing.DefaultCulture, updated.DefaultCulture, StringComparison.OrdinalIgnoreCase))
             changes.Add($"default culture ({existing.DefaultCulture} → {updated.DefaultCulture})");
-        if (existing.AllowAnonymous != updated.AllowAnonymous)
-            changes.Add(updated.AllowAnonymous ? "anonymous responses enabled" : "anonymous responses disabled");
-        if ((existing.IsAsociadoVote == true) != (updated.IsAsociadoVote == true))
-            changes.Add(updated.IsAsociadoVote == true ? "Asociado vote enabled" : "Asociado vote disabled");
-        if (existing.OpensAt != updated.OpensAt) changes.Add("opens-at");
-        if (existing.ClosesAt != updated.ClosesAt) changes.Add("closes-at");
-        if (existing.AudienceType != updated.AudienceType)
-            changes.Add($"audience ({existing.AudienceType?.ToString() ?? "none"} → {updated.AudienceType?.ToString() ?? "none"})");
-        else if (existing.AudienceTeamId != updated.AudienceTeamId || existing.AudienceLoggedInSince != updated.AudienceLoggedInSince)
-            changes.Add("audience");
-        if (!string.Equals(existing.PublicSlug, updated.PublicSlug, StringComparison.Ordinal))
-            changes.Add(existing.PublicSlug is null ? "public slug set"
-                : updated.PublicSlug is null ? "public slug removed"
-                : "public slug changed");
-        if (existing.OwnerId != updated.OwnerId)
-            changes.Add(updated.OwnerId is null ? "made for no work group" : $"made for work group {updated.OwnerId}");
-        if ((existing.ShareResults == true) != (updated.ShareResults == true))
-            changes.Add(updated.ShareResults == true ? "results shared when closed" : "results not shared");
+        AppendPublicationChanges(existing, updated, changes);
 
         var oldQuestions = existing.Questions.ToDictionary(q => q.Id);
         var newQuestions = updated.Questions.ToDictionary(q => q.Id);
@@ -70,6 +53,29 @@ internal static class SurveyChangeDescription
         if (edited > 0) changes.Add($"{edited} question(s) edited");
 
         return changes.Count == 0 ? "Updated survey" : $"Updated survey: {string.Join(", ", changes)}";
+    }
+
+    private static void AppendPublicationChanges(Survey existing, Survey updated, List<string> changes)
+    {
+        if (existing.AllowAnonymous != updated.AllowAnonymous)
+            changes.Add(updated.AllowAnonymous ? "anonymous responses enabled" : "anonymous responses disabled");
+        if ((existing.IsAsociadoVote == true) != (updated.IsAsociadoVote == true))
+            changes.Add(updated.IsAsociadoVote == true ? "Asociado vote enabled" : "Asociado vote disabled");
+        if (existing.OpensAt != updated.OpensAt) changes.Add("opens-at");
+        if (existing.ClosesAt != updated.ClosesAt) changes.Add("closes-at");
+        if (existing.AudienceType != updated.AudienceType)
+            changes.Add($"audience ({existing.AudienceType?.ToString() ?? "none"} → {updated.AudienceType?.ToString() ?? "none"})");
+        else if (existing.AudienceTeamId != updated.AudienceTeamId || existing.AudienceLoggedInSince != updated.AudienceLoggedInSince)
+            changes.Add("audience");
+        if (!string.Equals(existing.PublicSlug, updated.PublicSlug, StringComparison.Ordinal))
+            changes.Add(existing.PublicSlug is null ? "public slug set"
+                : updated.PublicSlug is null ? "public slug removed"
+                : "public slug changed");
+        if (existing.OwnerId != updated.OwnerId)
+            changes.Add(updated.OwnerId is null ? "made for no work group" : $"made for work group {updated.OwnerId}");
+        if ((existing.ShareResults == true) != (updated.ShareResults == true))
+            changes.Add(updated.ShareResults == true ? "results shared when closed" : "results not shared");
+
     }
 
     private static bool QuestionChanged(SurveyQuestion old, SurveyQuestion updated) =>

@@ -6,7 +6,7 @@ import { parseLimitZoneGeom } from './geometry.js';
 import { DRAW_STYLES, generateRainbowPattern, generateCrosshatchPattern, generateDashedHorizontalPattern, renderMap } from './layers.js';
 import {
     onCampPolygonClick, exitEditMode, onDrawChange, onDrawRender, onDrawDelete,
-    setEditingControlsVisible, updateAddControls,
+    setEditingControlsVisible, updateAddControls, updateSaveButton,
 } from './edit.js';
 import { initSignalR } from './signalr.js';
 import { MarqueeDirectSelectMode } from './marquee-direct-select.js';

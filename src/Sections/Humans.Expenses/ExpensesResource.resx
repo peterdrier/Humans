@@ -350,4 +350,5 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>This goes to the accountant with the booking. Say what was paid for, when, and why there is no receipt.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>No receipt: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Say why there is no receipt.</value></data>
+  <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
 </root>

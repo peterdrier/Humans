@@ -337,4 +337,5 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Das geht mit der Buchung an die Buchhaltung. Gib an, was wann bezahlt wurde und warum es keinen Beleg gibt.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Kein Beleg: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Gib an, warum es keinen Beleg gibt.</value></data>
+  <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
 </root>

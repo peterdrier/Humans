@@ -64,7 +64,7 @@ internal static class StripeLedgerRecon
 
     /// <summary>Every month either side holds, summed in order; the year's months are returned with the running
     /// difference carried in from before.</summary>
-    internal static (decimal Opening, List<StripeReconMonthVm> Months) Months(
+    private static (decimal Opening, List<StripeReconMonthVm> Months) Months(
         int year, IReadOnlyList<StripeMonthActivity> stripe, IReadOnlyList<HoldedLedgerLineInfo> lines,
         DateTimeZone zone)
     {

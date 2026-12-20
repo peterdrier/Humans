@@ -44,20 +44,7 @@ internal static class StatementLedger
             if (entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
                 issues.Add(new("Different Holded entries share this journal number. Verify the source lines.", Entry: number));
 
-            var kind = identified;
-            if (CanReset(kind, net, entry) && closing.Values.Any(v => v != 0m))
-            {
-                if (day.Month == 12 && day.Day == 31 && CheckBoundary(closing, entry, true, null))
-                {
-                    kind = EntryKind.Closing;
-                    issues.Add(new("Unlabelled entry clears every balance. Treated as year-end closing. Verify in Holded.", Entry: number));
-                }
-                else if (day.DayOfYear == 1 && lastYear < day.Year && CheckBoundary(closing, entry, false, null))
-                {
-                    kind = EntryKind.Opening;
-                    issues.Add(new("Unlabelled entry repeats the previous book. Treated as opening. Verify in Holded.", Entry: number));
-                }
-            }
+            var kind = IdentifyBoundary(identified, entry, day, closing, lastYear, issues);
             if (lastYear != day.Year)
             {
                 if (lastYear != null && kind != EntryKind.Opening)
@@ -128,6 +115,28 @@ internal static class StatementLedger
         var products = report == StatementReport.Income && from.Year == 2026 && to.Year == 2026
             ? Products(movement, chart, issues) : [];
         return new(from, to, rows, issues, products);
+    }
+
+    private static EntryKind IdentifyBoundary(
+        EntryKind kind, List<HoldedLedgerLineInfo> entry, LocalDate day,
+        Dictionary<int, decimal> closing, int? lastYear, List<StatementIssue> issues)
+    {
+        var net = entry.Sum(l => l.Credit - l.Debit);
+        var number = entry[0].EntryNumber;
+        if (CanReset(kind, net, entry) && closing.Values.Any(v => v != 0m))
+        {
+            if (day.Month == 12 && day.Day == 31 && CheckBoundary(closing, entry, true, null))
+            {
+                kind = EntryKind.Closing;
+                issues.Add(new("Unlabelled entry clears every balance. Treated as year-end closing. Verify in Holded.", Entry: number));
+            }
+            else if (day.DayOfYear == 1 && lastYear < day.Year && CheckBoundary(closing, entry, false, null))
+            {
+                kind = EntryKind.Opening;
+                issues.Add(new("Unlabelled entry repeats the previous book. Treated as opening. Verify in Holded.", Entry: number));
+            }
+        }
+        return kind;
     }
 
     private static void ResetBook(

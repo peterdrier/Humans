@@ -123,11 +123,11 @@ internal sealed partial class PleoBooking(
         : string.Equals(e.Family, "PLEO_INVOICE", StringComparison.Ordinal) ? "Suscripción Pleo / Pleo subscription"
         : Merchant(e);
 
-    internal static string DocDescription(PleoEntryInfo e) =>
+    private static string DocDescription(PleoEntryInfo e) =>
         e.AmountEur > 0m ? $"Pleo {e.Id}: devolución con tarjeta Pleo / Pleo card refund, {Merchant(e)}"
         : $"Pleo {e.Id}: pago con tarjeta Pleo / Pleo card payment, {Merchant(e)}";
 
-    internal static string? DocNotes(PleoEntryInfo e)
+    private static string? DocNotes(PleoEntryInfo e)
     {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(e.Note)) parts.Add($"Nota / note: {e.Note.Trim()}");

@@ -7,9 +7,8 @@ internal sealed class AgentDistressCheck : IAgentDistressCheck
     [
         "hurt myself", "kill myself", "suicide", "end my life",
         "hacerme daño", "matarme", "suicidio",
-        "me faire du mal", "suicide",
+        "me faire du mal", "farmi del male",
         "mir etwas antun", "selbstmord",
-        "farmi del male", "suicidio",
     ];
 
     public bool Matches(string question)

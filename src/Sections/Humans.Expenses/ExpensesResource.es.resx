@@ -337,4 +337,5 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Esto llega a la gestoría junto con el asiento. Indica qué se pagó, cuándo y por qué no hay recibo.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sin recibo: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indica por qué no hay recibo.</value></data>
+  <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
 </root>

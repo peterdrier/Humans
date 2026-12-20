@@ -472,7 +472,12 @@ internal sealed class GoogleGroupSyncService(
                         commitCt,
                         knownRejection: failure.RejectTarget && previouslyRefused);
                     if (!failure.RejectTarget)
+                    {
+                        logger.LogWarning(
+                            "Google group sync failed for {GroupKey} member {Email} - HTTP {StatusCode}: {ErrorMessage}",
+                            claim.GroupKey, member.Email, add.Error?.StatusCode, add.Error?.RawMessage);
                         return (diff, null);
+                    }
                     logger.LogWarning(
                         "Google rejected target member email {Email} while adding to Google Group {GroupKey} ({GroupId}) - HTTP {StatusCode}. " +
                         "Google error: {ErrorMessage}",
@@ -536,6 +541,9 @@ internal sealed class GoogleGroupSyncService(
                 }
                 if (deleteError is not null)
                 {
+                    logger.LogWarning(
+                        "Google group sync failed for {GroupKey} member {Email} - HTTP {StatusCode}: {ErrorMessage}",
+                        claim.GroupKey, member.Email, deleteError.StatusCode, deleteError.RawMessage);
                     return await BuildMemberMutationErrorDiffAsync(
                         claim,
                         resource,
@@ -585,11 +593,6 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct,
         bool knownRejection = false)
     {
-        logger.LogWarning(
-            "Google group sync failed for {GroupKey} member {Email}: {Error}",
-            claim.GroupKey,
-            email,
-            error);
         if (resource is not null)
             await teamResourceService.RecordResourceErrorAsync(resource.Id, error, ct);
 

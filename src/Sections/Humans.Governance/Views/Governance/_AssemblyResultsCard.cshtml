@@ -18,7 +18,7 @@
         <div class="row g-3">
             <div class="col-md order-2 order-md-1">
                 <p class="mb-2">
-                    <strong>@assembly.StartsAt.ToDate(orgZone)</strong> · @assembly.StartsAt.ToTime(orgZone) · @Localizer["Governance_Results_VotingClosed"]
+                    <strong>@assembly.StartsAt.ToDateTime(orgZone)</strong> · @Localizer["Governance_Results_VotingClosed"]
                 </p>
                 <ol class="mb-0 ps-3">
                     @foreach (var item in Model.Items)

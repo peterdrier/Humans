@@ -16,6 +16,8 @@ Conversational helper backed by Anthropic Claude. Available to any authenticated
 
 Section-doc, feature-spec and Community FAQ readers log expected GitHub API/transport failures and independent timeouts at Warning without exception objects. Unexpected failures log at Error with their original exception. Null/empty fallbacks, explicit not-found handling, cache preservation and requested cancellation are unchanged.
 
+Conversation lists and transcripts render timestamps through the shared display formatter in the viewer’s timezone and UI culture.
+
 ## Concepts
 
 - **Turn** — one question + one streamed assistant response (may include tool calls). A turn ends in an answer or in one of the outcomes in `AgentTurnOutcome`.

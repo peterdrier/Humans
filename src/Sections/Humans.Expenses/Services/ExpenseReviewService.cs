@@ -150,7 +150,7 @@ internal sealed class ExpenseReviewService(
     /// <summary>
     /// Checks the command's decision window and requires a top-level line. The caller authorizes the reviewer.
     /// </summary>
-    internal async Task<(ExpenseReportDto? Report, ExpenseLineDto? Line, ExpenseMutationResult? Refusal)>
+    private async Task<(ExpenseReportDto? Report, ExpenseLineDto? Line, ExpenseMutationResult? Refusal)>
         GetDeclinableLineAsync(
             Guid reportId, Guid lineId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses, CancellationToken ct)
     {
@@ -168,7 +168,7 @@ internal sealed class ExpenseReviewService(
         return (report, line, null);
     }
 
-    internal async Task<(decimal? Amount, ExpenseMutationResult? Refusal)> ResolveReviewCapAsync(
+    private async Task<(decimal? Amount, ExpenseMutationResult? Refusal)> ResolveReviewCapAsync(
         Guid? grantId, decimal? requestedAmount, CancellationToken ct)
     {
         if (requestedAmount is { } amount && decimal.Round(amount, 2) != amount)
@@ -301,7 +301,7 @@ internal sealed class ExpenseReviewService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> FinanceRejectCoreAsync(
+    private async Task<ExpenseMutationResult> FinanceRejectCoreAsync(
         Guid reportId, Guid actorUserId, string reason,
         CancellationToken ct = default)
     {
@@ -325,7 +325,7 @@ internal sealed class ExpenseReviewService(
         report.PreapprovalGrantId is null ? "Coordinator"
         : "Pre-approval manager";
 
-    internal async Task<ExpenseMutationResult> ApproveCoreAsync(
+    private async Task<ExpenseMutationResult> ApproveCoreAsync(
         Guid reportId, Guid actorUserId, int? overrideAccountNumber, decimal? maxAmount,
         CancellationToken ct = default)
     {

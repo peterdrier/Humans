@@ -20,9 +20,9 @@
         <dd class="col-sm-9"><vc:human user-id="@conv.UserId" link="Admin" /></dd>
     }
     <dt class="col-sm-3">@Localizer["Agent_HistoryStarted"]</dt>
-    <dd class="col-sm-9">@conv.StartedAt.ToInvariantTimestamp() UTC</dd>
+    <dd class="col-sm-9">@conv.StartedAt.ToDateTime()</dd>
     <dt class="col-sm-3">@Localizer["Agent_HistoryLastMessage"]</dt>
-    <dd class="col-sm-9">@conv.LastMessageAt.ToInvariantTimestamp() UTC</dd>
+    <dd class="col-sm-9">@conv.LastMessageAt.ToDateTime()</dd>
     <dt class="col-sm-3">@Localizer["Agent_DetailLocale"]</dt>
     <dd class="col-sm-9">@conv.Locale</dd>
     <dt class="col-sm-3">@Localizer["Agent_HistoryMessages"]</dt>
@@ -37,7 +37,7 @@
         <div class="card mb-2 @(msg.Role == AgentRole.User ? "border-primary" : "border-secondary")">
             <div class="card-header d-flex justify-content-between">
                 <span><strong>@Localizer.EnumDisplay(msg.Role)</strong></span>
-                <span class="text-muted small">@msg.CreatedAt.ToInvariantTimestamp() UTC</span>
+                <span class="text-muted small">@msg.CreatedAt.ToDateTime()</span>
             </div>
             <div class="card-body">
                 @if (msg.Role == AgentRole.Assistant)

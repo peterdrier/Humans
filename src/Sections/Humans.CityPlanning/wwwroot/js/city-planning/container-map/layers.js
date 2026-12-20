@@ -52,7 +52,7 @@ export function addBackgroundLayers(map, stateData) {
  * and updateActiveSource() to populate them.
  */
 export function addContainerLayers(map) {
-    const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const css = v => getComputedStyle(document.getElementById('map-page')).getPropertyValue(v).trim();
     const colorUnselected = css('--container-fill');
     const colorActive     = css('--container-fill-selected');
     const colorBorder     = css('--h-border-light');

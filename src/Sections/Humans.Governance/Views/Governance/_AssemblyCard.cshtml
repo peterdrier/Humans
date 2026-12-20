@@ -26,7 +26,7 @@
         <div class="row g-3">
             <div class="col-md order-2 order-md-1">
                 <p class="mb-2">
-                    <strong>@assembly.StartsAt.ToDate(orgZone)</strong> · @assembly.StartsAt.ToTime(orgZone) ·
+                    <strong>@assembly.StartsAt.ToDateTime(orgZone)</strong> ·
                     @if (assembly.MeetingUrl is { } meetingUrl)
                     {
                         <a href="@meetingUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Assembly_JoinMeeting"]</a>

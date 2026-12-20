@@ -12,7 +12,7 @@ const handler = main.slice(main.indexOf("document.getElementById('save-btn')?.ad
 const update = edit.slice(edit.indexOf('function getAreaFeature('), edit.indexOf('// --- History ---'))
     .replace('export function', 'function');
 const polygon = x => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[x, 0], [2, 0], [2, 2], [x, 0]]] }, properties: {} });
-function editor(initialFeatures = [polygon(0)]) {
+function editor(initialFeatures = [polygon(0)], toolbar = true) {
     let save;
     const requests = [], alerts = [];
     const button = { disabled: false, dataset: {}, addEventListener: (_, callback) => save = callback };
@@ -21,7 +21,7 @@ function editor(initialFeatures = [polygon(0)]) {
     state.draw = { getAll: () => ({ features: state.features }) };
     const context = {
         appState: state, CONFIG: { SAVE_FAILED: 'Localized save failure' },
-        document: { getElementById: id => id === 'save-btn' ? button : { classList: { toggle() {} } },
+        document: { getElementById: id => id === 'save-btn' ? (toolbar ? button : null) : { classList: { toggle() {} } },
             querySelector: () => ({ value: 'csrf' }) },
         turf: { area: () => 12, centroid: () => ({ geometry: { coordinates: [0, 0] } }),
             lineString: () => ({}), length: () => 1, midpoint: () => ({ properties: {} }), point: () => ({}) },
@@ -32,8 +32,12 @@ function editor(initialFeatures = [polygon(0)]) {
         fetch: (url, options) => new Promise((resolve, reject) => requests.push({ url, options, resolve, reject })),
     };
     installHumans(context); vm.createContext(context);
-    vm.runInContext(update + '\n' + handler, context);
-    return { state, button, requests, alerts, save: () => save(), update: () => vm.runInContext('updateSaveButton()', context) };
+    vm.runInContext(update, context);
+    const updateButton = context.updateSaveButton;
+    const imports = main.match(/import\s*{([^}]+)}\s*from '\.\/edit\.js'/s)[1].split(',').map(name => name.trim());
+    if (!imports.includes('updateSaveButton')) context.updateSaveButton = undefined;
+    vm.runInContext(handler, context);
+    return { state, button, requests, alerts, save: () => save(), update: () => updateButton() };
 }
 
 test('late save keeps geometry edited after the request snapshot', async () => {
@@ -107,4 +111,9 @@ test('MultiPolygon edits can save their complete geometry', async () => {
     assert.deepEqual(JSON.parse(sent.geoJson), feature);
     e.requests[0].resolve({ ok: true }); await saving;
     assert.equal(e.state.exits, 1);
+});
+
+test('read-only map updates without an editing toolbar', () => {
+    const e = editor([], false);
+    assert.doesNotThrow(() => e.update());
 });

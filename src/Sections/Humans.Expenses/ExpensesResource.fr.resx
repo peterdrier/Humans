@@ -337,4 +337,5 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Ceci part chez le comptable avec l'écriture. Indiquez ce qui a été payé, quand et pourquoi il n'y a pas de reçu.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sans reçu : {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiquez pourquoi il n'y a pas de reçu.</value></data>
+  <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} Ko)</value></data>
 </root>

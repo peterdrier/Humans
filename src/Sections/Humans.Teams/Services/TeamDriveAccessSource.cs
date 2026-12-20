@@ -23,38 +23,45 @@ internal sealed class TeamDriveAccessSource(
                 && (folderId is null || string.Equals(r.GoogleId, folderId, StringComparison.Ordinal)))
             .GroupBy(r => r.GoogleId, StringComparer.Ordinal))
         {
-            var access = new Dictionary<Guid, DrivePermissionLevel>();
-            var linkedTeams = new List<TeamLink>();
-            var memberLinks = new Dictionary<Guid, List<TeamLink>>();
-            foreach (var resource in group)
-            {
-                if (!teamsById.TryGetValue(resource.TeamId, out var team)) continue;
-                var level = resource.DrivePermissionLevel;
-                var link = new TeamLink(team.Name, team.Slug,
-                    level == DrivePermissionLevel.None ? null : level.ToString());
-                if (!linkedTeams.Any(existing => string.Equals(existing.Slug, link.Slug, StringComparison.Ordinal)))
-                    linkedTeams.Add(link);
-                if (!team.IsActive || level == DrivePermissionLevel.None) continue;
-
-                foreach (var memberTeam in new[] { team }.Concat(childrenByParent[team.Id]))
-                {
-                    var memberLink = new TeamLink(memberTeam.Name, memberTeam.Slug, level.ToString());
-                    foreach (var member in memberTeam.Members)
-                    {
-                        if (!access.TryGetValue(member.UserId, out var existingLevel) || level > existingLevel)
-                            access[member.UserId] = level;
-                        if (!memberLinks.TryGetValue(member.UserId, out var links))
-                            memberLinks[member.UserId] = links = [];
-                        var existing = links.FindIndex(l => string.Equals(l.Slug, memberLink.Slug, StringComparison.Ordinal));
-                        if (existing < 0) links.Add(memberLink);
-                        else if (Enum.TryParse<DrivePermissionLevel>(links[existing].PermissionLevel, out var oldLevel)
-                            && level > oldLevel) links[existing] = memberLink;
-                    }
-                }
-            }
-            claims[group.Key] = new(access, linkedTeams,
-                memberLinks.ToDictionary(entry => entry.Key, entry => (IReadOnlyList<TeamLink>)entry.Value));
+            claims[group.Key] = BuildClaim(group, teamsById, childrenByParent);
         }
         return claims;
+    }
+
+    private static GoogleDriveAccessClaim BuildClaim(
+        IEnumerable<GoogleResourceSnapshot> resources,
+        IReadOnlyDictionary<Guid, TeamInfo> teamsById, ILookup<Guid, TeamInfo> childrenByParent)
+    {
+        var access = new Dictionary<Guid, DrivePermissionLevel>();
+        var linkedTeams = new List<TeamLink>();
+        var memberLinks = new Dictionary<Guid, List<TeamLink>>();
+        foreach (var resource in resources)
+        {
+            if (!teamsById.TryGetValue(resource.TeamId, out var team)) continue;
+            var level = resource.DrivePermissionLevel;
+            var link = new TeamLink(team.Name, team.Slug,
+                level == DrivePermissionLevel.None ? null : level.ToString());
+            if (!linkedTeams.Any(existing => string.Equals(existing.Slug, link.Slug, StringComparison.Ordinal)))
+                linkedTeams.Add(link);
+            if (!team.IsActive || level == DrivePermissionLevel.None) continue;
+
+            foreach (var memberTeam in new[] { team }.Concat(childrenByParent[team.Id]))
+            {
+                var memberLink = new TeamLink(memberTeam.Name, memberTeam.Slug, level.ToString());
+                foreach (var member in memberTeam.Members)
+                {
+                    if (!access.TryGetValue(member.UserId, out var existingLevel) || level > existingLevel)
+                        access[member.UserId] = level;
+                    if (!memberLinks.TryGetValue(member.UserId, out var links))
+                        memberLinks[member.UserId] = links = [];
+                    var existing = links.FindIndex(l => string.Equals(l.Slug, memberLink.Slug, StringComparison.Ordinal));
+                    if (existing < 0) links.Add(memberLink);
+                    else if (Enum.TryParse<DrivePermissionLevel>(links[existing].PermissionLevel, out var oldLevel)
+                        && level > oldLevel) links[existing] = memberLink;
+                }
+            }
+        }
+        return new(access, linkedTeams,
+            memberLinks.ToDictionary(entry => entry.Key, entry => (IReadOnlyList<TeamLink>)entry.Value));
     }
 }

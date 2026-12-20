@@ -106,7 +106,7 @@
                                    class="text-decoration-none" target="_blank">
                                     <i class="fa-solid fa-paperclip me-1"></i>@line.Attachment.OriginalFileName
                                 </a>
-                                <span class="text-muted small">(@(line.Attachment.SizeBytes / 1024) KB)</span>
+                                <span class="text-muted small">@Localizer["Expenses_AttachmentSize", line.Attachment.SizeBytes / 1024]</span>
                                 @if (Model.CanEditLines)
                                 {
                                     <form asp-action="RemoveAttachment" asp-route-id="@r.Id" asp-route-lineId="@line.Id" method="post" class="mt-2">
