@@ -263,14 +263,14 @@ The three booking POSTs start the booking off the request (`SepaBookingRunner`) 
 
 ### MCP tools (`Mcp/`)
 
-Read only, from the local mirrors (no Holded, Stripe or Pleo call); booking stays on the pages. For everyone who reads the pages (`FinancePolicies.Read` on `PleoEntriesTool` and `FinanceTool`). Money is signed EUR text with two decimals, dates `YYYY-MM-DD`; every money list ends in a `TOTAL` row over the rows shown. IBANs are masked and free text goes through `IbanFormatter.MaskAllIn`. A member is named by burner name only: no legal name (the Holded contact's name), email, phone, address or tax code is returned.
+Read only, from the local mirrors (no Holded, Stripe or Pleo call); booking stays on the pages. For everyone who reads the pages (`FinancePolicies.Read` on `PleoEntriesTool` and `FinanceTool`). Money is signed EUR text with two decimals, dates `YYYY-MM-DD`; every money list ends in a `TOTAL` row over the rows shown. IBANs are masked and free text goes through `IbanFormatter.MaskAllIn`. A member is named by burner name and, where the page shows it, the Holded contact's legal name (Peter, 2026-12-20: the close compares against the bank); no email, phone, address or tax code is returned.
 
 | Tool | Shows |
 |------|-------|
 | `pleo_entries` | `/Finance/Pleo` per entry for an org-zone year (`status` booked, not_booked, top_up), with the all-time wallet, 57200003 balance, the page's Difference (wallet less Holded), the not-booked sum and `Unexplained` (Difference less not booked, 0.00 when they tie). `Error` is only the current or last run's, held in memory |
-| `sepa_transfers` | `GetSepaTransfersAsync` rows generated in an org-zone year: the member's burner name, booked, withdrawn or open, bank line, reconcile state, why not bookable |
+| `sepa_transfers` | `GetSepaTransfersAsync` rows generated in an org-zone year: the member's burner name and the payee's legal name, booked, withdrawn or open, bank line, reconcile state, why not bookable |
 | `expense_recon` | `GetExpenseReconAsync`: its totals, problem lines only, orphans, and members without their nested lists |
-| `creditor_ledger` | `GetCreditorLedgerAsync` for one account, optionally narrowed to an org-zone year; of the contact only the masked IBAN |
+| `creditor_ledger` | `GetCreditorLedgerAsync` for one account, optionally narrowed to an org-zone year; of the contact only the name and the masked IBAN |
 
 ## Actors & Roles
 
@@ -413,7 +413,7 @@ Read only, from the local mirrors (no Holded, Stripe or Pleo call); booking stay
 - Finance **cannot** read or write Budget tables directly, and **cannot write Budget data at all**: its only Budget dependency is the read contract `IBudgetService`.
 - Finance **cannot** write the purchase-document mirror; it only triggers the Holded section's sync.
 - Board **cannot** start a Pleo booking (`FinancePolicies.Manage`).
-- The Finance MCP tools **cannot** write or call Holded, Stripe or Pleo, and **cannot** return a member's legal name.
+- The Finance MCP tools **cannot** write or call Holded, Stripe or Pleo, and **cannot** return a member's email, phone, address or tax code.
 - Finance **cannot** write Pleo: it reads `IPleoService` only, and Pleo never references Holded.
 - Finance **cannot** read Expenses tables: what it needs for the duplicate check and the reconciliation (the lines and the values the push writes) comes through `IExpenseHoldedBookingService` as DTOs.
 - The expense reconciliation **cannot** call Holded or write anything: page, backdoor route, nightly job and Creditors banner all read local mirrors.

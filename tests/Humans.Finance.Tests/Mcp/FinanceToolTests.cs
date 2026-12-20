@@ -60,7 +60,7 @@ public sealed class FinanceToolTests
     }
 
     [HumansFact]
-    public async Task SepaTransfers_Payee_IsBurnerNameOnly()
+    public async Task SepaTransfers_Payee_ShowsBurnerNameWithLegalName()
     {
         _finance.GetSepaTransfersAsync(default).ReturnsForAnyArgs(([
             Transfer("f1", 40000001, 10m, Instant.FromUtc(2026, 5, 1, 9, 0)),
@@ -69,7 +69,7 @@ public sealed class FinanceToolTests
         var view = await CreateTool().SepaTransfersAsync(ct: TestContext.Current.CancellationToken);
 
         view.Transfers[0].Member.Should().Be("Sparkle");
-        JsonSerializer.Serialize(view).Should().NotContain("Ana Legal");
+        view.Transfers[0].Payee.Should().Be("Ana Legal");
     }
 
     [HumansFact]
@@ -113,7 +113,7 @@ public sealed class FinanceToolTests
     }
 
     [HumansFact]
-    public async Task CreditorLedger_ContactDetails_ShowsMaskedIbanOnly()
+    public async Task CreditorLedger_ContactDetails_ShowsNameWithMaskedIban()
     {
         _finance.GetCreditorLedgerAsync(40000001, Arg.Any<CancellationToken>()).Returns(new CreditorLedger(
             40000001, -30m, 30m,
@@ -126,7 +126,9 @@ public sealed class FinanceToolTests
         var view = await CreateTool().CreditorLedgerAsync(40000001, ct: TestContext.Current.CancellationToken);
 
         var json = JsonSerializer.Serialize(view);
-        json.Should().NotContain(Iban).And.NotContain("Ana").And.NotContain("ana@example.org").And.NotContain("Calle");
+        json.Should().NotContain(Iban).And.NotContain("Ana Trade").And.NotContain("ana@example.org")
+            .And.NotContain("600").And.NotContain("X1").And.NotContain("Calle");
+        view.Contact.Should().Be("Ana Legal");
         view.Iban.Should().Be("ES91****332");
         view.Lines[0].Description.Should().Be("Refund to ES91****332");
     }
