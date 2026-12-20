@@ -1060,10 +1060,10 @@
     <value>Mijn diensten</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>plek</value>
+    <value>{0} plek</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>plekken</value>
+    <value>{0} plekken</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Doe mee</value>

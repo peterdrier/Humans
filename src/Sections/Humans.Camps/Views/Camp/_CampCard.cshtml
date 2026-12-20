@@ -4,15 +4,17 @@
     <div class="card h-100">
         @if (!string.IsNullOrEmpty(Model.ImageUrl))
         {
-            <img src="@Model.ImageUrl" class="card-img-top object-fit-cover" alt="@Model.Name"
-                 height="200" />
+            <div class="ratio ratio-16x9">
+                <img src="@Model.ImageUrl" class="card-img-top object-fit-cover" alt="@Model.Name" />
+            </div>
         }
         else
         {
-            <div class="d-flex flex-column align-items-center justify-content-center text-muted border-bottom"
-                 style="height: 200px;">
-                <i class="fa-solid fa-camera mb-2"></i>
-                <small>@Localizer["Camps_Card_NeedsPhoto"]</small>
+            <div class="ratio ratio-16x9 text-muted border-bottom">
+                <div class="d-flex flex-column align-items-center justify-content-center">
+                    <i class="fa-solid fa-camera mb-2"></i>
+                    <small>@Localizer["Camps_Card_NeedsPhoto"]</small>
+                </div>
             </div>
         }
         <div class="card-body d-flex flex-column">

@@ -33,7 +33,8 @@
             <span class="badge bg-secondary">@Model.Ready.Count ready · @Model.ReadyAmount.ToEuro()</span>
             @if (Model.BlockedCount > 0)
             {
-                <span class="badge bg-warning text-dark">@Model.BlockedCount blocked · @Model.BlockedAmount.ToEuro()</span>
+                <span class="badge bg-warning text-dark">@Model.BlockedCount blocked</span>
+                <span class="small">@Model.BlockedAmount.ToEuro()</span>
             }
         </div>
         <div class="small text-muted">Months closed through @(Model.LastClosedMonth?.ToInvariantYearMonth() ?? "—")</div>

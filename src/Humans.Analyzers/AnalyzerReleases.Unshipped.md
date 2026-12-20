@@ -48,7 +48,7 @@ HUM0055 | Humans.Architecture   | Error    | A view uses a Bootstrap Icons class
 HUM0056 | Humans.Architecture   | Error    | A view calls Markdig.Markdown.ToHtml or constructs HtmlSanitizer instead of @Html.SanitizedMarkdown(...); analyzes Razor-generated code mapped to a .cshtml line
 HUM0057 | Humans.Architecture   | Error    | <, >, <= or >= on an enum inside a lambda converted to an expression tree; enums are stored as strings, so SQL compares names, not order
 HUM0058 | Humans.ScreenRules     | Info     | Screen rule R76: hand-picked styling in a view (style=, fs-*, fa-2x+, display-* off a heading, hard colours, hex in a view's CSS); reads the .cshtml text
-HUM0059 | Humans.ScreenRules     | Info     | Screen rule R59: raw coloured Bootstrap badge instead of <status-badge>, an amber count that asks for action excepted; reads the .cshtml text
+HUM0059 | Humans.ScreenRules     | Info     | Screen rule R59: raw coloured Bootstrap badge instead of <status-badge>, an amber or red count that asks for action excepted; reads the .cshtml text
 HUM0060 | Humans.ScreenRules     | Info     | Screen rule R53: hand-written <table> instead of _Table, nested, rowspan and marked tables excepted; reads the .cshtml text
 HUM0061 | Humans.ScreenRules     | Info     | Screen rule R11: bare <h1> instead of <page-header> or <page-hero>, or a second <page-header> in one view; reads the .cshtml text
 HUM0062 | Humans.ScreenRules     | Info     | Screen rule R19: hand-rolled breadcrumb outside the Breadcrumb component; reads the .cshtml text

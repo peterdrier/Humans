@@ -102,9 +102,12 @@
     <h2 class="h5">Published rotas per team</h2>
     @{
         Func<TeamPublishedRow, IHtmlContent> publishedCell = @<text>
-            <span class="badge @(item.Published == item.Total ? "text-bg-success" : "text-bg-warning")">
-                @item.Published of @item.Total
-            </span>
+            <span class="small">@item.Published of @item.Total</span>
+            @if (item.Published < item.Total)
+            {
+                var unpublishedCount = item.Total - item.Published;
+                <span class="badge bg-warning text-dark ms-1">@unpublishedCount unpublished</span>
+            }
         </text>;
         var teamsTable = TableModel.For(Model.Teams)
             .Column("Team", t => t.TeamName)

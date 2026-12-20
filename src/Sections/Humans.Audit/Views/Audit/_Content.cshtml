@@ -39,7 +39,8 @@
                 @action.QuickFilter
                 @if (action.Alert && Model.AlertCount(action) > 0)
                 {
-                    <span class="badge bg-danger ms-1">@Model.AlertCount(action)</span>
+                    var alertCount = Model.AlertCount(action);
+                    <span class="badge bg-warning text-dark ms-1">@alertCount</span>
                 }
             </a>
         }

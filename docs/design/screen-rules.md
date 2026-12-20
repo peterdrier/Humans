@@ -209,8 +209,9 @@ up this table as checks get built.
 - R59. A state is a `<status-badge>` with a word. Status is never shown by colour alone. `lint` `look` `read`
 - R60. A tone means the same thing everywhere: sage for done and good, amber for needs attention, rust for failed
   or rejected, plain for not started. Categories, types, counts and the sign of an amount are not coloured, except
-  a count that asks for action (pending, gaps, unmatched, failed, overdue): it may be amber, as
-  `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`. `lint` `look`
+  a count that asks for action: it may be amber (pending, gaps, unmatched, overdue), as
+  `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`, or red when it reports a failure or something
+  urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 

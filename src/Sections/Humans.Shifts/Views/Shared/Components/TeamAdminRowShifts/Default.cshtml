@@ -5,12 +5,12 @@
     @if ((await AuthService.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded)
     {
         <a asp-controller="ShiftAdmin" asp-action="Index" asp-route-slug="@Model.Slug">
-            <span class="badge bg-warning">@Model.PendingCount</span>
+            <span class="badge bg-warning text-dark">@Model.PendingCount</span>
         </a>
     }
     else
     {
-        <span class="badge bg-warning">@Model.PendingCount</span>
+        <span class="badge bg-warning text-dark">@Model.PendingCount</span>
     }
 }
 else

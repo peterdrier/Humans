@@ -10,16 +10,16 @@
     <strong>@Localizer["Development_Total", Model.TotalKeys, Model.Sets.Count]</strong>
     @foreach (var lang in Model.Languages)
     {
-        var missing = Model.Sets.Sum(s => s.Gallery.MissingByLanguage[lang]);
+        var missingCount = Model.Sets.Sum(s => s.Gallery.MissingByLanguage[lang]);
         <span>
             <code>@lang</code>
-            @if (missing == 0)
+            @if (missingCount == 0)
             {
                 <status-badge value="@TranslationState.Complete" text="@Localizer["Development_Complete"].Value" />
             }
             else
             {
-                <span class="badge bg-warning text-dark">@Localizer["Development_Missing", missing]</span>
+                <span class="badge bg-warning text-dark">@Localizer["Development_Missing", missingCount]</span>
             }
         </span>
     }

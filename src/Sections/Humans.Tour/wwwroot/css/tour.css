@@ -113,6 +113,7 @@ body.tour-body {
 .tour-hero-slide {
     position: absolute;
     inset: 0;
+    background-image: var(--bg);
     background-size: cover;
     background-position: center;
     opacity: 0;
@@ -416,7 +417,7 @@ body.tour-body {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 1rem;
-    margin-top: 2rem;
+    margin: 2rem 0;
 }
 
 .tour-eng-grid > div {
@@ -432,6 +433,8 @@ body.tour-body {
 .tour-close { text-align: center; padding: 6rem 0; }
 
 .tour-close h2 { margin-bottom: 0.8rem; }
+
+.tour-close .tour-section-lead { margin: 0 auto; }
 
 .tour-close .tour-hero-annotation { color: var(--tour-accent); }
 

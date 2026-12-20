@@ -20,10 +20,10 @@
         <span class="text-muted small">@Localizer["Shifts_ShiftDash_Heatmap_Subtitle"]</span>
     </div>
     <div class="table-responsive">
-        <table class="table table-sm table-bordered mb-0" style="table-layout: fixed;">
+        <table class="table table-sm table-bordered mb-0">
             <thead class="table-light">
                 <tr>
-                    <th style="min-width: 360px; width: 360px; position: sticky; left: 0; background: var(--bs-table-bg); z-index: 2;">@Localizer["Shifts_ShiftDash_Heatmap_Col_Team"]</th>
+                    <th class="position-sticky start-0 z-2 text-nowrap">@Localizer["Shifts_ShiftDash_Heatmap_Col_Team"]</th>
                     @foreach (var day in Model.Days)
                     {
                         <th class="text-center small">
@@ -37,7 +37,7 @@
                 @foreach (var row in Model.Rotas)
                 {
                     <tr>
-                        <td style="min-width: 360px; width: 360px; position: sticky; left: 0; background: var(--bs-body-bg); z-index: 1; font-size: 0.875rem; white-space: nowrap;">
+                        <td class="position-sticky start-0 z-1 small text-nowrap">
                             @if (!string.Equals(row.DepartmentName, row.RotaName, StringComparison.Ordinal))
                             {
                                 <div class="text-muted small">@row.DepartmentName</div>

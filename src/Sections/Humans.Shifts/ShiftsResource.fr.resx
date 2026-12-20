@@ -1059,10 +1059,10 @@
     <value>Mes créneaux</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>place</value>
+    <value>{0} place</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>places</value>
+    <value>{0} places</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Participe</value>

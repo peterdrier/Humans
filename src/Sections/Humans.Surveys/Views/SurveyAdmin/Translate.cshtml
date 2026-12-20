@@ -55,15 +55,15 @@
         <div asp-validation-summary="All" class="alert alert-danger" role="alert" hidden="@ViewData.ModelState.IsValid"></div>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <nav class="nav nav-pills flex-wrap gap-1" aria-label="@Localizer["Surveys_Translate_Languages"]">
-                @foreach (var (culture, missing) in Model.Cultures)
+                @foreach (var (culture, missingCount) in Model.Cultures)
                 {
                     var active = string.Equals(culture, Model.Culture, StringComparison.OrdinalIgnoreCase);
                     <a asp-controller="SurveyAdmin" asp-action="Translate" asp-route-id="@Model.Id" asp-route-culture="@culture"
                        class="nav-link py-1 px-2 @(active ? "active" : "")" aria-current="@(active ? "page" : null)">
                         @culture.ToDisplayLanguageName()
-                        @if (missing > 0)
+                        @if (missingCount > 0)
                         {
-                            <span class="badge text-bg-warning ms-1">@missing<span class="visually-hidden"> @Localizer["Surveys_Translate_Missing"]</span></span>
+                            <span class="badge bg-warning text-dark ms-1">@missingCount</span><span class="visually-hidden"> @Localizer["Surveys_Translate_Missing"]</span>
                         }
                     </a>
                 }

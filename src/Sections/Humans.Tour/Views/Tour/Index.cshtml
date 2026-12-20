@@ -6,7 +6,7 @@
 
 <section class="tour-hero">
     <div class="tour-hero-slideshow">
-        <div class="tour-hero-slide active" style="background-image: url('/_content/Humans.Tour/img/hero-10.webp')"></div>
+        <div class="tour-hero-slide active" style="--bg: url('/_content/Humans.Tour/img/hero-10.webp')"></div>
         <div class="tour-hero-slide" data-bg="/_content/Humans.Tour/img/hero-3.webp"></div>
         <div class="tour-hero-slide" data-bg="/_content/Humans.Tour/img/hero-13.webp"></div>
     </div>
@@ -15,10 +15,10 @@
     <div class="tour-hero-grain" aria-hidden="true"></div>
     <div class="tour-hero-ghost" aria-hidden="true">HUMANS</div>
     <canvas class="tour-hero-dust" id="tour-dust-canvas" aria-hidden="true"></canvas>
-    <div class="tour-hero-content">
+    <page-hero class="tour-hero-content">
         <p class="tour-hero-tag">Free &amp; open source &middot; built by burners, for burns</p>
         <span class="tour-hero-annotation" aria-hidden="true">goodbye, drawer full of spreadsheets</span>
-        <h1>What is Humans? Your whole burn, in one place.</h1>
+        <page-hero-title>What is Humans? Your whole burn, in one place.</page-hero-title>
         <p class="tour-hero-lead">
             Humans is the membership platform that runs Nobodies Collective, the Spanish nonprofit
             behind the Elsewhere burn. It manages the full lifecycle of a burn organization —
@@ -29,7 +29,7 @@
             <a class="tour-btn tour-btn--solid" href="#people">See what's inside &darr;</a>
             <a class="tour-btn tour-btn--ghost" href="/About">The engineering story</a>
         </div>
-    </div>
+    </page-hero>
     <div class="tour-hero-stats">
         <div class="tour-hero-stats-inner">
             <div class="tour-stat"><strong>2000+</strong><span>humans</span></div>
@@ -306,7 +306,7 @@
             <div><strong>Reviewed before it lands</strong><span>Every change is a pull request with automated review and its own preview deployment on a copy of the QA database.</span></div>
             <div><strong>Built for agents</strong><span>Humans runs its own MCP server, so AI agents can work with it directly.</span></div>
         </div>
-        <p class="anim anim-fade-up" style="margin-top: 2rem;">
+        <p class="anim anim-fade-up">
             Curious how it's built — and how well? <a href="/About">Read the engineering story</a>.
         </p>
     </div>
@@ -316,7 +316,7 @@
     <div class="tour-container anim anim-fade-up">
         <span class="tour-hero-annotation" aria-hidden="true">yes, it runs a real burn</span>
         <h2>Bring Humans to your burn.</h2>
-        <p class="tour-section-lead" style="margin: 0 auto;">
+        <p class="tour-section-lead">
             We built this for ourselves and we would love for it to run your burn too.
             Write to us — we are volunteers, we get it.
         </p>

@@ -127,6 +127,7 @@ else
 
     <div class="card">
         <div class="table-responsive">
+            @* screen-rules: hand-written table (the filter script hides rows and section headings) *@
             <table class="table table-sm mb-0 config-ledger" id="configLedger">
                 <colgroup>
                     <col class="config-col-key" />
@@ -145,8 +146,8 @@ else
                     {
                         var groupItems = group.OrderBy(i => i.Key, StringComparer.OrdinalIgnoreCase).ToList();
                         var groupSet = groupItems.Count(i => i.IsSet);
-                        var groupCriticalMissing = groupItems.Count(i => string.Equals(i.Importance, "critical", StringComparison.Ordinal) && !i.IsSet);
-                        var groupRecommendedMissing = groupItems.Count(i => string.Equals(i.Importance, "recommended", StringComparison.Ordinal) && !i.IsSet);
+                        var groupCriticalMissingCount = groupItems.Count(i => string.Equals(i.Importance, "critical", StringComparison.Ordinal) && !i.IsSet);
+                        var groupRecommendedMissingCount = groupItems.Count(i => string.Equals(i.Importance, "recommended", StringComparison.Ordinal) && !i.IsSet);
                         var allSet = groupSet == groupItems.Count;
 
                         <tr class="config-section-row" data-section="@group.Key">
@@ -154,13 +155,13 @@ else
                                 <div class="config-section-inner">
                                     <span class="config-section-title">@group.Key</span>
                                     <span class="config-section-meta">
-                                        @if (groupCriticalMissing > 0)
+                                        @if (groupCriticalMissingCount > 0)
                                         {
-                                            <span class="badge bg-danger">@groupCriticalMissing critical missing</span>
+                                            <span class="badge bg-danger">@groupCriticalMissingCount critical missing</span>
                                         }
-                                        @if (groupRecommendedMissing > 0)
+                                        @if (groupRecommendedMissingCount > 0)
                                         {
-                                            <span class="badge bg-warning">@groupRecommendedMissing recommended missing</span>
+                                            <span class="badge bg-warning text-dark">@groupRecommendedMissingCount recommended missing</span>
                                         }
                                         @if (allSet)
                                         {

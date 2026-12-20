@@ -1059,10 +1059,10 @@
     <value>I miei turni</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>posto</value>
+    <value>{0} posto</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>posti</value>
+    <value>{0} posti</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Partecipa</value>

@@ -39,7 +39,8 @@ else
                     }
                     else
                     {
-                        <span class="badge bg-warning text-dark ms-1">@status.Pending</span>
+                        var pendingCount = status.Pending;
+                        <span class="badge bg-warning text-dark ms-1">@pendingCount</span>
                     }
                 </button>
             </li>

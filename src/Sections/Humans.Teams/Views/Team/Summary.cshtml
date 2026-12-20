@@ -58,7 +58,7 @@
             @if (item.PendingRequestCount > 0)
             {
                 <a asp-controller="TeamAdmin" asp-action="Members" asp-route-slug="@item.Slug">
-                    <span class="badge bg-warning">@item.PendingRequestCount</span>
+                    <span class="badge bg-warning text-dark">@item.PendingRequestCount</span>
                 </a>
             }
             else

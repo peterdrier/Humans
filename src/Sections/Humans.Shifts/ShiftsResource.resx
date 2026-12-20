@@ -348,8 +348,8 @@
   <data name="Shifts_GetInvolved_Phase_Strike_Desc" xml:space="preserve"><value>Take it all down and leave no trace. Satisfying work, usually shorter commitment.</value></data>
   <data name="Shifts_GetInvolved_BrowseAllShifts" xml:space="preserve"><value>Browse All Shifts</value></data>
   <data name="Shifts_GetInvolved_MyShifts" xml:space="preserve"><value>My Shifts</value></data>
-  <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve"><value>slot</value></data>
-  <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve"><value>slots</value></data>
+  <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve"><value>{0} slot</value></data>
+  <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve"><value>{0} slots</value></data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve"><value>Get involved</value></data>
   <data name="Shifts_Dashboard_GetInvolvedSubtitle" xml:space="preserve"><value>This thing doesn't build itself.</value></data>
   <data name="Shifts_Dashboard_ShiftsDescription" xml:space="preserve"><value>See what needs doing and sign up.</value></data>

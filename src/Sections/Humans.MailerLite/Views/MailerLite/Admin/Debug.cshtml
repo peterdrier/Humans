@@ -86,6 +86,8 @@
     var inMl = Model.CurrentlyInMl;
     var toAdd = Model.ToAdd;
     var toRemove = Model.ToRemove;
+    var toAddCount = toAdd.Total.ToString("N0");
+    var toRemoveCount = toRemove.Total.ToString("N0");
     var np = Model.NonPrimary;
 }
 
@@ -99,6 +101,7 @@
     </header>
     <div class="card-body p-0">
         <div class="table-responsive">
+            @* screen-rules: hand-written table (sorted and paged on the server, each table with its own URL parameters) *@
             <table class="table table-sm table-hover mb-0">
                 <thead>
                 <tr>
@@ -135,6 +138,7 @@
     </header>
     <div class="card-body p-0">
         <div class="table-responsive">
+            @* screen-rules: hand-written table (sorted and paged on the server, each table with its own URL parameters) *@
             <table class="table table-sm table-hover mb-0">
                 <thead>
                 <tr>
@@ -176,12 +180,13 @@
     <header class="card-header d-flex align-items-center justify-content-between">
         <div>
             <strong class="text-success">3. To add</strong>
-            <span class="badge bg-success ms-2">@toAdd.Total.ToString("N0")</span>
+            <span class="badge bg-warning text-dark ms-2">@toAddCount</span>
         </div>
         <small class="text-muted">Expected − Currently-in-ML, normalized by email</small>
     </header>
     <div class="card-body p-0">
         <div class="table-responsive">
+            @* screen-rules: hand-written table (sorted and paged on the server, each table with its own URL parameters) *@
             <table class="table table-sm table-hover mb-0">
                 <thead>
                 <tr>
@@ -212,12 +217,13 @@
     <header class="card-header d-flex align-items-center justify-content-between">
         <div>
             <strong class="text-danger">4. To remove</strong>
-            <span class="badge bg-danger ms-2">@toRemove.Total.ToString("N0")</span>
+            <span class="badge bg-warning text-dark ms-2">@toRemoveCount</span>
         </div>
         <small class="text-muted">Currently-in-ML − Expected, normalized by email</small>
     </header>
     <div class="card-body p-0">
         <div class="table-responsive">
+            @* screen-rules: hand-written table (sorted and paged on the server, each table with its own URL parameters) *@
             <table class="table table-sm table-hover mb-0">
                 <thead>
                 <tr>
@@ -263,6 +269,7 @@
     </header>
     <div class="card-body p-0">
         <div class="table-responsive">
+            @* screen-rules: hand-written table (sorted and paged on the server, each table with its own URL parameters) *@
             <table class="table table-sm table-hover mb-0">
                 <thead>
                 <tr>

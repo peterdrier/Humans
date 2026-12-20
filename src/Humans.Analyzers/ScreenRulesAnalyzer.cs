@@ -26,7 +26,7 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor RawBadge = ScreenRule.Create(
         "HUM0059", "R59", "Raw Bootstrap badge in a view",
-        "a raw coloured badge: show a state with <status-badge value=\"@...\" />, leave a count or category uncoloured, and make a count that asks for action <span class=\"badge bg-warning text-dark\">@x.PendingCount</span>");
+        "a raw coloured badge: show a state with <status-badge value=\"@...\" />, leave a count or category uncoloured, and make a count that asks for action <span class=\"badge bg-warning text-dark\">@x.PendingCount</span>, or <span class=\"badge bg-danger\">@x.FailedCount</span> when it reports a failure or something urgent");
 
     public static readonly DiagnosticDescriptor HandWrittenTable = ScreenRule.Create(
         "HUM0060", "R53", "Hand-written table in a view",
@@ -76,6 +76,7 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
     private static readonly Regex BadgeColour = Token(@"(?:text-bg-|bg-)(?:primary|success|danger|warning|info|dark|@)");
     private static readonly Regex Amber = Token("bg-warning");
     private static readonly Regex DarkText = Token("text-dark");
+    private static readonly Regex Red = Token("bg-danger");
     // The one Razor value of an attention count: a name ending in Count, bare or as a localizer's argument.
     private static readonly Regex CountValue = new(
         @"^@(?:(?:[A-Za-z_]\w*\.)*\w*Count(?![\w(\[]|\.[A-Za-z_])|\w*Localizer\[\s*""[^""]*""\s*,\s*(?:[A-Za-z_]\w*\.)*\w*Count\s*\])",
@@ -260,13 +261,15 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// R60: a count that asks for action (pending, failed, unmatched) may be amber, in one form only:
-    /// <c>badge bg-warning text-dark</c> holding a single Razor value whose name ends in <c>Count</c>, words around it
-    /// allowed. A state is still a <c>&lt;status-badge&gt;</c>.
+    /// R60: a count that asks for action (pending, unmatched) may be amber, <c>badge bg-warning text-dark</c>, and one
+    /// that reports a failure or something urgent may be red, <c>badge bg-danger</c>. Either holds a single Razor value
+    /// whose name ends in <c>Count</c>, words around it allowed. A state is still a <c>&lt;status-badge&gt;</c>.
     /// </summary>
     private static bool IsAttentionCount(ViewMarkup view, ViewTag badge, string classes)
     {
-        if (classes.IndexOf('@') >= 0 || BadgeColour.Matches(classes).Count != 1 || !Amber.IsMatch(classes) || !DarkText.IsMatch(classes))
+        if (classes.IndexOf('@') >= 0 || BadgeColour.Matches(classes).Count != 1)
+            return false;
+        if (!Red.IsMatch(classes) && !(Amber.IsMatch(classes) && DarkText.IsMatch(classes)))
             return false;
         if (view.Content(badge) is not { } content)
             return false;

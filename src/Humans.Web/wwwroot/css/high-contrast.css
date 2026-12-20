@@ -170,3 +170,5 @@ html[data-contrast="high"] body :is(.vt-cell, .legend-swatch).heat-dayoff {
   background: repeating-linear-gradient(90deg, #000 0 1px, #fff 1px 6px) !important;
 }
 html[data-contrast="high"] body .vt-cell button { background: transparent !important; }
+/* The Rideshare map keeps its colours, so its legend's pin does too. */
+html[data-contrast="high"] body .map-swatch-destination { color: var(--h-chart-danger) !important; }

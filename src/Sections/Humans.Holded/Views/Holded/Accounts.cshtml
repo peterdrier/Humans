@@ -5,15 +5,15 @@
     var f = Model.Filter;
     string N(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
-    async Task Totals(int accounts, decimal holded, decimal mirror, int lines, int mismatches)
+    async Task Totals(int accounts, decimal holded, decimal mirror, int lines, int mismatchCount)
     {
         <span class="small text-muted">@N(accounts) accounts</span>
         <span class="small">Holded @holded.ToSignedEuro()</span>
         <span class="small">Mirror @mirror.ToSignedEuro()</span>
         <span class="small text-muted">@N(lines) lines</span>
-        if (mismatches > 0)
+        if (mismatchCount > 0)
         {
-            <span class="badge bg-secondary">@mismatches ✗</span>
+            <span class="badge bg-warning text-dark">@mismatchCount ✗</span>
         }
         else
         {

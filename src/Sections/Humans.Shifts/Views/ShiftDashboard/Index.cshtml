@@ -240,6 +240,7 @@
                 </h2>
                 <div id="@groupId" class="accordion-collapse collapse">
                     <div class="accordion-body p-0">
+                        @* screen-rules: hand-written table (the voluntell panel opens under each shift row) *@
                         <table class="table table-sm mb-0 align-middle">
                             <tbody>
                             @foreach (var item in group.OrderBy(i => i.Shift.DayOffset).ThenBy(i => i.Shift.StartTime))

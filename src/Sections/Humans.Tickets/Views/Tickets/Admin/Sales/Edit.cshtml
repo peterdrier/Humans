@@ -111,6 +111,7 @@
         </div>
         <div class="card-body">
             <p class="form-text mt-0">Each wave sells until the end of its last day. After the last wave ends, its price holds until sales close.</p>
+            @* screen-rules: hand-written table (the page script adds and removes price wave rows) *@
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th class="w-50">Name</th><th>Last day</th><th>Price</th><td></td></tr></thead>
                 <tbody data-rows="waves">
@@ -155,6 +156,7 @@
             {
                 <p class="text-muted mb-0">There are no grant programs yet. Create one in Grants first.</p>
             }
+            @* screen-rules: hand-written table (the page script adds and removes price rule rows) *@
             <table class="table table-sm align-middle mb-0 @(Model.Programs.Count == 0 && priceRules.Count == 0 ? "d-none" : "")">
                 <thead><tr><th>Grant program</th><th>Price</th><th>Amount</th><th>Shown to the buyer as</th><td></td></tr></thead>
                 <tbody data-rows="rules">

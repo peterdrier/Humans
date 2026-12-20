@@ -1059,10 +1059,10 @@
     <value>Meine Schichten</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>Platz</value>
+    <value>{0} Platz</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>Plätze</value>
+    <value>{0} Plätze</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Mach mit</value>

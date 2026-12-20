@@ -26,10 +26,10 @@
                 }
                 @for (var i = 0; i < item.Cells[index].Shortfall; i++)
                 {
-                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-warning"
-                          style="width: 64px; height: 64px; border: 2px dashed var(--bs-warning);"
+                    <span class="avatar-initial d-inline-flex align-items-center justify-content-center rounded-circle text-warning border border-2 border-warning"
+                          style="--avatar-size: 64"
                           title="Required role unfilled">
-                        <i class="fa-solid fa-user-plus fa-lg"></i>
+                        <i class="fa-solid fa-user-plus"></i>
                     </span>
                 }
                 @if (item.Cells[index].AssigneeUserIds.Count == 0 && item.Cells[index].MinimumRequired == 0)

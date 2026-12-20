@@ -39,20 +39,38 @@ internal sealed class ViewMarkup
         return new ViewMarkup(masked, ReadTags(new string(scan)), styleBodies);
     }
 
-    /// <summary>The text between a start tag and the next end tag of the same name, or null when there is none.</summary>
+    /// <summary>
+    /// The text between a start tag and its end tag, same-name elements inside it skipped; the next end tag of the name
+    /// when Razor branches leave them unbalanced, or null when there is none.
+    /// </summary>
     public (int Start, int End)? Content(ViewTag start)
     {
         if (start.SelfClosing)
             return null;
 
-        var index = Tags.IndexOf(start);
-        for (var i = index + 1; i < Tags.Count; i++)
+        var depth = 0;
+        int? firstEnd = null;
+        for (var i = Tags.IndexOf(start) + 1; i < Tags.Count; i++)
         {
-            if (Tags[i].IsEnd && string.Equals(Tags[i].Name, start.Name, StringComparison.OrdinalIgnoreCase))
-                return (start.End, Tags[i].Start);
+            var tag = Tags[i];
+            if (!string.Equals(tag.Name, start.Name, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (!tag.IsEnd)
+            {
+                if (!tag.SelfClosing)
+                    depth++;
+                continue;
+            }
+
+            if (depth == 0)
+                return (start.End, tag.Start);
+
+            depth--;
+            firstEnd ??= tag.Start;
         }
 
-        return null;
+        return firstEnd is { } end ? (start.End, end) : null;
     }
 
     private static void Blank(char[] text, string open, string close)

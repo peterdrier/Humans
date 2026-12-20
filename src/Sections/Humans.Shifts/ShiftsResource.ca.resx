@@ -1059,10 +1059,10 @@
     <value>Els meus torns</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>plaça</value>
+    <value>{0} plaça</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>places</value>
+    <value>{0} places</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Participa</value>

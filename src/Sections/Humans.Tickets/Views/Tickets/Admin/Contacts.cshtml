@@ -34,7 +34,8 @@
     <span class="badge bg-secondary me-1">Delete unverified + create: @c.DeleteUnverifiedThenCreate</span>
     @if (c.AmbiguousEmailMatches > 0)
     {
-        <span class="badge text-bg-danger me-1">Ambiguous (skipped): @c.AmbiguousEmailMatches</span>
+        var ambiguousCount = c.AmbiguousEmailMatches;
+        <span class="badge bg-warning text-dark me-1">Ambiguous (skipped): @ambiguousCount</span>
     }
     @if (c.SkipNoEmail > 0)
     {
@@ -83,7 +84,7 @@
                 <details>
                     <summary>
                         @(item.AttendeeName ?? "—")
-                        <span class="badge text-bg-warning ms-1" title="Multiple distinct names observed">@names.Count names</span>
+                        <span class="badge bg-warning text-dark ms-1" title="Multiple distinct names observed">@names.Count names</span>
                     </summary>
                     <ul class="mb-0 small text-muted">
                         @foreach (var n in names)

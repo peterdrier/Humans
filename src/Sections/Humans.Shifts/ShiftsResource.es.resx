@@ -1060,10 +1060,10 @@
     <value>Mis turnos</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>plaza</value>
+    <value>{0} plaza</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>plazas</value>
+    <value>{0} plazas</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Participa</value>

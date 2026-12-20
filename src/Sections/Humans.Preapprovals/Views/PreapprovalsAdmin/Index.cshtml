@@ -5,7 +5,8 @@
     Func<ProgramInfo, IHtmlContent> applicationsCell = @<text>
         @if (item.OpenApplications > 0)
         {
-            <span class="badge bg-warning text-dark">@item.OpenApplications</span>
+            var openCount = item.OpenApplications;
+            <span class="badge bg-warning text-dark">@openCount</span>
         }
     </text>;
     Func<ProgramInfo, IHtmlContent> statusCell = @<text>

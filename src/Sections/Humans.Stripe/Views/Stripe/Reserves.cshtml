@@ -21,7 +21,7 @@
             <span><span class="fw-semibold">@c.AccountName</span> · @c.Label</span>
             <span class="small text-muted">peak @c.Peak.ToEuro()</span>
         </div>
-        <div class="table-responsive" style="max-height: 32rem;">
+        <div class="table-responsive mh-500">
             @{
                 Func<StripeHeldPoint, IHtmlContent> barCell =
                     @<text><div class="progress progress-mini"><div class="progress-bar bg-warning" style="width: @((c.Peak > 0m ? Math.Clamp(item.Held / c.Peak * 100m, 0m, 100m) : 0m).ToString("0.##", CultureInfo.InvariantCulture))%"></div></div></text>;

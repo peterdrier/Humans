@@ -356,6 +356,7 @@
                 @if (rotaRow.Shifts.Count > 0)
                 {
                     <div class="table-responsive">
+                        @* screen-rules: hand-written table (edit and sign-up panels open under each shift row) *@
                         <table class="table table-sm">
                             <thead>
                                 <tr>
@@ -718,6 +719,7 @@
                             <form asp-action="ConfigureStaffing" asp-route-slug="@Model.Department.Slug" asp-route-rotaId="@rota.Id" method="post">
                                 @Html.AntiForgeryToken()
                                 <div class="table-responsive">
+                                    @* screen-rules: hand-written table (the staffing script writes the day rows) *@
                                     <table class="table table-sm">
                                         <thead>
                                             <tr><th>Date</th><th>Need</th><th>Cap</th></tr>
