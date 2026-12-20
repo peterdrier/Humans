@@ -1,3 +1,4 @@
+using Humans.Store.Contracts;
 using NodaTime;
 
 namespace Humans.Finance.Models;
@@ -20,24 +21,31 @@ internal enum FinanceTodoKind
 internal enum FinanceTodoMark { Ties, Done }
 
 /// <summary>/Finance/ToDo: what is still open before <paramref name="Year"/>'s books close. A kind missing from
-/// <paramref name="Groups"/> could not be read and is named in <paramref name="NotShown"/>.</summary>
+/// <paramref name="Groups"/> could not be read and is named in <paramref name="NotShown"/>. <paramref name="Chart"/> is
+/// the stored days of the year by date, with today's live difference last.</summary>
 internal sealed record FinanceTodoVm(
     int Year,
     LocalDate Today,
+    DateTimeZone Zone,
     Instant? LedgerSyncedAt,
     FinanceLedgerCardsVm? Ledger,
     IReadOnlyList<FinanceTodoAccountVm> Accounts,
     IReadOnlyList<FinanceTodoGroup> Groups,
-    IReadOnlyList<string> NotShown)
+    IReadOnlyList<string> NotShown,
+    IReadOnlyList<ManualTodoItemVm> ManualItems,
+    IReadOnlyList<DailyAccountDifferenceVm> Chart)
 {
     /// <summary>Unsigned, over the accounts whose source balance is known.</summary>
     public decimal Difference => Accounts.Sum(a => Math.Abs(a.Account.Difference ?? 0m));
 
-    public int OpenCount => Groups.Sum(g => g.Count);
+    public int OpenCount => Groups.Sum(g => g.Count) + ManualItems.Count;
 
     /// <summary>Whole days from the row's date to today; null when the row has no date.</summary>
-    public int? AgeDays(FinanceTodoRow row) =>
-        row.Date is { } date ? Period.Between(date, Today, PeriodUnits.Days).Days : null;
+    public int? AgeDays(FinanceTodoRow row) => row.Date is { } date ? DaysTo(date) : null;
+
+    public int AgeDays(ManualTodoItemVm item) => DaysTo(item.CreatedAt.InZone(Zone).Date);
+
+    private int DaysTo(LocalDate date) => Period.Between(date, Today, PeriodUnits.Days).Days;
 
     public bool AllDone => Ledger is not null && NotShown.Count == 0 && OpenCount == 0
                            && Accounts.All(a => a.Account.Difference is null or 0m);
@@ -85,19 +93,22 @@ internal sealed record FinanceTodoRow(
 /// that counts the rows not shown.</summary>
 internal sealed record FinanceTodoLine(FinanceTodoGroup Group, FinanceTodoRow? Row);
 
-/// <summary>A camp order as Store reports it. <paramref name="Owed"/> is positive while the camp owes us, negative
-/// while we owe the camp. <paramref name="Refusal"/> is why issuing the invoice would refuse, null when it would
-/// not.</summary>
-internal sealed record FinanceTodoCampOrder(
-    string CampName, Guid OrderId, decimal Total, decimal Owed, string? Refusal, bool IsOpen, LocalDate? Date);
-
 /// <summary>What /Finance/ToDo reads. <paramref name="CreditorsUnavailable"/> and <paramref name="CampsUnavailable"/>
-/// say why that source could not be read.</summary>
+/// say why that source could not be read. <paramref name="Days"/> are the stored days of the year.</summary>
 internal sealed record FinanceTodoSources(
     FinanceLedgerCardsVm? Ledger,
     PleoReconcileVm Pleo,
     SupplierReconVm Suppliers,
     IReadOnlyList<Contracts.CreditorAccountRow> Creditors,
     string? CreditorsUnavailable,
-    IReadOnlyList<FinanceTodoCampOrder> Camps,
-    string? CampsUnavailable);
+    IReadOnlyList<AccountingCampInvoicingDto> Camps,
+    string? CampsUnavailable,
+    IReadOnlyList<ManualTodoItemVm> ManualItems,
+    IReadOnlyList<DailyAccountDifferenceVm> Days);
+
+/// <summary>An open manual item, as the finance admin typed it.</summary>
+internal sealed record ManualTodoItemVm(Guid Id, string Text, decimal? Amount, Instant CreatedAt);
+
+/// <summary>The sum over the cash accounts of |source − Holded| on <paramref name="Date"/>, accounts with an unknown
+/// source left out.</summary>
+internal sealed record DailyAccountDifferenceVm(LocalDate Date, decimal Difference);

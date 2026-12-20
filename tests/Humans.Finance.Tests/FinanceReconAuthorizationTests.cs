@@ -47,6 +47,29 @@ public class FinanceReconAuthorizationTests
     }
 
     [HumansTheory]
+    [InlineData(nameof(FinanceController.AddToDoItem))]
+    [InlineData(nameof(FinanceController.MarkToDoItemDone))]
+    public void ToDoWrites_PostOnly_UnderFinanceManage(string action)
+    {
+        var method = typeof(FinanceController).GetMethod(action)!;
+
+        method.GetCustomAttribute<HttpPostAttribute>().Should().NotBeNull();
+        method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
+        method.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
+        method.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(FinancePolicies.Manage);
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Board, false)]
+    [InlineData(FinanceRoles.FinanceAdmin, true)]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData("SomeNonAdminRole", false)]
+    public async Task FinanceManage_Roles_BoardOnlyReads(string role, bool allowed)
+    {
+        (await Authorization.AuthorizeAsync(User(role), FinancePolicies.Manage)).Succeeded.Should().Be(allowed);
+    }
+
+    [HumansTheory]
     [InlineData(RoleNames.Board, true)]
     [InlineData(FinanceRoles.FinanceAdmin, true)]
     [InlineData(RoleNames.Admin, true)]
