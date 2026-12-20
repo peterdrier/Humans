@@ -1,0 +1,157 @@
+@model Humans.Finance.Models.FinanceTodoVm
+@{
+    ViewData["Title"] = "To do";
+    var ledger = Model.Ledger;
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var open = Model.OpenCount;
+    var subtitle = open == 0
+        ? $"{Model.Year.ToString(invariant)} close"
+        : $"{Model.Year.ToString(invariant)} close, {open.ToString(invariant)} open item{(open == 1 ? "" : "s")}";
+
+    Func<FinanceTodoAccountVm, IHtmlContent> holdedCell =
+        @<text><span class="@(item.Account.Amount < 0m ? "text-danger fw-bold" : item.Account.Amount == 0m ? "text-muted" : "")">@item.Account.Amount.ToEuro()</span></text>;
+    Func<FinanceTodoAccountVm, IHtmlContent> sourceCell = @<text>
+        @if (item.Account.Source is { } source)
+        {
+            var sourceTitle = source.Unknown
+                ?? (source.Pending is { } pending ? $"Includes {pending.ToEuro()} pending. " : "")
+                   + $"Mirror read {source.ReadAt?.ToDateTime() ?? "never"}.";
+            <span class="@(source.Balance is null ? "text-danger" : "")" title="@sourceTitle">@(source.Balance?.ToEuro() ?? "unknown")</span>
+        }
+    </text>;
+    Func<FinanceTodoAccountVm, IHtmlContent> differenceCell = @<text>
+        @if (item.Account.Difference is { } difference)
+        {
+            <span class="@(difference == 0m ? "text-success" : "text-danger fw-bold")">@Math.Abs(difference).ToEuro()</span>
+        }
+    </text>;
+    Func<FinanceTodoAccountVm, IHtmlContent> openItemsCell = @<text>
+        @if (item.OpenItems is { } openItems)
+        {
+            <a href="@item.OpenItemsUrl">@openItems</a>
+        }
+        else if (item.Ties)
+        {
+            <status-badge value="@FinanceTodoMark.Ties" text="Ties" />
+        }
+    </text>;
+    var accountsTable = TableModel.For(Model.Accounts)
+        .Link("Account", a => a.Account.Name, a => $"/Holded/Accounts/{a.Account.AccountNum.ToString(invariant)}")
+        .Column("Number", a => a.Account.AccountNum.ToString(invariant))
+        .Template("In Holded", holdedCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Amount)
+        .Template("At the source", sourceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Source?.Balance)
+        .Template("Difference", differenceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Difference)
+        .Template("Open items", openItemsCell, o => o.Css("text-nowrap"))
+        .Empty("No bank or Stripe account in the ledger.")
+        .Build();
+
+    Func<FinanceTodoLine, IHtmlContent> headingCell = @<text>
+        @if (item.Group.Count == 0)
+        {
+            <span id="@item.Group.Anchor"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@item.Group.Name</span>
+            <status-badge value="@FinanceTodoMark.Done" text="Done" class="ms-2" />
+        }
+        else
+        {
+            <span id="@item.Group.Anchor">@item.Group.Name</span>
+            <span class="fw-normal ms-2">@item.Group.Counted(item.Group.Count) · @item.Group.Total.ToEuro()</span>
+        }
+    </text>;
+    Func<FinanceTodoLine, IHtmlContent> itemCell = @<text>
+        @if (item.Row is not { } row)
+        {
+            <a href="@item.Group.FixUrl">@item.Group.More.ToString(invariant) more @(item.Group.More == 1 ? item.Group.UnitOne : item.Group.Units)</a>
+        }
+        else if (row.Member is { } member)
+        {
+            <vc:human user-id="@member" />
+        }
+        else if (row.ItemUrl is null)
+        {
+            @row.Item
+        }
+        else if (row.External)
+        {
+            <a href="@row.ItemUrl" target="_blank" rel="noopener noreferrer">@row.Item <i class="fa-solid fa-arrow-up-right-from-square fa-xs" aria-hidden="true"></i></a>
+        }
+        else
+        {
+            <a href="@row.ItemUrl">@row.Item</a>
+        }
+    </text>;
+    Func<FinanceTodoLine, IHtmlContent> amountCell =
+        @<text>@((item.Row?.Amount ?? item.Group.MoreAmount).ToEuro())</text>;
+    var itemsTable = TableModel.For(Model.Lines)
+        .Template("Item", itemCell)
+        .Column("Note", l => l.Row?.Note)
+        .Column("Age", l => l.Row is { } r && Model.AgeDays(r) is { } days
+            ? days.ToString(invariant) + (days == 1 ? " day" : " days") : null, o => o.End().Css("text-nowrap"))
+        .Template("Amount", amountCell, o => o.End().Css("text-nowrap"))
+        .Column("Fix in", l => l.Row?.FixIn ?? l.Group.FixIn, o => o.Css("text-nowrap"))
+        .GroupBy(l => l.Group.Kind.ToString(), headingCell,
+            headingCss: l => l.Group.Count == 0 ? "table-success" : null,
+            headingOnly: l => l.Group.Count == 0)
+        .Empty("No source could be read.")
+        .Build();
+}
+
+<page-header title="To do" subtitle="@subtitle">
+    <a href="/Holded" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-rotate me-1" aria-hidden="true"></i>Holded sync
+    </a>
+</page-header>
+
+<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+    <span class="text-muted">Year:</span>
+    @foreach (var y in new[] { Model.Year - 1, Model.Year, Model.Year + 1 })
+    {
+        <a asp-action="ToDo" asp-route-year="@y"
+           class="btn btn-sm @(Model.Year == y ? "btn-secondary" : "btn-outline-secondary")">@y</a>
+    }
+</div>
+
+@if (Model.AllDone)
+{
+    <div class="alert alert-success" role="status"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>All accounts tie</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-baseline">
+        <span>Accounts</span>
+        @if (ledger is not null)
+        {
+            <span class="h5 mb-0">Difference @Model.Difference.ToEuro()</span>
+        }
+    </div>
+    @if (ledger is null)
+    {
+        <div class="card-body text-muted">The Holded ledger mirror has never synced.</div>
+    }
+    else
+    {
+        <partial name="_Table" model="accountsTable" />
+    }
+    <div class="card-footer small text-muted">
+        Numbers read: Holded ledger @(Model.LedgerSyncedAt?.ToDateTime() ?? "never")
+        @if (ledger is not null)
+        {
+            if (ledger.BankFeed is { } bankFeed)
+            {
+                <text>· Bank feed @(bankFeed.SyncedAt?.ToDateTime() ?? "never")</text>
+            }
+            <text>· Pleo @(ledger.PleoReadAt?.ToDateTime() ?? "never") · Stripe @(ledger.StripeReadAt?.ToDateTime() ?? "never")</text>
+        }
+    </div>
+</div>
+
+@if (!Model.AllDone)
+{
+    <div class="card mb-4">
+        <div class="card-header">Open items</div>
+        <partial name="_Table" model="itemsTable" />
+        @if (Model.NotShown.Count > 0)
+        {
+            <div class="card-footer small text-muted">Not shown: @string.Join("; ", Model.NotShown).</div>
+        }
+    </div>
+}

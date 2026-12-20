@@ -126,18 +126,7 @@ internal sealed class FinanceOverviewService(
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
 
         var syncedAt = await holded.GetLedgerSyncedAtAsync(ct);
-        FinanceLedgerCardsVm? ledger = null;
-        if (syncedAt is not null)
-        {
-            var balances = await holded.GetAccountBalancesAsync(ct);
-            var chart = await holded.GetChartAsync(ct);
-            var filings = await TaxFilingsAsync(chart, today, ct);
-            var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
-                await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
-            sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
-            ledger = BuildLedgerCards(chart, balances, filings, sources,
-                sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
-        }
+        var ledger = syncedAt is null ? null : await GetCashAccountsAsync(ct);
 
         var (creditors, _, creditorsUnavailable) = await finance.ListCreditorAccountsAsync(ct);
         var recon = await finance.GetExpenseReconAsync(null, ct);
@@ -169,6 +158,21 @@ internal sealed class FinanceOverviewService(
             runway,
             income,
             BuildSepaInProgress(transfers));
+    }
+
+    /// <summary>The ledger cards behind /Finance's Cash on hand. Null when the ledger mirror never synced.</summary>
+    public async Task<FinanceLedgerCardsVm?> GetCashAccountsAsync(CancellationToken ct = default)
+    {
+        if (await holded.GetLedgerSyncedAtAsync(ct) is null) return null;
+        var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        var chart = await holded.GetChartAsync(ct);
+        var filings = await TaxFilingsAsync(chart, today, ct);
+        var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
+            await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
+        sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
+        return BuildLedgerCards(chart, balances, filings, sources,
+            sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
     }
 
     /// <summary>Null when no treasury account is configured: there is then no feed to mirror.</summary>
@@ -217,7 +221,8 @@ internal sealed class FinanceOverviewService(
             feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
             SupplierRecon.Duplicates(docs, y),
             [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
-            bankLines);
+            bankLines,
+            docs);
     }
 
     /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account

@@ -46,7 +46,8 @@ internal sealed record SupplierBankLine(
     SupplierBankLineKind Kind, IReadOnlyList<SupplierDocVm> Candidates);
 
 /// <summary>The supplier close-out for <paramref name="Year"/>. <paramref name="FeedUnavailable"/> says why the bank
-/// lines are missing; <paramref name="FeedFrom"/> is the oldest mirrored line in the year.</summary>
+/// lines are missing; <paramref name="FeedFrom"/> is the oldest mirrored line in the year. <paramref name="Docs"/> is
+/// every supplier document, of any year.</summary>
 internal sealed record SupplierReconVm(
     int Year,
     Instant? DocsSyncedAt,
@@ -55,7 +56,8 @@ internal sealed record SupplierReconVm(
     LocalDate? FeedFrom,
     IReadOnlyList<SupplierDuplicateGroup> Duplicates,
     IReadOnlyList<SupplierDocVm> Proformas,
-    IReadOnlyList<SupplierBankLine> BankLines)
+    IReadOnlyList<SupplierBankLine> BankLines,
+    IReadOnlyList<SupplierDocVm> Docs)
 {
     public IEnumerable<SupplierBankLine> ToReview =>
         BankLines.Where(l => l.Kind is SupplierBankLineKind.Outgoing or SupplierBankLineKind.Incoming);

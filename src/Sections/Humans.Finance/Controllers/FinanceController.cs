@@ -27,6 +27,7 @@ internal sealed class FinanceController(
     IExpenseReportService expenseReports,
     CashFlowService cashFlow,
     FinanceOverviewService overview,
+    FinanceTodoService todo,
     PleoBooking pleoBooking,
     PleoBookingRunner pleoRunner,
     SepaBookingRunner sepaRunner,
@@ -39,6 +40,14 @@ internal sealed class FinanceController(
     public async Task<IActionResult> Index()
     {
         return View(await overview.GetAsync());
+    }
+
+    /// <summary>Mirrors only; every item is fixed on the page it links to.</summary>
+    [HttpGet("ToDo")]
+    public async Task<IActionResult> ToDo(int? year, CancellationToken ct)
+    {
+        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        return View(await todo.GetAsync(year, ct));
     }
 
     [HttpGet("TaxForms")]

@@ -82,6 +82,23 @@ public sealed class TableViewTests
         Assert.DoesNotContain("data-sort-dir=", rendered, StringComparison.Ordinal);
     }
 
+    [HumansFact]
+    public async Task GroupedTable_HeadingOnlyRow_RendersHeadingWithoutCells()
+    {
+        var table = TableModel.For(["open-row", "done-row"])
+            .Column("Name", row => row)
+            .GroupBy(row => row, headingCss: row => string.Equals(row, "done-row", StringComparison.Ordinal) ? "table-success" : null,
+                headingOnly: row => string.Equals(row, "done-row", StringComparison.Ordinal))
+            .Build();
+
+        var rendered = await RenderAsync(table);
+
+        Assert.Contains("<tr class=\"table-light\"", rendered, StringComparison.Ordinal);
+        Assert.Contains("<tr class=\"table-success\"", rendered, StringComparison.Ordinal);
+        Assert.Contains(">open-row</td>", rendered, StringComparison.Ordinal);
+        Assert.DoesNotContain(">done-row</td>", rendered, StringComparison.Ordinal);
+    }
+
     private static async Task<string> RenderAsync(ITableModel model)
     {
         var item = new RazorCompiledItemLoader().LoadItems(typeof(ITableModel).Assembly)

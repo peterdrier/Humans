@@ -64,6 +64,12 @@ public interface ITableModel
 
     /// <summary>Content of the heading row opened by this row.</summary>
     IHtmlContent GroupHeading(object row);
+
+    /// <summary>Class of the heading row opened by this row; <c>table-light</c> unless the table sets one.</summary>
+    string GroupHeadingCss(object row);
+
+    /// <summary>Whether this row renders as its group's heading alone, with no cells of its own.</summary>
+    bool HeadingOnly(object row);
 }
 
 /// <summary>Arguments for the Human view component in a <see cref="CellFormat.Human"/> cell.</summary>

@@ -232,9 +232,14 @@
                         if (rowIndex == 0 || !string.Equals(groupKey, lastGroupKey, StringComparison.Ordinal))
                         {
                             lastGroupKey = groupKey;
-                            <tr class="table-light" role="@Role("row")" data-table-group>
+                            <tr class="@Model.GroupHeadingCss(row)" role="@Role("row")" data-table-group>
                                 <th scope="rowgroup" colspan="@colspan" role="@Role("rowheader")">@Model.GroupHeading(row)</th>
                             </tr>
+                        }
+                        if (Model.HeadingOnly(row))
+                        {
+                            rowIndex++;
+                            continue;
                         }
                     }
                     var detail = Model.Detail(row);

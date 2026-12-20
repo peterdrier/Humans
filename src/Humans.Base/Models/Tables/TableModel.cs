@@ -36,6 +36,8 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     private Func<TRow, IHtmlContent?>? _detail;
     private Func<TRow, string>? _groupKey;
     private Func<TRow, IHtmlContent>? _groupHeading;
+    private Func<TRow, string?>? _groupHeadingCss;
+    private Func<TRow, bool>? _headingOnly;
 
     internal TableModelBuilder(IReadOnlyList<TRow> rows) => _rows = rows;
 
@@ -125,12 +127,18 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     /// Groups rows under full-width heading rows, one before each run of rows sharing a
     /// <paramref name="key"/>, so pass rows already ordered by group. The heading shows the key, or
     /// <paramref name="heading"/> rendered for the group's first row. Grouped tables don't client-sort;
-    /// filtering hides a heading whose rows are all hidden.
+    /// filtering hides a heading whose rows are all hidden. <paramref name="headingCss"/> replaces the heading
+    /// row's <c>table-light</c> when it returns a class; a row for which <paramref name="headingOnly"/> is true
+    /// renders as its group's heading alone, for a group with nothing under it.
     /// </summary>
-    public TableModelBuilder<TRow> GroupBy(Func<TRow, string> key, Func<TRow, IHtmlContent>? heading = null)
+    public TableModelBuilder<TRow> GroupBy(
+        Func<TRow, string> key, Func<TRow, IHtmlContent>? heading = null,
+        Func<TRow, string?>? headingCss = null, Func<TRow, bool>? headingOnly = null)
     {
         _groupKey = key;
         _groupHeading = heading;
+        _groupHeadingCss = headingCss;
+        _headingOnly = headingOnly;
         return this;
     }
     public TableModelBuilder<TRow> Empty(string message) { _emptyMessage = message; return this; }
@@ -225,6 +233,8 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         private readonly Func<TRow, IHtmlContent?>? _detail = b._detail;
         private readonly Func<TRow, string>? _groupKey = b._groupKey;
         private readonly Func<TRow, IHtmlContent>? _groupHeading = b._groupHeading;
+        private readonly Func<TRow, string?>? _groupHeadingCss = b._groupHeadingCss;
+        private readonly Func<TRow, bool>? _headingOnly = b._headingOnly;
 
         public bool NoHeader { get; } = b._noHeader;
         public bool HasDetail => _detail is not null;
@@ -258,5 +268,9 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         public IHtmlContent GroupHeading(object row) =>
             _groupHeading?.Invoke((TRow)row)
             ?? new HtmlString(HtmlEncoder.Default.Encode(GroupKey(row) ?? string.Empty));
+
+        public string GroupHeadingCss(object row) => _groupHeadingCss?.Invoke((TRow)row) ?? "table-light";
+
+        public bool HeadingOnly(object row) => _headingOnly?.Invoke((TRow)row) ?? false;
     }
 }
