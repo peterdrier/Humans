@@ -46,6 +46,9 @@ internal sealed class CachingSystemRoleService
 
     public ICacheStats RolePermissionStats => _rolePermissions;
 
+    /// <summary>For a write that did not come through this service: the role key handover.</summary>
+    internal void ReloadRolePermissions() => _rolePermissions.Clear();
+
     /// <summary>
     /// Moves with either snapshot, and once a role has started or ended on its date: that changes the holdings with
     /// no write, and the next read reloads.

@@ -124,7 +124,7 @@ public sealed class Section :
         ]),
     ];
 
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [RetiredRolesHandover.Handover, RoleRenamesHandover.Handover];
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RetiredRolesHandover.Handover, RoleRenamesHandover.Handover, RoleKeyDefaultsHandover.FromCode];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [

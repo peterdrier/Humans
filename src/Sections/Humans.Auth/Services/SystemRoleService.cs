@@ -33,7 +33,7 @@ internal sealed class SystemRoleService(
     internal const string SystemRoles = "SystemRoles";
 
     // Audit subject of a role's permission keys; a role has no id, so the subject id is Guid.Empty.
-    private const string RolePermissionSubject = "SystemRole";
+    internal const string RolePermissionSubject = "SystemRole";
 
     // auth_role_assignments.Notes is varchar(2000).
     internal const int MaxNotesLength = 2000;

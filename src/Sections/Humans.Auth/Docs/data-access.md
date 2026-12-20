@@ -40,6 +40,12 @@ service writes the audit entries); the declared permissions come from every
 No repository. Ticks every system-wide permission onto Teams Admin through
 `ISystemRoleManagement.SetRolePermissionsAsync`, and unticks only the rows it made.
 
+### RoleKeyDefaultsHandover (static; a registered `Handover`)
+
+No repository. Its statements insert into `auth_role_permissions`, Auth's own table, and are
+run by the Backfills page's Apply button (`HandoverRunner`), never by Auth's services. After a
+run it clears the role key cache through `CachingSystemRoleService.ReloadRolePermissions`.
+
 ### SystemRoleService (Scoped — wrapped by CachingSystemRoleService Singleton decorator)
 
 Repository: `ISystemRoleRepository`.
