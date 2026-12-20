@@ -174,18 +174,6 @@ follow docs/maintenance/flaky-tests.md
 /redraw-logo Claude Opus 5.5 high
 ```
 
-## Triage: `/triage`
-
-**When:** Regularly, to work user-reported problems. The logs phase also runs daily against production, started by the [maintenance dispatcher](docs/maintenance/dispatcher.md): [`docs/maintenance/prod-triage.md`](docs/maintenance/prod-triage.md).
-
-**What it does:** Five phases: application logs, closing already-shipped GitHub issues, pending feedback, the in-app Issues backlog, and agent conversations whose refusals reveal FAQ gaps.
-
-```
-/triage          # all phases
-/triage logs
-/triage issues
-```
-
 ## Other Tools
 
 | Skill | When to use |

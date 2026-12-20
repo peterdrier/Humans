@@ -1,9 +1,9 @@
 ---
 name: triage-protocol
-description: When running `/triage`, fetch full message history, show the reporter's verbatim Description, and stop the pipeline on any feedback proposing a spec/behavior change.
+description: When triaging member reports, fetch full message history, show the reporter's verbatim Description, and stop the pipeline on any feedback proposing a spec/behavior change.
 ---
 
-Three rules for `/triage` and any other feedback handling.
+Three rules for triaging member reports (feedback, in-app Issues).
 
 **1. Fetch the full message history of every report** (`GET /api/backdoor/feedback/{id}/messages`), not
 only those the list flags; the list's `messageCount` / `lastAdminMessageAt` can lag. Peter may have
@@ -26,7 +26,7 @@ like a bug report once it has been rewritten as "fix this", so classification ha
 original wording in view.
 
 **How to apply:**
-- `/triage`: a behavioural request is not promoted to a clean bug issue. Show Peter the verbatim text,
+- Triage: a behavioural request is not promoted to a clean bug issue. Show Peter the verbatim text,
   label the issue as needing his review, stop there.
 - Sprint planning and execution, and any worker handed an issue derived from user feedback: re-check the
   original report; if it goes beyond a mechanical fix, don't implement, escalate.

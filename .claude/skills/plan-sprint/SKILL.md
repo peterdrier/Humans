@@ -67,7 +67,7 @@ Use an existing non-stale `## Sprint Metadata` section if the body has one; othe
 
 **Business importance:** Critical (blocking users / data loss / security / prod broken) · High
 (active user pain, coordinator blocker, deadline) · Medium (UX, requested feature, prevention) ·
-Low (nice-to-have, tech debt). Weight `/triage`-originated community reports higher.
+Low (nice-to-have, tech debt). Weight member-reported issues higher.
 
 **Size:** XS (<30 min) · S (≤2 h) · M (2–6 h) · L (6–16 h) · XL (16+ h).
 

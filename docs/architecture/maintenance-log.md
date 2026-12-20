@@ -19,7 +19,7 @@ skips its bump, so Last Run means the last run that left something behind.
 | Debt review | 2026-12-19 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1400 (7 kept, 0 repaired, 0 reverted). |
 | Questions for Peter | 2026-12-19 | 2026-12-20 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-19: work group members read closed survey results (all), jQuery validation stack replaced, lining digits in labels; Didit, budget event id, key scopes and SPF headers left as to-dos. |
 | Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
-| Prod triage | 2026-07-13 | — | Daily | [`prod-triage.md`](../maintenance/prod-triage.md); logs phase only, through the Humans MCP server. Last findings → nobodies-collective/Humans#926–#931. |
+| Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
 | Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
 
 ## Section Refactor History
