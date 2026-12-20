@@ -7,7 +7,7 @@ The one scheduled task for Humans maintenance. It runs in the Humans project eve
 - **Read, decide, exit.** No builds, no checkouts, no code reading.
 - **Every job it starts runs unattended** and must never stall on a permission prompt: [`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md).
 - **Start a job** by asking the coordinator (`message_coordinator`) for a thread with exactly this text: `Start a thread titled "<Job> YYYY-MM-DD" with this instruction: follow docs/maintenance/<doc> as an unattended run.` The thread does the work on the project's default model.
-- **Started today** means `list_threads` (since 00:00 Madrid today) shows a thread titled `<Job> YYYY-MM-DD` for today's date. Never start a job twice in one day; two ticks in a row must make the same decision.
+- **Started today** means `list_threads` (since 00:00 Madrid today) shows a thread titled `<Job> YYYY-MM-DD` for today's date. Never start a job twice in one day, except Prod triage (step 3b); two ticks in a row must make the same decision.
 - **Clean up after yourself.** Post nothing in the project unless something needs Peter. End with at most 5 summary lines, then archive this run's own session (`get_session` with no id, then `archive_session`).
 
 All times are Europe/Madrid.
@@ -26,11 +26,15 @@ The Codex runner opens its `codex/daily-debt/<date>` PR only when its run has fi
 
 ## 3. Daily
 
-At the first tick at or after 03:00, start **Issue drain** (`issue-drain.md`) and **Prod triage** (`prod-triage.md`), each unless it was started today.
+At the first tick at or after 03:00, start **Issue drain** (`issue-drain.md`) unless it was started today.
 
 ## 3a. Weekly
 
 At the first tick at or after 07:00 on Monday, start **Flaky tests** (`flaky-tests.md`) unless it was started today or a PR whose branch starts `flaky/` is open. It sits outside the rotation, so it may add a second maintenance PR that day.
+
+## 3b. Every 6 hours
+
+At the first tick at or after 01:00, 07:00, 13:00 and 19:00, start **Prod triage** (`prod-triage.md`), titled `Prod triage YYYY-MM-DD HH:00` with that slot's hour, unless a thread with that title exists.
 
 ## 4. Rotation
 
