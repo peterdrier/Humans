@@ -17,6 +17,8 @@ internal sealed class FinanceDbContext(DbContextOptions<FinanceDbContext> option
     public DbSet<FinanceSettings> Settings => Set<FinanceSettings>();
     public DbSet<PleoBookingClaim> PleoBookingClaims => Set<PleoBookingClaim>();
     public DbSet<PleoReceiptUpload> PleoReceiptUploads => Set<PleoReceiptUpload>();
+    public DbSet<ManualTodoItem> ManualTodoItems => Set<ManualTodoItem>();
+    public DbSet<DailyAccountDifference> DailyAccountDifferences => Set<DailyAccountDifference>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -32,5 +34,7 @@ internal sealed class FinanceDbContext(DbContextOptions<FinanceDbContext> option
         builder.ApplyConfiguration(new FinanceSettingsConfiguration());
         builder.ApplyConfiguration(new PleoBookingClaimConfiguration());
         builder.ApplyConfiguration(new PleoReceiptUploadConfiguration());
+        builder.ApplyConfiguration(new ManualTodoItemConfiguration());
+        builder.ApplyConfiguration(new DailyAccountDifferenceConfiguration());
     }
 }

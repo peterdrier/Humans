@@ -18,10 +18,26 @@ namespace Humans.Finance.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Humans.Finance.Domain.DailyAccountDifference", b =>
+                {
+                    b.Property<LocalDate>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Difference")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Instant>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Date");
+
+                    b.ToTable("finance_daily_account_differences", (string)null);
+                });
 
             modelBuilder.Entity("Humans.Finance.Domain.FinanceSettings", b =>
                 {
@@ -155,6 +171,31 @@ namespace Humans.Finance.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("finance_holded_managed_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Finance.Domain.ManualTodoItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Instant?>("DoneAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("finance_manual_todo_items", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Finance.Domain.PaymentDetails", b =>

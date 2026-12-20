@@ -173,6 +173,34 @@ inferred.
 claim is written before a Pleo entry's purchase is created; an upload row when a receipt was sent to that purchase
 (`Confirmed` false when Holded did not answer). See Pleo booking under Invariants.
 
+### ManualTodoItem
+
+**Table:** `finance_manual_todo_items`. The lines a finance admin adds by hand to `/Finance/ToDo`.
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| Id | Guid | PK. |
+| Text | string (200) | Required. What is left to do, as typed. |
+| Amount | decimal? (12,2) | Euros; null when none was given. |
+| CreatedAt | Instant | When it was added. Open items list oldest first. |
+| DoneAt | Instant? | When it was ticked off; null while open. Ticking an item twice is refused. |
+
+No user id: who added or ticked an item is in the audit log (`FinanceManualTodoItemAdded`,
+`FinanceManualTodoItemDone`), which is its history.
+
+### DailyAccountDifference
+
+**Table:** `finance_daily_account_differences`. One row per org-zone day for the chart on `/Finance/ToDo`.
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| Date | LocalDate | PK. Recording the same day again overwrites the row. |
+| Difference | decimal (12,2) | Sum over the Cash on hand accounts whose source balance is known of the unsigned difference between the source and Holded. |
+| RecordedAt | Instant | When the row was last written. |
+
+Neither table holds personal data (free text typed by a finance admin, no user id), so neither has a GDPR export
+contributor or erasure path.
+
 ### PaymentDetails
 
 **Table:** `finance_payment_details`
@@ -432,7 +460,7 @@ The overview's `CashAccounts` view-model property orders banks and Stripe accoun
 
 Derived from `Humans.Finance.csproj`'s project references and the contracts namespaces the service uses (Budget, Holded, GDPR and Audit are referenced as section projects, whose public face is their `Contracts/` folder; Users and Email through their `.Contracts` leaves):
 
-- **Audit actions:** declared on `FinanceAuditActions` (`src/Sections/Humans.Finance.Contracts/FinanceAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `IbanReveal`, `HoldedExpenseAccountCreated`, `HoldedExpenseAccountLinked`, `HoldedExpenseAccountActiveChanged`, `SepaPayoutTransfer`, `SepaPayoutTransferBooked`, `SepaBankLineSkipped`, `SepaPayoutTransferWithdrawn`, `HoldedDuplicateRemoved`, `HoldedCreditorBound`, `HoldedCreditorUnbound`, `HoldedCreditorAccountNumChanged`, `HoldedCreditorDriftDetected`, `HoldedCreditorContactUpdated`, `HoldedCategoryAccountProvisioned`, `PleoEntryBooked` (one per Pleo entry booked, finished or possibly booked, naming the account, amount, receipts and outcome), `PleoReceiptAttached`, `PleoCorrectionPosted`, `FinanceStripeLedgerLinksUpdated`, `FinancePleoSettingsUpdated`. The class is public in `Humans.Finance.Contracts` because Expenses includes `IbanReveal` rows in the member's GDPR export.
+- **Audit actions:** declared on `FinanceAuditActions` (`src/Sections/Humans.Finance.Contracts/FinanceAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `IbanReveal`, `HoldedExpenseAccountCreated`, `HoldedExpenseAccountLinked`, `HoldedExpenseAccountActiveChanged`, `SepaPayoutTransfer`, `SepaPayoutTransferBooked`, `SepaBankLineSkipped`, `SepaPayoutTransferWithdrawn`, `HoldedDuplicateRemoved`, `HoldedCreditorBound`, `HoldedCreditorUnbound`, `HoldedCreditorAccountNumChanged`, `HoldedCreditorDriftDetected`, `HoldedCreditorContactUpdated`, `HoldedCategoryAccountProvisioned`, `PleoEntryBooked` (one per Pleo entry booked, finished or possibly booked, naming the account, amount, receipts and outcome), `PleoReceiptAttached`, `PleoCorrectionPosted`, `FinanceStripeLedgerLinksUpdated`, `FinancePleoSettingsUpdated`, `FinanceManualTodoItemAdded`, `FinanceManualTodoItemDone` (a manual `/Finance/ToDo` item added or ticked off). The class is public in `Humans.Finance.Contracts` because Expenses includes `IbanReveal` rows in the member's GDPR export.
 - **Budget** (`Humans.Budget.Contracts`): `IBudgetService.GetActiveYearAsync`, for the categories the provisioning plan is built from and the plan cash flow projects. Read-only.
 - **Tickets** (`Humans.Tickets.Contracts`): `ITicketService.GetTicketOrdersAsync`, the paid orders whose gross revenue seeds the cash-flow runway. Read-only.
 - **Pleo** (`Humans.Pleo.Contracts`): `IPleoService.GetSettledEntriesAsync`, `GetWalletBalanceAsync` and `GetReceiptFileAsync`, for the Pleo card, booking and receipts, and the settled loads supplier recon pairs top-ups with. Read-only; Pleo references only Finance's `.Contracts` leaf, so the project reference goes to the Pleo section project.
@@ -526,7 +554,7 @@ on the next sync.
 
 ### Owned repository
 
-- **`IFinanceRepository`** — owns `finance_holded_category_maps`, `finance_holded_managed_accounts`, `finance_holded_creditor_contacts`, `finance_sepa_payout_files`, `finance_sepa_payout_transfers`
+- **`IFinanceRepository`** — owns `finance_holded_category_maps`, `finance_holded_managed_accounts`, `finance_holded_creditor_contacts`, `finance_sepa_payout_files`, `finance_sepa_payout_transfers`, `finance_manual_todo_items`, `finance_daily_account_differences`
   - No cross-domain navs: `BudgetCategoryId`, `HoldedCreditorContact.UserId`, `SepaPayoutFile.GeneratedByUserId` and `SepaPayoutTransfer.UserId` are FK-only, no navigation property
   - A payout file and its transfers are written in one `AddSepaPayoutAsync` save — one without the other is not a state this section wants to be in
   - `SaveSepaTransfersWithdrawnAsync` is the one update outside the booking columns: `WithdrawnAt`/`WithdrawnByUserId` only, for one transfer or a whole cancelled file in one save

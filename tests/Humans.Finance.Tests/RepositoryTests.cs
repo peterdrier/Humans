@@ -319,6 +319,60 @@ public class RepositoryTests
         row.IsActive.Should().BeFalse();
     }
 
+    [HumansFact]
+    public async Task UpsertDailyAccountDifference_SameDay_OverwritesRow()
+    {
+        var (repo, _) = Make();
+        var day = new LocalDate(2026, 12, 20);
+        await repo.UpsertDailyAccountDifferenceAsync(
+            new DailyAccountDifference { Date = day, Difference = 120.50m, RecordedAt = Created });
+
+        await repo.UpsertDailyAccountDifferenceAsync(
+            new DailyAccountDifference { Date = day, Difference = 80m, RecordedAt = Now });
+
+        var row = (await repo.GetDailyAccountDifferencesAsync(2026)).Should().ContainSingle().Subject;
+        row.Difference.Should().Be(80m);
+        row.RecordedAt.Should().Be(Now);
+    }
+
+    [HumansFact]
+    public async Task GetDailyAccountDifferences_Year_ExcludesOtherYears()
+    {
+        var (repo, _) = Make();
+        foreach (var day in new[] { new LocalDate(2027, 1, 1), new LocalDate(2026, 12, 31), new LocalDate(2026, 1, 1), new LocalDate(2025, 12, 31) })
+            await repo.UpsertDailyAccountDifferenceAsync(
+                new DailyAccountDifference { Date = day, Difference = 1m, RecordedAt = Now });
+
+        (await repo.GetDailyAccountDifferencesAsync(2026)).Select(d => d.Date)
+            .Should().BeEquivalentTo([new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31)]);
+    }
+
+    [HumansFact]
+    public async Task MarkManualTodoItemDone_NotOpen_ReturnsFalse()
+    {
+        var (repo, _) = Make();
+        var id = Guid.NewGuid();
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = id, Text = "Book the bank fees", CreatedAt = Created });
+
+        (await repo.MarkManualTodoItemDoneAsync(id, Now)).Should().BeTrue();
+        (await repo.MarkManualTodoItemDoneAsync(id, Now)).Should().BeFalse();
+        (await repo.MarkManualTodoItemDoneAsync(Guid.NewGuid(), Now)).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task GetOpenManualTodoItems_DoneItem_LeavesList()
+    {
+        var (repo, _) = Make();
+        var (older, done, newer) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = newer, Text = "c", CreatedAt = Now });
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = done, Text = "b", CreatedAt = Created });
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = older, Text = "a", Amount = 12.5m, CreatedAt = Created.Minus(Duration.FromDays(1)) });
+
+        await repo.MarkManualTodoItemDoneAsync(done, Now);
+
+        (await repo.GetOpenManualTodoItemsAsync()).Select(i => i.Id).Should().BeEquivalentTo([older, newer]);
+    }
+
     private static HoldedCreditorContact Binding(
         Guid userId, string contactId, int? accountNum,
         CreditorContactSource source = CreditorContactSource.Auto) => new()
