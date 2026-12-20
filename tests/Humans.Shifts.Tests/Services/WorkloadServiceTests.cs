@@ -5,7 +5,6 @@ using AwesomeAssertions;
 using Humans.Teams.Contracts;
 using Humans.Base.Authorization;
 using Humans.Roles.Contracts;
-using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 using Humans.Shifts.Services;
 using Humans.Shifts.Tests.Infrastructure;
 using Humans.Base.Enums;
@@ -174,9 +173,10 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var alice = await SeedUserWithProfileAsync("Alice");
         await SeedSignupAsync(eventShift, alice.Id, SignupStatus.Confirmed);
 
-        StubTeams(TeamWithRoles(team.Id, "Gate", "gate",
-            Role(team.Id, "Gate", "gate", RolePeriod.YearRound, estimatedHours: 10, slotCount: 1, alice.Id),
-            Role(team.Id, "Gate", "gate", RolePeriod.Build, estimatedHours: 4, slotCount: 1, alice.Id)));
+        StubTeams(TeamOf(team.Id, "Gate", "gate"));
+        StubRoles(
+            Role(team.Id, RolePeriod.YearRound, estimatedHours: 10, slotCount: 1, alice.Id),
+            Role(team.Id, RolePeriod.Build, estimatedHours: 4, slotCount: 1, alice.Id));
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -202,8 +202,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         }
 
         var bob = await SeedUserWithProfileAsync("Bob");
-        StubTeams(TeamWithRoles(team.Id, "Board", "board",
-            Role(team.Id, "Board", "board", RolePeriod.YearRound, estimatedHours: 12, slotCount: 1, bob.Id)));
+        StubTeams(TeamOf(team.Id, "Board", "board"));
+        StubRoles(Role(team.Id, RolePeriod.YearRound, estimatedHours: 12, slotCount: 1, bob.Id));
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -224,8 +224,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var alice = await SeedUserWithProfileAsync("Alice");
         await SeedSignupAsync(shift, alice.Id, SignupStatus.Confirmed);
 
-        StubTeams(TeamWithRoles(team.Id, "Gate", "gate",
-            Role(team.Id, "Gate", "gate", RolePeriod.YearRound, estimatedHours: null, slotCount: 1, alice.Id)));
+        StubTeams(TeamOf(team.Id, "Gate", "gate"));
+        StubRoles(Role(team.Id, RolePeriod.YearRound, estimatedHours: null, slotCount: 1, alice.Id));
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -245,8 +245,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         await SeedShiftAsync(rota, dayOffset: 1, hours: 4, max: 3);
         var alice = await SeedUserWithProfileAsync("Alice");
 
-        StubTeams(TeamWithRoles(team.Id, "Gate", "gate",
-            Role(team.Id, "Gate", "gate", RolePeriod.Event, estimatedHours: 10, slotCount: 2, alice.Id)));
+        StubTeams(TeamOf(team.Id, "Gate", "gate"));
+        StubRoles(Role(team.Id, RolePeriod.Event, estimatedHours: 10, slotCount: 2, alice.Id));
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -272,9 +272,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var board = await SeedWorkloadTeamAsync("Board");
         var bob = await SeedUserWithProfileAsync("Bob");
 
-        StubTeams(
-            TeamWithRoles(board.Id, "Board", "board",
-                Role(board.Id, "Board", "board", RolePeriod.YearRound, estimatedHours: 8, slotCount: 1, bob.Id)));
+        StubTeams(TeamOf(board.Id, "Board", "board"));
+        StubRoles(Role(board.Id, RolePeriod.YearRound, estimatedHours: 8, slotCount: 1, bob.Id));
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -295,9 +294,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var team = await SeedWorkloadTeamAsync("Board");
         var alice = await SeedUserWithProfileAsync("Alice");
         var bob = await SeedUserWithProfileAsync("Bob");
-        StubTeams(TeamWithRoles(team.Id, "Board", "board",
-            Role(team.Id, "Board", "board", RolePeriod.YearRound,
-                estimatedHours: int.MaxValue, slotCount: 2, alice.Id, bob.Id)));
+        StubTeams(TeamOf(team.Id, "Board", "board"));
+        StubRoles(Role(team.Id, RolePeriod.YearRound, estimatedHours: int.MaxValue, slotCount: 2, alice.Id, bob.Id));
 
         var report = await _service.GetForActiveEventAsync();
 
@@ -312,9 +310,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task RoleHours_FromInactiveTeams_AreExcluded()
     {
-        // A retired (deactivated) team can still carry role assignments — they
-        // aren't cleared on deactivation — but its role hours must not leak into
-        // the workload report.
+        // A retired (deactivated) team can still own roles with holders, but its
+        // role hours must not leak into the workload report.
         var es = await SeedEventAsync();
         var gate = await SeedWorkloadTeamAsync("Gate");
         var rota = await SeedRotaAsync(gate, es);
@@ -323,11 +320,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var oldTeam = await SeedWorkloadTeamAsync("OldTeam");
         var alice = await SeedUserWithProfileAsync("Alice");
 
-        StubTeams(
-            TeamWithRoles(oldTeam.Id, "OldTeam", "oldteam",
-                Role(oldTeam.Id, "OldTeam", "oldteam", RolePeriod.YearRound, estimatedHours: 40, slotCount: 1, alice.Id))
-            with
-            { IsActive = false, });
+        StubTeams(TeamOf(oldTeam.Id, "OldTeam", "oldteam") with { IsActive = false });
+        StubRoles(Role(oldTeam.Id, RolePeriod.YearRound, estimatedHours: 40, slotCount: 1, alice.Id));
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -396,35 +390,15 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task ByPerson_MovedRoleHours_AddToOldRoleHours()
+    public async Task ByPerson_RoleOnInactiveOrOtherOwner_Ignored()
     {
         await SeedEventAsync();
         var team = await SeedWorkloadTeamAsync("Gate");
         var alice = await SeedUserWithProfileAsync("Alice");
-        StubTeams(TeamWithRoles(team.Id, "Gate", "gate",
-            Role(team.Id, "Gate", "gate", RolePeriod.YearRound, estimatedHours: 10, slotCount: 1, alice.Id)));
-        StubRoles(MovedRole(team.Id, Humans.Roles.Contracts.RolePeriod.Build, estimatedHours: 4, slotCount: 2, alice.Id));
-
-        var report = await _service.GetForActiveEventAsync(Xunit.TestContext.Current.CancellationToken);
-
-        var row = report!.ByPerson.Single(p => p.UserId == alice.Id);
-        row.YearRoundHours.Should().Be(10m);
-        row.BuildHours.Should().Be(4m);
-        var dept = report.ByDepartment.Single();
-        dept.PlannedHours.Should().Be(18m);
-        dept.FilledHours.Should().Be(14m);
-    }
-
-    [HumansFact]
-    public async Task ByPerson_MovedRoleOnInactiveOrOtherOwner_Ignored()
-    {
-        await SeedEventAsync();
-        var team = await SeedWorkloadTeamAsync("Gate");
-        var alice = await SeedUserWithProfileAsync("Alice");
-        StubTeams(TeamWithRoles(team.Id, "Gate", "gate") with { IsActive = false });
+        StubTeams(TeamOf(team.Id, "Gate", "gate") with { IsActive = false });
         StubRoles(
-            MovedRole(team.Id, Humans.Roles.Contracts.RolePeriod.YearRound, estimatedHours: 4, slotCount: 1, alice.Id),
-            MovedRole(Guid.NewGuid(), Humans.Roles.Contracts.RolePeriod.YearRound, estimatedHours: 4, slotCount: 1, alice.Id) with
+            Role(team.Id, RolePeriod.YearRound, estimatedHours: 4, slotCount: 1, alice.Id),
+            Role(Guid.NewGuid(), RolePeriod.YearRound, estimatedHours: 4, slotCount: 1, alice.Id) with
             {
                 Owner = new Owner("Camp", Guid.NewGuid()),
             });
@@ -437,8 +411,8 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     private void StubRoles(params RoleInfo[] roles) =>
         _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(roles);
 
-    private static RoleInfo MovedRole(
-        Guid teamId, Humans.Roles.Contracts.RolePeriod period, int? estimatedHours, int slotCount, params Guid[] holders) =>
+    private static RoleInfo Role(
+        Guid teamId, RolePeriod period, int? estimatedHours, int slotCount, params Guid[] holders) =>
         new(Guid.NewGuid(), TeamOwner.Of(teamId), "Role", "role", null, null, slotCount, [], 0, period, estimatedHours,
             IsPublic: true, IsCoordinator: false, [], [.. holders.Select((h, i) => new RoleHolder(h, i))]);
 
@@ -446,25 +420,11 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(teams.ToDictionary(t => t.Id));
 
-    private static TeamInfo TeamWithRoles(
-        Guid teamId, string name, string slug, params TeamRoleDefinitionSnapshot[] roles) =>
+    private static TeamInfo TeamOf(Guid teamId, string name, string slug) =>
         new(teamId, name, null, slug,
             IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: false,
             IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false,
-            CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0), Members: [],
-            RoleDefinitions: roles);
-
-    private static TeamRoleDefinitionSnapshot Role(
-        Guid teamId, string teamName, string teamSlug,
-        RolePeriod period, int? estimatedHours, int slotCount, params Guid?[] assignedUserIds)
-    {
-        var assignments = assignedUserIds
-            .Select((uid, i) => new TeamRoleAssignmentSnapshot(Guid.NewGuid(), i, uid))
-            .ToList();
-        return new TeamRoleDefinitionSnapshot(
-            Guid.NewGuid(), teamId, teamName, teamSlug, "Role", null, slotCount, estimatedHours,
-            [], 0, false, period, true, assignments);
-    }
+            CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0), Members: []);
 
     private async Task<EventSettings> SeedEventAsync()
     {

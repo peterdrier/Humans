@@ -73,9 +73,6 @@ internal sealed class CachingRoleService(
     public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));
 
-    public Task<string?> ImportAsync(Owner owner, RoleImport role, Guid? actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.ImportAsync(owner, role, actorUserId, ct));
-
     public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));
 

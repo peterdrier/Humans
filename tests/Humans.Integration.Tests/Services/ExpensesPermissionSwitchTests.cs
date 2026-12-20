@@ -9,14 +9,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// Temporary, until departments move to Roles: Expenses' old coordinator check (coordinates the team or any team
-/// above it) against the new permission check, for today's coordinators on every active team. Delete with Teams'
-/// temporary permission source.
+/// Expenses.Manage, granted by the department's coordinator role in Roles, reaches exactly the teams Teams'
+/// coordinator check names, for the seeded coordinator and a plain volunteer on every active team.
 /// </summary>
 public class ExpensesPermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Coordinators_ClaimEndorsements_MatchBefore()
+    public async Task Manage_RolesCoordinator_MatchesCoordinatorCheck()
     {
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]

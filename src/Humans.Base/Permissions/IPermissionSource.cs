@@ -24,5 +24,5 @@ public interface IPermissionSource
 /// <param name="IsCoordinator">The owner's coordinator role: every permission that applies to the owner's kind.
 /// Ignored on a system-wide holding.</param>
 /// <param name="Keys">Permission keys held when not the coordinator. Keys no section declares are ignored.</param>
-/// <param name="Source">Short human-readable reason for the holding (e.g. "Role: Shift planner", "Old team role").</param>
+/// <param name="Source">Short human-readable reason for the holding (e.g. "Role: Shift planner", "System role: Admin").</param>
 public sealed record Holding(Guid UserId, Owner? Owner, bool IsCoordinator, IReadOnlyList<string> Keys, string Source);

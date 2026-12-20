@@ -153,7 +153,7 @@ The submitter-facing `/Expenses/{id}` detail view localizes report labels and st
 | FinanceAdmin, Admin | All coordinator capabilities. Additionally: the unscoped review queue, approve, finance-reject, decline/undo-decline a line while Submitted or CoordinatorEndorsed, category override, re-queue a failed Holded push, bind a submitter to a Holded creditor account (400000xx) on the expense detail view. **On a member's behalf:** file a report, edit its header/lines/attachments while it is Draft, Submitted or CoordinatorEndorsed, add a NoReceipt line in that same window (on their own report too), submit it from Draft, and set the member's profile IBAN. Never withdraw — that stays the submitter's. |
 | Admin | All FinanceAdmin capabilities. Additionally: reveal raw IBAN on admin user page (audit-logged). |
 
-**Permissions.** A coordinator's first review is one permission, `Expenses.Manage` (`ExpensesPermissions`), declared on `Section` and checked through `IPermissionService` on the category's team. It reaches every team below the one it is held on. Today's coordinators hold it through Teams' temporary permission source; Finance Admin and Admin hold it everywhere.
+**Permissions.** A coordinator's first review is one permission, `Expenses.Manage` (`ExpensesPermissions`), declared on `Section` and checked through `IPermissionService` on the category's team. It reaches every team below the one it is held on. Coordinators hold it through their coordinator role in Roles; Finance Admin and Admin hold it everywhere.
 
 ## Invariants
 

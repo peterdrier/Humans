@@ -43,48 +43,11 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .Include(t => t.Members.Where(m => m.LeftAt == null))
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlySet<Guid>>> GetManagerUserIdsByTeamAsync(
-        CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        var rows = await db.TeamRoleAssignments
-            .AsNoTracking()
-            .Where(tra =>
-                tra.TeamMember.LeftAt == null &&
-                tra.TeamRoleDefinition.IsManagement)
-            .Select(tra => new { tra.TeamMember.TeamId, tra.TeamMember.UserId })
-            .ToListAsync(ct);
-
-        return rows
-            .GroupBy(r => r.TeamId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlySet<Guid>)new HashSet<Guid>(g.Select(r => r.UserId)));
-    }
-
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<TeamRoleDefinition>>> GetAllRoleDefinitionsByTeamAsync(
-        CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        var definitions = await db.Set<TeamRoleDefinition>()
-            .AsNoTracking()
-            .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
-            .ToListAsync(ct);
-
-        return definitions
-            .GroupBy(d => d.TeamId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyList<TeamRoleDefinition>)[.. g]);
-    }
-
     public async Task<IReadOnlyList<Team>> GetAllForAdminAsync(CancellationToken ct = default) =>
         await RunAsync(db => db.Teams
             .AsNoTracking()
             .Include(t => t.Members.Where(m => m.LeftAt == null))
             .Include(t => t.JoinRequests.Where(r => r.Status == TeamJoinRequestStatus.Pending))
-            .Include(t => t.RoleDefinitions)
             .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyDictionary<Guid, Team>> GetByIdsWithParentsAsync(
@@ -257,17 +220,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
     {
         await using var db = await CreateDbContextAsync(ct);
 
-        var byRoleAssignment = await db.TeamRoleAssignments
-            .AsNoTracking()
-            .Where(tra =>
-                tra.TeamMember.UserId == userId &&
-                tra.TeamMember.LeftAt == null &&
-                tra.TeamRoleDefinition.IsManagement &&
-                tra.TeamRoleDefinition.Team.SystemTeamType == SystemTeamType.None)
-            .Select(tra => tra.TeamRoleDefinition.TeamId)
-            .ToListAsync(ct);
-
-        var byMemberRole = await db.TeamMembers
+        return await db.TeamMembers
             .AsNoTracking()
             .Where(tm =>
                 tm.UserId == userId &&
@@ -275,9 +228,8 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
                 tm.Role == TeamMemberRole.Coordinator &&
                 tm.Team.SystemTeamType == SystemTeamType.None)
             .Select(tm => tm.TeamId)
+            .Distinct()
             .ToListAsync(ct);
-
-        return [.. byRoleAssignment.Union(byMemberRole).Distinct()];
     }
 
     public async Task<IReadOnlyList<Guid>> GetUserDepartmentCoordinatorTeamIdsAsync(
@@ -285,25 +237,14 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
     {
         await using var db = await CreateDbContextAsync(ct);
 
-        var directDepartmentIds = await db.TeamMembers
+        return await db.TeamMembers
             .AsNoTracking()
             .Where(tm => tm.UserId == userId && tm.LeftAt == null
                 && tm.Role == TeamMemberRole.Coordinator
                 && tm.Team.ParentTeamId == null)
             .Select(tm => tm.TeamId)
+            .Distinct()
             .ToListAsync(ct);
-
-        var mgmtDepartmentIds = await db.TeamRoleAssignments
-            .AsNoTracking()
-            .Where(tra =>
-                tra.TeamMember.UserId == userId &&
-                tra.TeamMember.LeftAt == null &&
-                tra.TeamRoleDefinition.IsManagement &&
-                tra.TeamRoleDefinition.Team.ParentTeamId == null)
-            .Select(tra => tra.TeamMember.TeamId)
-            .ToListAsync(ct);
-
-        return [.. directDepartmentIds.Union(mgmtDepartmentIds).Distinct()];
     }
 
     public Task<bool> IsActiveMemberAsync(Guid teamId, Guid userId, CancellationToken ct = default) =>
@@ -395,22 +336,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             }
         }
 
-        await db.SaveChangesAsync(ct);
-    }
-
-    public Task<TeamRoleDefinition?> FindRoleDefinitionForMutationAsync(
-        Guid roleDefinitionId, CancellationToken ct = default) =>
-        RunAsync(db => db.Set<TeamRoleDefinition>()
-            .Include(d => d.Team)
-            .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
-            .FirstOrDefaultAsync(d => d.Id == roleDefinitionId, ct), ct);
-
-    public async Task RemoveRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        db.Set<TeamRoleDefinition>().Attach(definition);
-        db.Set<TeamRoleDefinition>().Remove(definition);
         await db.SaveChangesAsync(ct);
     }
 
@@ -685,8 +610,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         await RunAsync(db => db.TeamMembers
             .AsNoTracking()
             .Include(tm => tm.Team)
-            .Include(tm => tm.RoleAssignments)
-                .ThenInclude(ra => ra.TeamRoleDefinition)
             .Where(tm => tm.LeftAt == null)
             .ToListAsync(ct), ct);
 

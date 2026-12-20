@@ -9,14 +9,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// Temporary, until departments move to Roles: Shifts' old coordinator check (coordinates the team or its parent)
-/// against the new permission checks, for today's coordinators on every active team. Delete with Teams' temporary
-/// permission source.
+/// Shifts.Manage, granted by the department's coordinator role in Roles, reaches exactly the teams Teams names the
+/// user coordinator of and their sub-teams, for the seeded coordinator and a plain volunteer on every active team.
 /// </summary>
 public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Coordinators_ManageApprove_MatchBefore()
+    public async Task Manage_RolesCoordinator_MatchesCoordinatorReach()
     {
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]

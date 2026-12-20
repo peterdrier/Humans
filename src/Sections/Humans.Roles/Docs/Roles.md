@@ -78,7 +78,6 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 - **Email address**: set in the add/edit form by Admin and RolesAdmin only (the field shows only to them, English only, as admin content), since saving it makes the group's members the role's holders. It takes the full address on our domain or its local part (lowercase letters, numbers, hyphens, at most 64). Roles claims the group for the role's holders through `IGoogleGroupMembershipSource` (`RoleGoogleGroupSource`); Google creates the group and adds and removes members. Assign, unassign and leaving request a sync of the group; the hourly sync catches the rest. Saving refuses an address another role already uses; should two roles still share one, both claim it (the group holds the holders of both, and a claim from another section still pauses it) and the source logs an error. Clearing the address or deleting the role stops the claim, and Google leaves the group as it was.
 - An address something else in Humans already uses (a team, workgroup, governance body, another role, a shift or camp list) saves with a warning: two claims on one group stop its sync until one lets go.
 - GDPR: export lists the person's roles with owner names; erasure unassigns them everywhere; a merge moves their slots to the survivor and drops one where the survivor already holds that role.
-- **Import** (`IRoleWrite.ImportAsync`, for Teams' `teams.move-roles`; goes with it): a role whose id is already here is left alone. A role of the same name on the owner (ignoring case) gets only the holders it lacks, in its free slots, and is refused when they don't fit. Otherwise the role is created with the old id, slots, holders and assigned times, an empty key list, priorities padded to the slot count with None, and the form's validation. Refuses inactive and system owners. The role and its holders save in one write; each is audited, as the acting admin or, with no actor, as the `RoleImport` job.
 - **Seeding** (`IRoleSeeding`, dev and demo seeders only): gives an owner a coordinator role if it has none and seats the listed people, adding slots as needed. No audit, no membership check.
 
 ## Negative Access Rules
@@ -107,14 +106,14 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 
 **Owning services:** `RoleService`, behind `CachingRoleService`
 **Owned tables:** `role_definitions`, `role_assignments`
-**Status:** (A) Migrated — new section, 2026-11-21. Built beside Teams' old roles, which move here through `teams.move-roles` on `/Debug/Backfills`.
+**Status:** (A) Migrated — new section, 2026-11-21. Teams' old roles moved here through the `teams.move-roles` backfill, retired 2026-12-19.
 
 ### Public contract
 
 | Public interface | Notes |
 |---|---|
 | `IRoleService` | `GetRolesAsync`; whole, from the cache |
-| `IRoleWrite` | `RemoveAsync(owner, userId, actorUserId)`; `ImportAsync(owner, RoleImport, actorUserId?)`, temporary, for `teams.move-roles` |
+| `IRoleWrite` | `RemoveAsync(owner, userId, actorUserId)` |
 | `IRoleSeeding` | `SeedCoordinatorsAsync(owner, userIds)`: dev and demo seeders only |
 | `RolesCard` | `Component` and `RolesCardArgs(Owner)`: the owner page's roles card; the component stays internal |
 | `RolePeriod`, `SlotPriority` | Roles' own enums |

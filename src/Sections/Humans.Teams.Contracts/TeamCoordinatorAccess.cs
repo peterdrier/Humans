@@ -2,7 +2,7 @@ namespace Humans.Teams.Contracts;
 
 public static class TeamCoordinatorAccess
 {
-    /// <summary>Direct coordinator membership, a management role, or coordinator of the parent team.</summary>
+    /// <summary>Direct coordinator membership, or coordinator of the parent team.</summary>
     public static bool IsCoordinatorOfActiveTeam(
         IReadOnlyDictionary<Guid, TeamInfo> teamsById,
         Guid teamId,
@@ -12,9 +12,6 @@ public static class TeamCoordinatorAccess
             return false;
 
         if (team.Members.Any(member => member.UserId == userId && member.Role == TeamMemberRole.Coordinator))
-            return true;
-
-        if (!team.IsSystemTeam && team.ManagementRoleHolderUserIds?.Contains(userId) == true)
             return true;
 
         return team.ParentTeamId is { } parentTeamId

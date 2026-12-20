@@ -1,6 +1,5 @@
 using Humans.Teams.Tests.Infrastructure;
 using Microsoft.Extensions.Localization;
-using Humans.Base.Extensions;
 using Humans.Base.Constants;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
@@ -26,6 +25,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     private readonly ITeamManagementService _innerTeamService;
     private readonly ISystemRoleService _systemRoleService;
     private readonly TeamPageService _pages;
+    private readonly Humans.Roles.Contracts.IRoleService _roles = Infrastructure.TestRoles.With();
 
     public CachingTeamServiceGetTeamDetailTests()
     {
@@ -69,7 +69,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             TestTeamPermissions.Create(_systemRoleService, () => service, _caller),
             TestViewers.WithProfiles(),
             _caller,
-            Infrastructure.TestRoles.With());
+            _roles);
     }
 
     [HumansTheory]
@@ -278,9 +278,8 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     }
 
     [HumansFact]
-    public async Task TeamPage_SubteamRoleTitles_UseSnapshotDefinitions()
+    public async Task TeamPage_SubteamLeads_TitledByPublicCoordinatorRole()
     {
-        using var culture = new CultureScope("de");
         var parent = MakeTeam("Department");
         var child = MakeTeam("Child");
         var privateRoleChild = MakeTeam("Private role");
@@ -302,21 +301,12 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 JoinedAt = team.CreatedAt,
             });
         SeedTeams(parent, child, privateRoleChild);
-        var teams = (await _innerTeamService.GetTeamsAsync()).ToDictionary(pair => pair.Key, pair => pair.Value);
-        TeamRoleDefinitionSnapshot Definition(string name, int sortOrder, bool management = true, bool visible = true) =>
-            new(Guid.NewGuid(), child.Id, child.Name, child.Slug, name, null, 1, null, [], sortOrder,
-                management, RolePeriod.YearRound, visible, []);
-        teams[child.Id] = teams[child.Id] with
-        {
-            RoleDefinitions = [Definition("Private", -2, visible: false), Definition("Ordinary", -1, management: false),
-                Definition("Earlier in input", 2), Definition("Zulu", 1), Definition("Ärea", 1)],
-        };
-        teams[privateRoleChild.Id] = teams[privateRoleChild.Id] with
-        {
-            RoleDefinitions = [Definition("Private", 0, visible: false) with
-                { TeamId = privateRoleChild.Id, TeamName = privateRoleChild.Name, TeamSlug = privateRoleChild.Slug, }],
-        };
-        _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
+        Humans.Roles.Contracts.RoleInfo Role(Team owner, string name, bool coordinator, bool visible) =>
+            new(Guid.NewGuid(), TeamOwner.Of(owner.Id), name, name.ToLowerInvariant(), null, null, 1, [], 0,
+                Humans.Roles.Contracts.RolePeriod.YearRound, null, visible, coordinator, [], []);
+        _roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([
+            Role(child, "Ordinary", coordinator: false, visible: true), Role(child, "Ärea", coordinator: true, visible: true),
+            Role(privateRoleChild, "Private", coordinator: true, visible: false)]);
 
         var page = await _pages.As(_caller, Guid.NewGuid()).GetTeamPageDetailAsync(parent.Slug);
 

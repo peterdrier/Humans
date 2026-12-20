@@ -156,47 +156,6 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetEffectiveBudgetCoordinatorTeamIdsAsync_IncludesDepartment_ForManagementRoleHolder()
-    {
-        var userId = Guid.NewGuid();
-        var deptId = Guid.NewGuid();
-
-        var teams = new Dictionary<Guid, TeamInfo>
-        {
-            [deptId] = MakeTeam(
-                deptId, "Logistics", parentTeamId: null, isActive: true,
-                managementRoleHolderUserIds: new HashSet<Guid> { userId }),
-        };
-        _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
-
-        var result = await _service.GetEffectiveBudgetCoordinatorTeamIdsAsync(userId);
-
-        result.Should().BeEquivalentTo([deptId]);
-    }
-
-    [HumansFact]
-    public async Task GetHoldingsAsync_OldManagementHolder_HoldsTeam()
-    {
-        var coordinator = Guid.NewGuid();
-        var manager = Guid.NewGuid();
-        var member = Guid.NewGuid();
-        var teamId = Guid.NewGuid();
-        _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
-        {
-            [teamId] = MakeTeam(teamId, "Kitchen", parentTeamId: null, isActive: true,
-                members: [MakeMember(coordinator, TeamMemberRole.Coordinator), MakeMember(member, TeamMemberRole.Member)],
-                managementRoleHolderUserIds: new HashSet<Guid> { manager }),
-        });
-
-        (await _service.GetHoldingsAsync()).Should().ContainSingle()
-            .Which.Should().Match<Humans.Permissions.Contracts.Holding>(h =>
-                h.UserId == manager
-                && h.Owner == new Humans.Base.Authorization.Owner(TeamOwner.Kind, teamId)
-                && h.IsCoordinator
-                && h.Source == "Old team role");
-    }
-
-    [HumansFact]
     public async Task GetEffectiveBudgetCoordinatorTeamIdsAsync_ExcludesChildTeamCoordinatorship_OnlyDepartmentsQualify()
     {
         var userId = Guid.NewGuid();
@@ -242,16 +201,14 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         string name,
         Guid? parentTeamId,
         bool isActive,
-        List<TeamMemberInfo>? members = null,
-        IReadOnlySet<Guid>? managementRoleHolderUserIds = null) =>
+        List<TeamMemberInfo>? members = null) =>
         new(
             id, name, null, name.ToLowerInvariant().Replace(' ', '-'),
             IsActive: isActive, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
             RequiresApproval: false, IsPublicPage: false, IsHidden: false,
             IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
             Members: members ?? [],
-            ParentTeamId: parentTeamId,
-            ManagementRoleHolderUserIds: managementRoleHolderUserIds);
+            ParentTeamId: parentTeamId);
 
     private static TeamMemberInfo MakeMember(Guid userId, TeamMemberRole role) =>
         new(

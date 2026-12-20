@@ -32,7 +32,7 @@ out of its jobs; deleting or merging an account cleans up after them.
 | **Fill or empty a slot** | `AssignAsync`, `UnassignAsync`, `IRoleWrite.RemoveAsync` | Seat or unseat a person; the owner's section is asked first. |
 | **Who to talk to** | `GetContactsAsync` | Holders of the nearest coordinator role, walking up. |
 | **Tell other sections** | `IPermissionSource` (holdings), `IGoogleGroupMembershipSource` (`RoleGoogleGroupSource`), `IUserDataContributor`, `IUserMerge` | Fan-outs Roles answers for Permissions, Google, GDPR and merges. |
-| **One-off moves** | `IRoleWrite.ImportAsync`, `IRoleSeeding.SeedCoordinatorsAsync` | Teams' old roles moving in; dev and demo fixtures. |
+| **Seed fixtures** | `IRoleSeeding.SeedCoordinatorsAsync` | Dev and demo fixtures. |
 
 ## 3. Structure
 
@@ -125,8 +125,6 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
   sections' declarations (`ISectionPermissions`) instead.
 - **The inner `RoleService` reads the repository, not the cache.** Only `GetRolesAsync` and the
   holdings are served from memory; every other read opens a scope and reads both tables.
-- **`IRoleWrite.ImportAsync` is temporary.** It exists for Teams' `teams.move-roles` and goes
-  with it.
 - **`RolePeriod` and `SlotPriority` labels live in `SharedResource`.** Looked up by type name, so
   Roles keeps its own enums without a Teams reference.
 

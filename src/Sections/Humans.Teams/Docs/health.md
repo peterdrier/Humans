@@ -16,7 +16,7 @@ privacy-sensitive groupings; only admins see them. A team may also be switched o
 roster.
 
 Every membership change made one at a time is audit-logged, mirrored to the team's Google
-resources, and reflected in the Coordinators system team when a management role is involved.
+resources, and reflected in the Coordinators system team when a coordinator role is involved.
 Deactivating a team closes its memberships in bulk, audits each closure and reconciles its department
 coordinators’ system-team membership. Google resources stay active until reconciliation revokes access.
 
@@ -25,7 +25,7 @@ coordinators’ system-team membership. Google resources stay active until recon
 | Question shape | Asked by | Answered by |
 |---|---|---|
 | "Which teams exist / what is team X?" (whole graph, by id, by slug, with parents, name fan-out, search) | almost every section, Shell tiles, global search, the auth handler | `ITeamService.GetTeamsAsync` / `GetTeamAsync` / `GetTeamBySlugAsync` / `GetTeamsWithParentsAsync` / `SearchAsync`; `IEntityNameContributor` |
-| "What may this human do on this team?" (coordinator of, coordinated ids, budget-scoped ids) | Teams' temporary permission source, the permission comparison tests | `ITeamService.IsUserCoordinatorOfTeamAsync` / `GetUserCoordinatedTeamIdsAsync` / `GetEffectiveBudgetCoordinatorTeamIdsAsync`; `TeamCoordinatorAccess` |
+| "What may this human do on this team?" (coordinator of, coordinated ids, budget-scoped ids) | Budget, Expenses, the permission comparison tests | `ITeamService.IsUserCoordinatorOfTeamAsync` / `GetUserCoordinatedTeamIdsAsync` / `GetEffectiveBudgetCoordinatorTeamIdsAsync`; `TeamCoordinatorAccess` |
 | "Which teams is this human in?" | Users, Google, the profile card | `ITeamService.GetUserTeamMembershipsAsync` |
 | "Show me the directory / the tree / a team page / my teams / the summary" | the section's own controllers | `ITeamPageService.GetTeamDirectoryAsync` / `GetTeamPageDetailAsync` / `GetMyTeamMembershipsAsync`; `ITeamManagementService.GetAdminTeamListAsync` |
 | "Send this member a message as my team" | coordinators, from another member's profile | `ITeamMessageOptionsProvider`; `TeamMessageController`; Email's facilitated-message factory |
@@ -37,9 +37,8 @@ coordinators’ system-team membership. Google resources stay active until recon
 | "This human is gone / merged" | Users (deletion, merge), Gdpr | `RevokeAllMembershipsAsync`; `IUserMerge.ReassignAsync`; `IUserDataContributor` (export + erasure, via the decorator, which evicts) |
 | "Seed a fixture" | Development, Budget dev seeders | `ITeamSeeding` |
 
-Vocabulary the leaf carries: `TeamInfo` (+ `TeamMemberInfo`, `TeamRoleDefinitionSnapshot`,
-`TeamRoleAssignmentSnapshot`), `UserTeamMembershipInfo`, `TeamSearchHit`, `SyncReport`,
-`TeamMemberRole`, `RolePeriod`, `SlotPriority`, `CallToAction` /
+Vocabulary the leaf carries: `TeamInfo` (+ `TeamMemberInfo`), `UserTeamMembershipInfo`, `TeamSearchHit`, `SyncReport`,
+`TeamMemberRole`, `SlotPriority`, `CallToAction` /
 `CallToActionStyle`, `TeamCoordinatorAccess`.
 
 ## 3. Structure
@@ -53,7 +52,7 @@ The shapes imply:
   assembly does not belong on the leaf.
 - **One inner service facade** behind the internal management interface. It holds no rules of
   its own: each shape's workflow lives in one internal owner it constructs (lifecycle, joining,
-  membership administration, role definitions, page content, early entry, data export, Google
+  membership administration, page content, early entry, data export, Google
   group memberships), sharing one snapshot reader for team, permission and canonical-user reads
   and one membership outbox for the atomic membership-plus-Google-event write. Every owner talks
   only to `ITeamRepository` for its own tables and to other sections through their interfaces.
@@ -75,13 +74,9 @@ The shapes imply:
 
 ## 4. Invariants
 
-- At most one management role per team (`TeamService.cs`);
-  only TeamsAdmin/Admin may set or clear the flag (`TeamAdminController.cs:462`, and the edit
-  path keeps the stored flag for anyone else, `TeamService.cs`).
 - A coordinator of a department has authority over its sub-teams; a sub-team manager has none
   over the department or its siblings (`TeamCoordinatorAccess.cs:11`).
-- Manual add, remove, join and leave on a system team are refused (`TeamService.cs`); role assignment on a system team never
-  adds a non-member (`TeamService.cs`).
+- Manual add, remove, join and leave on a system team are refused (`TeamService.cs`).
 - One pending request per human per team (`TeamService.cs`); only a pending request can be
   reviewed (`TeamService.cs`).
 - Removing a member removes all their role assignments on that team (`TeamRepository.cs:592`).

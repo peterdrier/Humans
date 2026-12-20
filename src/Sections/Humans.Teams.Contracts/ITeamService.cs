@@ -15,8 +15,6 @@ public record TeamInfo(
     bool HasBudget = false,
     bool IsSensitive = false,
     string? CustomSlug = null,
-    IReadOnlySet<Guid>? ManagementRoleHolderUserIds = null,
-    IReadOnlyList<TeamRoleDefinitionSnapshot>? RoleDefinitions = null,
     IReadOnlyList<Guid>? ChildTeamIds = null,
     bool ShowCoordinatorsOnPublicPage = true,
     string? PageContent = null,
@@ -100,28 +98,6 @@ public interface ITeamService : IApplicationService
         IReadOnlyCollection<Guid> teamIds,
         CancellationToken cancellationToken = default);
 }
-
-public sealed record TeamRoleDefinitionSnapshot(
-    Guid Id,
-    Guid TeamId,
-    string TeamName,
-    string TeamSlug,
-    string Name,
-    string? Description,
-    int SlotCount,
-    int? EstimatedHours,
-    IReadOnlyList<SlotPriority> Priorities,
-    int SortOrder,
-    bool IsManagement,
-    RolePeriod Period,
-    bool IsPublic,
-    IReadOnlyList<TeamRoleAssignmentSnapshot> Assignments);
-
-public sealed record TeamRoleAssignmentSnapshot(
-    Guid TeamMemberId,
-    int SlotIndex,
-    Guid? AssignedUserId);
-
 
 /// <summary>
 /// The dev/demo fixture seeders' provisioning surface, kept off <see cref="ITeamService"/> because no production path

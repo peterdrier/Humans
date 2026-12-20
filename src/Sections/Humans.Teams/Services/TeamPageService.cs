@@ -394,13 +394,7 @@ internal sealed class TeamPageService(
         {
             if (!teamsById.TryGetValue(child.Id, out var team))
                 continue;
-            var managementRoleName = publicCoordinatorRoles.GetValueOrDefault(child.Id)
-                ?? team.RoleDefinitions?
-                    .Where(d => d.IsManagement && d.IsPublic)
-                    // First authored public management-role selector, not display ordering.
-                    .OrderBy(d => d.SortOrder)
-                    .ThenBy(d => d.Name, StringComparer.CurrentCulture)
-                    .FirstOrDefault()?.Name;
+            var managementRoleName = publicCoordinatorRoles.GetValueOrDefault(child.Id);
 
             foreach (var cm in team.Members)
             {

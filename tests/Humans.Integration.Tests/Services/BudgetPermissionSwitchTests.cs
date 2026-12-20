@@ -9,14 +9,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// Temporary, until departments move to Roles: Budget's old coordinator check (coordinates a department, reaching its
-/// sub-teams) against the new permission check, for today's coordinators on every active team. Delete with Teams'
-/// temporary permission source.
+/// Budget.Manage, granted by the department's coordinator role in Roles, reaches exactly the department and its
+/// sub-teams that Teams' budget-coordinator read names, for the seeded coordinator and a plain volunteer.
 /// </summary>
 public class BudgetPermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Coordinators_BudgetEdits_MatchBefore()
+    public async Task Manage_RolesCoordinator_MatchesBudgetTeams()
     {
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]

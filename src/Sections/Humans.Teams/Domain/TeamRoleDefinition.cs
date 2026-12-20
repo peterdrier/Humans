@@ -1,6 +1,7 @@
 using NodaTime;
 using Humans.Base.Attributes;
 using Humans.Teams.Contracts;
+using RolePeriod = Humans.Roles.Contracts.RolePeriod;
 namespace Humans.Teams.Domain;
 
 internal sealed class TeamRoleDefinition
@@ -30,13 +31,13 @@ internal sealed class TeamRoleDefinition
 
     public Instant UpdatedAt { get; set; }
 
-    /// <summary>Roster page filter.</summary>
+    /// <summary>Stored as a string, by name.</summary>
     public RolePeriod Period { get; set; } = RolePeriod.YearRound;
 
     /// <summary>When false, hidden from volunteer-facing views; coordinators and admins still see it.</summary>
     public bool IsPublic { get; set; } = true;
 
-    /// <summary>At most one per team. Assigning a member makes their TeamMemberRole Coordinator.</summary>
+    /// <summary>At most one per team.</summary>
     public bool IsManagement { get; set; }
 
     public ICollection<TeamRoleAssignment> Assignments { get; } = new List<TeamRoleAssignment>();

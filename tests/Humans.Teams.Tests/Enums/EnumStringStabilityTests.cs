@@ -35,7 +35,7 @@ public class EnumStringStabilityTests
             typeof(TeamJoinRequestStatus), ["Pending", "Approved", "Rejected", "Withdrawn"]
         },
         {
-            typeof(RolePeriod), ["YearRound", "Build", "Event", "Strike"]
+            typeof(Humans.Roles.Contracts.RolePeriod), ["YearRound", "Build", "Event", "Strike"]
         },
     };
 }

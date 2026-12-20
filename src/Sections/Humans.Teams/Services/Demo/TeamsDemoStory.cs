@@ -93,8 +93,7 @@ internal sealed class TeamsDemoStory(
                 throw new InvalidOperationException($"Could not add a demo member to '{team.Name}': {added.Refusal ?? added.ErrorKey}");
         }
 
-        // A coordinator a tester put in counts: the demo only fills empty seats. Seeded in Roles, so a demo leaves
-        // nothing for teams.move-roles.
+        // A coordinator a tester put in counts: the demo only fills empty seats.
         var owner = TeamOwner.Of(teamId);
         var holders = (await roles.GetRolesAsync(ct)).FirstOrDefault(r => r.IsCoordinator && r.Owner == owner)?.Holders
             .Select(h => h.UserId).ToHashSet() ?? [];

@@ -9,15 +9,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// Temporary, until departments move to Roles: Store's old team-order check (a management-role holder on a
-/// department) against the new permission check, for today's coordinators on every active department. The new check
-/// also counts a Coordinator row without a management role; the hourly sync demotes those, so outside that window the
-/// two sets match. The seeded coordinator persona holds only the row. Delete with Teams' temporary permission source.
+/// Store.Manage, granted by the department's coordinator role in Roles, is held on exactly the departments Teams'
+/// coordinator check names, for the seeded coordinator and a plain volunteer.
 /// </summary>
 public class StorePermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task TeamOrders_TodaysCoordinators_MatchesOldDepartmentCheck()
+    public async Task Manage_RolesCoordinator_MatchesDepartmentCheck()
     {
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]
@@ -38,8 +36,7 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
         {
             foreach (var team in departments)
             {
-                var manages = team.ManagementRoleHolderUserIds?.Contains(userId) == true
-                    || await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
+                var manages = await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 checkedHolding |= manages;
                 (await permissions.HoldsAsync(userId, StorePermissions.Manage, new Owner(TeamOwner.Kind, team.Id)))
                     .Should().Be(manages, $"Store.Manage on {team.Name}");

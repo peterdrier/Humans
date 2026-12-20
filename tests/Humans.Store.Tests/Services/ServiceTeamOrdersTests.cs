@@ -403,9 +403,9 @@ public class ServiceTeamOrdersTests
             IsHidden: false,
             IsPromotedToDirectory: false,
             CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-            Members: new List<TeamMemberInfo>(),
-            ParentTeamId: parentTeamId,
-            ManagementRoleHolderUserIds: new HashSet<Guid> { coordinatorUserId });
+            Members: [new TeamMemberInfo(Guid.NewGuid(), coordinatorUserId, "Coordinator", null,
+                TeamMemberRole.Coordinator, Instant.FromUtc(2026, 1, 1, 0, 0))],
+            ParentTeamId: parentTeamId);
     }
 
     [HumansFact]

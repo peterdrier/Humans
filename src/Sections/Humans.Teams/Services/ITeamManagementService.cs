@@ -150,12 +150,6 @@ internal interface ITeamManagementService : ITeamManagement
     /// </summary>
     Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, CancellationToken cancellationToken = default);
 
-    /// <summary>Every person in an old role still to move to Roles, one row per vacant role; blocked rows say why.</summary>
-    Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>Moves every unblocked old role to Roles and deletes its old rows. Returns how many roles moved.</summary>
-    Task<int> MoveRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default);
-
     /// <summary>Approval-required teams get a pending request, open teams an immediate membership.</summary>
     Task<TeamJoinResult> JoinTeamAsync(
         Guid teamId,
@@ -251,17 +245,13 @@ internal interface ITeamManagementService : ITeamManagement
     Task<TeamEarlyEntryMutationResult> RemoveEarlyEntryGrantAsync(Guid teamId, Guid grantId, CancellationToken ct = default);
 }
 
-/// <summary>One person in one old role still to move, or <c>(vacant)</c>; <paramref name="Note"/> says why it waits.</summary>
-internal sealed record RoleMoveRow(string Team, string Role, string Person, string Note);
-
 internal sealed record TeamRoleReconciliationMembership(
     Guid TeamMemberId,
     Guid UserId,
     Guid TeamId,
     string TeamName,
     TeamMemberRole Role,
-    SystemTeamType SystemTeamType,
-    bool HasManagementRoleAssignment);
+    SystemTeamType SystemTeamType);
 
 internal enum TeamJoinOutcome
 {

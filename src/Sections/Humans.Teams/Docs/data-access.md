@@ -14,7 +14,7 @@ resx set at the project root. **DbContext:**
 `TeamsDbContext` (`TeamRepository` injects
 `IDbContextFactory<TeamsDbContext>`). Owns `Teams`,
 `TeamMembers`, `TeamJoinRequests`, `TeamJoinRequestStateHistories`,
-`TeamRoleAssignments`, `TeamRoleDefinitions`, `TeamEarlyEntryGrants`. On team
+`TeamRoleAssignments`, `TeamRoleDefinitions` (old roles, kept for the drop), `TeamEarlyEntryGrants`. On team
 mutations it also emits `GoogleSyncOutboxEvents` — those go
 through `IGoogleSyncOutboxService` (the Google section's write
 surface) inside a `TransactionScope`, not through `TeamRepository`. The
@@ -76,8 +76,8 @@ Repository: `ITeamRepository`.
 | TeamMembers | R/W |
 | TeamJoinRequests | R/W |
 | TeamJoinRequestStateHistories | R/W |
-| TeamRoleAssignments | R/W |
-| TeamRoleDefinitions | R |
+| TeamRoleAssignments | R/W (member-leave, erasure, merge; export reads) |
+| TeamRoleDefinitions | R (export and merge only) |
 | TeamEarlyEntryGrants | R/W |
 | GoogleSyncOutboxEvents | W via `IGoogleSyncOutboxService` (not the Teams repo) |
 
@@ -131,8 +131,7 @@ over `ITeamManagementService`, `ITeamResourceService`,
 member/child projections over the cached Teams-owned snapshot, with live
 pending-request reads through `ITeamManagementService`. The My Teams projection
 uses the cached team and user-membership reads for parent names and manageable
-pending counts, keeping Auth role checks out of the decorator;
-the roster expands the cached role definitions of active non-system teams and resolves assigned-user names through Users.
+pending counts, keeping Auth role checks out of the decorator.
 Detail summaries are projected directly by the page service. The directory page service applies Auth role checks directly to the same cached snapshot,
 including hidden teams and private parent metadata; directory reads do not reload the inner dataset.
 `TeamDirectoryBuilder` is a dependency-free tree projection used by the tree controller.

@@ -87,7 +87,7 @@ Don't arrive earlier than your confirmed date without checking — early arrival
 
 (assumes Volunteer knowledge)
 
-A **Coordinator** is a human assigned to a department's management role, with full authority over the department and every sub-team under it. **Sub-team managers** have the same tools scoped to a single sub-team — no access to the parent department, sibling sub-teams, or Google resources. See [Glossary](Glossary.md#coordinator).
+A **Coordinator** is a human in a department's coordinator role (in Roles), with full authority over the department and every sub-team under it. **Sub-team managers** have the same tools scoped to a single sub-team — no access to the parent department, sibling sub-teams, or Google resources. See [Glossary](Glossary.md#coordinator).
 
 ### Manage members and join requests
 
@@ -153,7 +153,7 @@ Toggle `IsHidden` on create or edit. Hidden teams do not appear in the directory
 
 ### System team sync
 
-Admins view per-service sync mode at `/Settings#google-sync` and trigger an immediate run via POST to `/Google/SyncSystemTeams`, with results landing on `/Google/SyncResults`. The hourly Cron job (`teams-system-sync`) keeps Volunteers (profiles carrying the required name fields and consents, not suspended or rejected), Coordinators (department-level management role assignments) and Barrio Leads (active camp leads) aligned, also reconciling `TeamMember.Role` against `IsManagement` role assignments and then reconciling Google Groups.
+Admins view per-service sync mode at `/Settings#google-sync` and trigger an immediate run via POST to `/Google/SyncSystemTeams`, with results landing on `/Google/SyncResults`. The hourly Cron job (`teams-system-sync`) keeps Volunteers (profiles carrying the required name fields and consents, not suspended or rejected), Coordinators (department coordinators) and Barrio Leads (active camp leads) aligned, also reconciling `TeamMember.Role` against each team's coordinator role in Roles and then reconciling Google Groups.
 
 ## Related sections
 

@@ -220,24 +220,14 @@ internal sealed class WorkloadService(
         Guid TeamId, string TeamName, string TeamSlug, int SlotCount, int? EstimatedHours, RolePeriod Period,
         IReadOnlyList<Guid> HolderIds);
 
-    // Old Teams roles still to move, plus Roles' team roles. Deactivation doesn't clear old role assignments, so a
-    // retired team's stale holders would otherwise leak in.
+    // Roles' team roles on active teams.
     private static List<TeamRoleHours> ActiveRoles(
-        IReadOnlyDictionary<Guid, TeamInfo> allTeams, IReadOnlyList<RoleInfo> roles)
-    {
-        var old = allTeams.Values
-            .Where(t => t.IsActive)
-            .SelectMany(t => t.RoleDefinitions ?? [])
-            .Select(r => new TeamRoleHours(r.TeamId, r.TeamName, r.TeamSlug, r.SlotCount, r.EstimatedHours,
-                (RolePeriod)(int)r.Period,
-                [.. r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>()]));
-        var moved = roles
+        IReadOnlyDictionary<Guid, TeamInfo> allTeams, IReadOnlyList<RoleInfo> roles) =>
+        [.. roles
             .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal)
                         && allTeams.TryGetValue(r.Owner.Id, out var team) && team.IsActive)
             .Select(r => new TeamRoleHours(r.Owner.Id, allTeams[r.Owner.Id].Name, allTeams[r.Owner.Id].Slug,
-                r.SlotCount, r.EstimatedHours, r.Period, [.. r.Holders.Select(h => h.UserId)]));
-        return [.. old, .. moved];
-    }
+                r.SlotCount, r.EstimatedHours, r.Period, [.. r.Holders.Select(h => h.UserId)]))];
 
     // Each holder gets the role's full annual estimate.
     private static Dictionary<Guid, RolePersonHours> BuildRolePersonHours(IEnumerable<TeamRoleHours> roles)

@@ -877,7 +877,6 @@ internal sealed class ShiftSignupService(
         while (team is { IsActive: true })
         {
             coordinatorIds.UnionWith(team.Members.Where(member => member.Role == TeamMemberRole.Coordinator).Select(member => member.UserId));
-            if (!team.IsSystemTeam && team.ManagementRoleHolderUserIds is { } managers) coordinatorIds.UnionWith(managers);
             team = team.ParentTeamId is { } parentId ? await TeamService.GetTeamAsync(parentId) : null;
         }
         var recipientsByCulture = new Dictionary<CultureInfo, List<Guid>>();

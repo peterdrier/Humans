@@ -22,17 +22,6 @@ internal interface ITeamRepository : IRepository
     /// <summary>Active and inactive, with active members. Detached.</summary>
     Task<IReadOnlyList<Team>> GetAllWithMembersAsync(CancellationToken ct = default);
 
-    /// <summary>Active holders only. Teams with no management role holder are omitted.</summary>
-    Task<IReadOnlyDictionary<Guid, IReadOnlySet<Guid>>> GetManagerUserIdsByTeamAsync(
-        CancellationToken ct = default);
-
-    /// <summary>
-    /// Ordered by <c>SortOrder</c> then <c>Name</c>, with assignments and their members loaded. No activity or system-type
-    /// filter. Teams with no role definitions are omitted.
-    /// </summary>
-    Task<IReadOnlyDictionary<Guid, IReadOnlyList<TeamRoleDefinition>>> GetAllRoleDefinitionsByTeamAsync(
-        CancellationToken ct = default);
-
     /// <summary>Every team, including inactive; unordered.</summary>
     Task<IReadOnlyList<Team>> GetAllForAdminAsync(CancellationToken ct = default);
 
@@ -140,12 +129,6 @@ internal interface ITeamRepository : IRepository
     Task ReassignActiveJoinRequestsAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
 
-    /// <summary>With Team, Assignments and Assignments.TeamMember; detached when the context is disposed.</summary>
-    Task<TeamRoleDefinition?> FindRoleDefinitionForMutationAsync(
-        Guid roleDefinitionId, CancellationToken ct = default);
-
-    Task RemoveRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default);
-
     /// <summary>Active coordinators only.</summary>
     Task<IReadOnlyList<Guid>> GetCoordinatorUserIdsAsync(
         Guid teamId, CancellationToken ct = default);
@@ -187,7 +170,7 @@ internal interface ITeamRepository : IRepository
     Task<IReadOnlyList<TeamJoinRequest>> GetAllJoinRequestsForUserAsync(
         Guid userId, CancellationToken ct = default);
 
-    /// <summary>With role assignments, their definitions and the team. Detached.</summary>
+    /// <summary>With the team. Detached.</summary>
     Task<IReadOnlyList<TeamMember>> GetActiveMembershipsForRoleReconciliationAsync(
         CancellationToken ct = default);
 

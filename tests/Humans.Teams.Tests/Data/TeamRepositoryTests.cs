@@ -592,7 +592,7 @@ public sealed class TeamRepositoryTests : IDisposable
             SortOrder = 0,
             IsManagement = isManagement,
             IsPublic = true,
-            Period = RolePeriod.YearRound,
+            Period = Humans.Roles.Contracts.RolePeriod.YearRound,
             CreatedAt = _clock.GetCurrentInstant(),
             UpdatedAt = _clock.GetCurrentInstant(),
         };

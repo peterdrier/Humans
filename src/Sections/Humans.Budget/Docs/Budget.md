@@ -193,7 +193,7 @@ Stored as string via `HasConversion<string>()`.
 | FinanceAdmin, Admin | Full management of all budget years, groups, categories, and line items. View audit log. Sync departments (auto-create categories for departments that lack one). Manage restricted groups |
 | Board | Read every budget admin page (years, groups, categories, line items, audit log, ticketing projection); change nothing (`FinancePolicies.Read`) |
 
-**Permissions.** Editing access is one permission, `Budget.Manage` (`BudgetPermissions`), declared on `Section` and checked through `IPermissionService`. It counts only holdings on a top-level team (a department) and reaches every team below it. Today's department coordinators hold it through Teams' temporary permission source; Finance Admin and Admin hold it everywhere.
+**Permissions.** Editing access is one permission, `Budget.Manage` (`BudgetPermissions`), declared on `Section` and checked through `IPermissionService`. It counts only holdings on a top-level team (a department) and reaches every team below it. Department coordinators hold it through their coordinator role in Roles; Finance Admin and Admin hold it everywhere.
 
 ## Invariants
 

@@ -305,7 +305,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     public async Task ReconcileCoordinatorRoles_RolesCoordinatorHolder_StaysCoordinator()
     {
         var kept = new TeamRoleReconciliationMembership(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            "Kept", TeamMemberRole.Coordinator, SystemTeamType.None, HasManagementRoleAssignment: false);
+            "Kept", TeamMemberRole.Coordinator, SystemTeamType.None);
         var promoted = kept with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), Role = TeamMemberRole.Member };
         var otherTeam = kept with { TeamMemberId = Guid.NewGuid(), TeamId = Guid.NewGuid() };
         _roles = TestRoles.With(new Roles.Contracts.RoleInfo(
@@ -332,11 +332,15 @@ public class SystemTeamSyncJobBarrioLeadsTests
     public async Task ReconcileCoordinatorRoles_AuditsOnlyCommittedChanges()
     {
         var promote = new TeamRoleReconciliationMembership(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            "Promote", TeamMemberRole.Member, SystemTeamType.None, true);
+            "Promote", TeamMemberRole.Member, SystemTeamType.None);
         var demote = new TeamRoleReconciliationMembership(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            "Demote", TeamMemberRole.Coordinator, SystemTeamType.None, false);
+            "Demote", TeamMemberRole.Coordinator, SystemTeamType.None);
         var skipped = promote with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid() };
-        var unchanged = promote with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), HasManagementRoleAssignment = false };
+        var unchanged = promote with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid() };
+        _roles = TestRoles.With(new Roles.Contracts.RoleInfo(
+            Guid.NewGuid(), TeamOwner.Of(promote.TeamId), "Coordinator", "coordinator", null, null, 2, [], 0,
+            Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, [],
+            [new(promote.UserId, 0), new(skipped.UserId, 1)]));
         var systemCoordinator = demote with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), SystemTeamType = SystemTeamType.Board };
         _teamService.GetActiveMembershipsForRoleReconciliationAsync(Arg.Any<CancellationToken>())
             .Returns([promote, demote, skipped, unchanged, systemCoordinator]);
