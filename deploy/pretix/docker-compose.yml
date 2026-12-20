@@ -28,7 +28,7 @@ x-pretix-env: &pretix-env
 
 services:
   pretix:
-    image: pretix/standalone:2026.9.3
+    image: pretix/standalone:2026.9.4
     command: all
     restart: unless-stopped
     depends_on:
@@ -56,7 +56,7 @@ services:
 
   # pretix needs its periodic tasks (expiring orders, retrying webhooks) every few minutes.
   pretix-cron:
-    image: pretix/standalone:2026.9.3
+    image: pretix/standalone:2026.9.4
     entrypoint: ["/bin/bash", "-c", "while true; do pretix cron; sleep 300; done"]
     restart: unless-stopped
     depends_on:

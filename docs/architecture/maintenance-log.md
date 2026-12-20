@@ -10,7 +10,7 @@ skips its bump, so Last Run means the last run that left something behind.
 
 | Process | Last Run | Next Due | Cadence | Notes |
 |---------|----------|----------|---------|-------|
-| Dependency upgrades | 2026-12-13 | 2026-12-20 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last: peterdrier/Humans#3174; vendored majors: peterdrier/Humans#3173. |
+| Dependency upgrades | 2026-12-20 | 2026-12-27 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last (2026-12-20): MailKit, Google.Apis.Auth, Roslynator, pretix 2026.9.4; most other bumps under 3 days old. |
 | Section doctor | see `docs/health/runs/` | — | Mon, Tue, Thu, Fri | [`section-doctor/README.md`](../maintenance/section-doctor/README.md); each run writes `docs/health/runs/<date>-<Section>.md` and never this log. |
 | Freshness sweep | 2026-12-02 | 2026-12-09 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. |
 | Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
