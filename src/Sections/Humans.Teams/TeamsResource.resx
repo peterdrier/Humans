@@ -237,9 +237,6 @@
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Team role badge, shown in its coordinator and member variants.</value>
   </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>warning gold</value>
-  </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>secondary grey</value>
   </data>

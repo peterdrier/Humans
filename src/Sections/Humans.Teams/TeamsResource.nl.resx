@@ -530,9 +530,6 @@
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Teamrolinsigne, met varianten voor coördinator en lid.</value>
   </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>waarschuwingsgoud</value>
-  </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>secundair grijs</value>
   </data>

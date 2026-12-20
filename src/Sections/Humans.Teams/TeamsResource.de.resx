@@ -530,9 +530,6 @@
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Teamrollen-Abzeichen in den Varianten für Koordination und Mitgliedschaft.</value>
   </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>Warngelb</value>
-  </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>Sekundärgrau</value>
   </data>

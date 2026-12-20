@@ -530,9 +530,6 @@
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Distintivo del ruolo nel team, nelle varianti coordinatore e membro.</value>
   </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>oro di avviso</value>
-  </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>grigio secondario</value>
   </data>

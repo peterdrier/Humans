@@ -530,9 +530,6 @@
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Insigne du rôle dans l’équipe, avec ses variantes coordination et membre.</value>
   </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>doré d’avertissement</value>
-  </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>gris secondaire</value>
   </data>

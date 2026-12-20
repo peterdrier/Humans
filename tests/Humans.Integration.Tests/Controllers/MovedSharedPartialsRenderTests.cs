@@ -71,7 +71,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
             because: "_VolunteerProfileBadges (Humans.Shifts) renders the gallery's sample skill");
         html.Should().Contain("aria-valuenow=\"70\"",
             because: "_TeamShiftsCard (Humans.Shifts) renders 17 of 24 slots as a progress bar");
-        html.Should().Contain("<span class=\"badge bg-warning text-dark\">Coordinator</span>",
+        html.Should().Contain("<span class=\"badge bg-secondary\">Coordinator</span>",
             because: "_RoleBadge (Humans.Teams) renders the Coordinator variant");
         // Unbound, the element's match-snippet attribute still carries the snippet, so assert the wrapper the
         // component's Default.cshtml writes.

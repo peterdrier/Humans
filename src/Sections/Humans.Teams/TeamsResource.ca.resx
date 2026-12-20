@@ -530,9 +530,6 @@
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Insígnia del rol a l’equip, en les variants de coordinació i membre.</value>
   </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>daurat d’avís</value>
-  </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>gris secundari</value>
   </data>
