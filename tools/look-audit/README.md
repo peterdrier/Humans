@@ -8,7 +8,7 @@ Install once, from `tools/look-audit`: `npm install`, then `npx playwright insta
 
 ```bash
 tools/look-audit/local.sh <outName> <persona> <name=/path>... [<persona> <name=/path>...]
-tools/look-audit/publish.sh <pr-number> <outName>
+tools/look-audit/publish.sh <pr-number> <outName> [<name>-<desktop|mobile>[:<screen>]...]
 ```
 
 Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ teams=/Teams admin budget=/Budget`. The `screen-review` skill (`.claude/skills/screen-review/`) runs these as part of a review.
@@ -40,7 +40,7 @@ Not counted as facts, after checking them on real pages: anything inside a close
 
 `npm test` (from `tools/look-audit`) runs `facts.test.mjs`: one small page per fact that once misfired. A fact corrected after a review (R90) gets a case there.
 
-`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): per page and width the first two parts and the small whole page, or the whole page if it is short, at most 50 images, and the facts folded. It refuses any run `local.sh` did not make: `report.json` must show localhost, the throwaway database `local.sh` started and the seed in that same run. Seeding an existing database adds demo rows and removes nothing, so `shoot.mjs --seed` alone never qualifies (R91: this repo is public; QA, previews and production show real people).
+`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): at most 6 images, and the facts folded. Name the images to show (`config-desktop:5` is the fifth screen of that capture, `home-mobile` its first); with none named, each capture's first screen in run order. A capture with no image shown gets one line instead: its name, title and fact count. It refuses any run `local.sh` did not make: `report.json` must show localhost, the throwaway database `local.sh` started and the seed in that same run. Seeding an existing database adds demo rows and removes nothing, so `shoot.mjs --seed` alone never qualifies (R91: this repo is public; QA, previews and production show real people).
 
 `shoot.mjs` alone works against an app someone else started: `LOOK_AUDIT_BASE_URL=http://localhost:<port> node shoot.mjs [--seed] <outName> <persona> <name=/path>...` (`--seed` only on localhost). Against a preview it shows real people: look, never publish.
 

@@ -84,10 +84,12 @@ Capture again (`<outName>-r2`). A fresh rule reviewer gets the earlier `findings
 ## 8. Publish and report
 
 ```bash
-tools/look-audit/publish.sh <pr-number> <outName>
+tools/look-audit/publish.sh <pr-number> <outName> [<name>-<desktop|mobile>[:<screen>]...]
 ```
 
-One comment with the images; a re-run replaces it. It refuses anything that is not a local demo run (R91). Never
+One comment with at most 6 images; a re-run replaces it. Name the screens that show the change (`config-desktop:5`
+for a block that sits on the fifth screen); with none named it takes each capture's first screen. Captures left out
+get a line of text. Images go nowhere else: not in the PR body, not in a second comment. It refuses anything that is not a local demo run (R91). Never
 attach or post images from QA, a preview or production: they show real people.
 
 Then put this block in the PR body. No check reads it; Peter reads it.
@@ -114,3 +116,4 @@ only through such an edit.
 - Taking a measured fact on trust. Confirm it in the image, or decline it as an artefact.
 - Closing the one case and leaving the class.
 - Screenshots from anywhere but `local.sh`.
+- The same images posted twice: in the PR body, or in a comment of your own beside "Screens".
