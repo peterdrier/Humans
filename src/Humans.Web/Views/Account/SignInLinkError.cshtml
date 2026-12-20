@@ -13,13 +13,10 @@
     ViewData["Title"] = title;
 }
 
-<page-header title="@title" />
-
-<div class="row">
-    <div class="col-lg-8">
-        <p class="text-muted">@Localizer[$"SignInLinkError_{reason}_Message"]</p>
-        <a asp-action="Login" class="btn btn-primary mt-3">
-            @Localizer["SignInLinkError_RequestNew"]
-        </a>
-    </div>
-</div>
+<page-hero icon="fa-solid fa-clock-rotate-left" tone="warning">
+    <page-hero-title>@title</page-hero-title>
+    <p class="text-muted">@Localizer[$"SignInLinkError_{reason}_Message"]</p>
+    <a asp-action="Login" class="btn btn-primary mt-3">
+        @Localizer["SignInLinkError_RequestNew"]
+    </a>
+</page-hero>

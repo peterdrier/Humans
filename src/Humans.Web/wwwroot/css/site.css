@@ -1930,6 +1930,34 @@ a:hover {
     text-wrap: balance;
 }
 
+/* A message page's big icon or code above the title (<page-hero icon|code>); the title steps down under it. */
+.page-hero-mark {
+    margin-bottom: 1rem;
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--page-hero-tone, var(--h-gold-dark));
+}
+
+.page-hero-code {
+    font-family: var(--h-font-display);
+    font-size: 5rem;
+    font-weight: 300;
+}
+
+.page-hero-mark + .page-hero-title {
+    font-size: 2rem;
+}
+
+/* <page-hero tone>: colours the mark, or the title when there is none. */
+.page-hero-title:first-child {
+    color: var(--page-hero-tone, var(--h-aged-ink));
+}
+
+.page-hero-danger { --page-hero-tone: var(--h-rust); }
+.page-hero-warning { --page-hero-tone: var(--h-amber-dark); }
+.page-hero-success { --page-hero-tone: var(--h-sage-dark); }
+.page-hero-muted { --page-hero-tone: var(--h-sepia); }
+
 /* --- Home (unauthenticated landing page) --- */
 
 /* Feature cards grid */
@@ -1997,6 +2025,14 @@ a:hover {
 
     .page-hero-title {
         font-size: 2.2rem;
+    }
+
+    .page-hero-mark + .page-hero-title {
+        font-size: 1.75rem;
+    }
+
+    .page-hero-code {
+        font-size: 4rem;
     }
 }
 

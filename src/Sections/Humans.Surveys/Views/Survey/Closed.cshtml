@@ -19,9 +19,7 @@
     var body = Localizer[bodyKey];
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-lg-8">
-        <page-header title="@heading.Value" />
-        <p class="text-muted">@body</p>
-    </div>
-</div>
+<page-hero icon="fa-solid fa-circle-info" tone="muted">
+    <page-hero-title>@heading</page-hero-title>
+    <p class="text-muted">@body</p>
+</page-hero>

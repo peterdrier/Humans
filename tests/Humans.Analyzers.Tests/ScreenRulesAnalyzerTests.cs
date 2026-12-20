@@ -259,6 +259,26 @@ public class ScreenRulesAnalyzerTests
     }
 
     [HumansFact]
+    public async Task Analyze_MessagePageHero_PassesWhereHandSizedMarkFires()
+    {
+        const string view = """
+            <page-hero icon="fa-solid fa-clock-rotate-left" tone="warning">
+                <page-hero-title>@Localizer["Title"]</page-hero-title>
+            </page-hero>
+            <page-hero code="404" tone="muted">
+                <page-hero-title>@Localizer["Title"]</page-hero-title>
+            </page-hero>
+            <div class="text-center"><i class="fa-solid fa-clock-rotate-left fa-3x"></i><h1 class="display-1">404</h1></div>
+            """;
+
+        var oneOff = await RunAsync(ScreenRulesAnalyzer.OneOffStyle, view);
+        var title = await RunAsync(ScreenRulesAnalyzer.PageTitle, view);
+
+        oneOff.Select(Line).Should().Equal(6);
+        title.Select(Line).Should().Equal(6);
+    }
+
+    [HumansFact]
     public async Task Analyze_BareH1_FiresUnlessVisuallyHidden()
     {
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.PageTitle, """

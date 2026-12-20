@@ -3,20 +3,17 @@
     ViewData["Title"] = Localizer["Error_Title"].Value;
 }
 
-<page-header title="@Localizer["Error_SomethingWentWrong"]" />
-
-<div class="row">
-    <div class="col-lg-8">
-        <p class="lead text-muted">@Localizer["Error_TryAgainLater"]</p>
-        <p class="text-muted">@Localizer["Error_CodeAndReference", Model.StatusCode, Model.RequestId]</p>
-        <div class="mt-4">
-            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
-                <i class="fa-solid fa-home me-1"></i>
-                @Localizer["Common_ReturnHome"]
-            </a>
-        </div>
+<page-hero code="@Model.StatusCode" tone="danger">
+    <page-hero-title>@Localizer["Error_SomethingWentWrong"]</page-hero-title>
+    <p class="lead text-muted">@Localizer["Error_TryAgainLater"]</p>
+    <p class="text-muted">@Localizer["Error_CodeAndReference", Model.StatusCode, Model.RequestId]</p>
+    <div class="mt-4">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
+            <i class="fa-solid fa-home me-1"></i>
+            @Localizer["Common_ReturnHome"]
+        </a>
     </div>
-</div>
+</page-hero>
 
 @if (Model.ExceptionDetail is not null)
 {

@@ -3,27 +3,21 @@
     ViewData["Title"] = Localizer["Gdpr_AccountDeletion_Title"].Value;
 }
 
-<div class="row justify-content-center py-5">
-    <div class="col-lg-8">
-        <page-header title="@(Localizer["Gdpr_AccountDeletion_Heading"].Value)" />
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                @if (Model.EffectiveDeletionDate is { } scheduledFor)
-                {
-                    <p class="text-muted">
-                        @Localizer["Gdpr_AccountDeletion_ScheduledFor", scheduledFor.ToDate()]
-                    </p>
-                }
-                else
-                {
-                    <p class="text-muted">@Localizer["Gdpr_AccountDeletion_Unscheduled"]</p>
-                }
-                <form asp-action="CancelDeletion" method="post" class="mt-4">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fa-solid fa-rotate-left me-1"></i> @Localizer["Gdpr_AccountDeletion_CancelButton"]
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+<page-hero icon="fa-solid fa-trash-can" tone="danger">
+    <page-hero-title>@Localizer["Gdpr_AccountDeletion_Heading"]</page-hero-title>
+    @if (Model.EffectiveDeletionDate is { } scheduledFor)
+    {
+        <p class="text-muted">
+            @Localizer["Gdpr_AccountDeletion_ScheduledFor", scheduledFor.ToDate()]
+        </p>
+    }
+    else
+    {
+        <p class="text-muted">@Localizer["Gdpr_AccountDeletion_Unscheduled"]</p>
+    }
+    <form asp-action="CancelDeletion" method="post" class="mt-4">
+        <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-rotate-left me-1"></i> @Localizer["Gdpr_AccountDeletion_CancelButton"]
+        </button>
+    </form>
+</page-hero>

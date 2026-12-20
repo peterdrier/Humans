@@ -632,7 +632,9 @@
                     <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_PageHero", "<page-header>", "<page-hero-title>", "h1"]</div>
                     @ParamsBlock(
                         ("<page-hero-title>", ReferenceLocalizer["Development_Reference_Param_PageHero_Title", "h1"]),
-                        ("icon", ReferenceLocalizer["Development_Reference_Param_PageHero_Icon", "string?", "fa-solid fa-scroll"])
+                        ("icon", ReferenceLocalizer["Development_Reference_Param_PageHero_Icon", "string?", "fa-solid fa-scroll"]),
+                        ("icon / code", ReferenceLocalizer["Development_Reference_Param_PageHero_Mark", "<page-hero>", "fa-solid fa-clock-rotate-left", "404"]),
+                        ("tone", ReferenceLocalizer["Development_Reference_Param_PageHero_Tone", "danger", "warning", "success", "muted"])
                     )
                     <div class="wg-variants">
                         <div class="wg-variant-label">@ReferenceLocalizer["Development_Reference_Variant_PageHero"]</div>
@@ -641,6 +643,14 @@
                                 <page-hero-title icon="fa-solid fa-scroll">@SharedLocalizer["Nav_Brand"]</page-hero-title>
                                 <p class="lead">@SharedLocalizer["Home_Tagline"]</p>
                                 <a href="#" class="btn btn-primary">@SharedLocalizer["Login_Title"]</a>
+                            </page-hero>
+                        </div>
+                        <div class="wg-variant-label">@ReferenceLocalizer["Development_Reference_Variant_PageHeroMessage"]</div>
+                        <div class="wg-variant-render">
+                            <page-hero code="404" tone="muted">
+                                <page-hero-title>@SharedLocalizer["Error404_Title"]</page-hero-title>
+                                <p class="lead text-muted">@SharedLocalizer["Error404_Description"]</p>
+                                <a href="#" class="btn btn-primary">@SharedLocalizer["Common_ReturnHome"]</a>
                             </page-hero>
                         </div>
                     </div>

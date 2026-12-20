@@ -51,6 +51,7 @@ Then detail, most used first. Reference text, explanations and rarely used actio
 | --- | --- | --- |
 | Page title and actions | `<page-header>` | a bare `<h1>`/`<h2>` and a button row |
 | The centred title of a landing page (home, about, welcome) | `<page-hero>` with its `<page-hero-title>` (optional `icon`) | `display-*` on a bare `<h1>`, a hand-sized icon |
+| A message page (not found, access denied, link expired, thank you): big icon or code, title, short text, one button | `<page-hero>` with `icon` or `code` and `tone` (`danger`, `warning`, `success`, `muted`) | a centred card with an `fa-3x` icon, `display-1` on a code, `text-danger` on a title |
 | A state (order, sale, sync) | `<status-badge value="@enum" />` with an `EnumBadgeMap` row from the section | `<span class="badge bg-success">`, raw `@Model.Status` |
 | A key number | `<partial name="_StatTile" />` in `<div class="stats">` | a hand-built card, a dot-joined sentence |
 | A list of rows | `_Table` via `TableModel.For(...)`, `_Pager`; `.GroupBy(...)` for heading rows, `.Detail(...)` for an expandable row, `.NoHeader()` for a headerless list; `.Phone(...)` on the columns of a member page's table so it reads as cards on a phone | a hand-written `<table>` |

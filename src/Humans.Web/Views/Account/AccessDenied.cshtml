@@ -2,11 +2,8 @@
     ViewData["Title"] = Localizer["AccessDenied_Title"].Value;
 }
 
-<page-header title="@Localizer["AccessDenied_Title"]" />
-
-<div class="row">
-    <div class="col-lg-8">
-        <p class="lead">@Localizer["AccessDenied_Description"]</p>
-        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">@Localizer["Common_ReturnHome"]</a>
-    </div>
-</div>
+<page-hero tone="danger">
+    <page-hero-title>@Localizer["AccessDenied_Title"]</page-hero-title>
+    <p class="lead">@Localizer["AccessDenied_Description"]</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">@Localizer["Common_ReturnHome"]</a>
+</page-hero>

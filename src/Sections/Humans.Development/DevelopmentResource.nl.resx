@@ -283,6 +283,15 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;: Font Awesome-klassen voor een pictogram vóór de titel, even groot (&lt;code&gt;{1}&lt;/code&gt;)</value>
   </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;-attributen voor een berichtpagina: een groot Font Awesome-pictogram (&lt;code&gt;{1}&lt;/code&gt;) of een korte code (&lt;code&gt;{2}&lt;/code&gt;) boven de titel, die eronder kleiner wordt</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; of &lt;code&gt;{3}&lt;/code&gt;: kleurt het pictogram of de code, anders de titel</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Berichtpagina met een code, een toon, tekst en een knop</value>
+  </data>
   <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
     <value>Titel met pictogram, inleiding en knop</value>
   </data>

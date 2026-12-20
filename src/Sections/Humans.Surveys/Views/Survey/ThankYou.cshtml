@@ -13,11 +13,13 @@
                          Model.PreviewSurveyId!.Value,
                          Localizer["Surveys_PreviewThankYouNotice"].Value))" />
         }
-        <page-header title="@Localizer["Surveys_ThankYou_Heading"].Value" />
-        <div class="text-muted">
-            @(string.IsNullOrWhiteSpace(Model.ThankYou)
-                ? Localizer["Surveys_ThankYouFallback"]
-                : Model.ThankYou)
-        </div>
+        <page-hero icon="fa-solid fa-circle-check" tone="success">
+            <page-hero-title>@Localizer["Surveys_ThankYou_Heading"]</page-hero-title>
+            <p class="text-muted">
+                @(string.IsNullOrWhiteSpace(Model.ThankYou)
+                    ? Localizer["Surveys_ThankYouFallback"]
+                    : Model.ThankYou)
+            </p>
+        </page-hero>
     </div>
 </div>

@@ -34,7 +34,7 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor PageTitle = ScreenRule.Create(
         "HUM0061", "R11", "Bare h1 in a view",
-        "a bare <h1>: give the page its title with <page-header>, or <page-hero> on a landing page, which renders its one <h1>");
+        "a bare <h1>: give the page its title with <page-header>, or <page-hero> on a landing or message page, which renders its one <h1>");
 
     public static readonly DiagnosticDescriptor HandRolledBreadcrumb = ScreenRule.Create(
         "HUM0062", "R19", "Hand-rolled breadcrumb",

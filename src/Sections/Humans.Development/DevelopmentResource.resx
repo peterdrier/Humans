@@ -283,6 +283,15 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;: Font Awesome classes for an icon before the title, sized with it (&lt;code&gt;{1}&lt;/code&gt;)</value>
   </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; attributes for a message page: a big Font Awesome icon (&lt;code&gt;{1}&lt;/code&gt;) or a short code (&lt;code&gt;{2}&lt;/code&gt;) above the title, which steps down under it</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; or &lt;code&gt;{3}&lt;/code&gt;: colours the icon or code, or the title when there is neither</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Message page with a code, a tone, text and a button</value>
+  </data>
   <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
     <value>Title with an icon, a lead and a button</value>
   </data>

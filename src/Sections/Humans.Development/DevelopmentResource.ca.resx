@@ -283,6 +283,15 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;: classes de Font Awesome per a una icona davant del títol, de la mateixa mida (&lt;code&gt;{1}&lt;/code&gt;)</value>
   </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>Atributs de &lt;code&gt;{0}&lt;/code&gt; per a una pàgina de missatge: una icona gran de Font Awesome (&lt;code&gt;{1}&lt;/code&gt;) o un codi curt (&lt;code&gt;{2}&lt;/code&gt;) sobre el títol, que s'empetiteix a sota</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; o &lt;code&gt;{3}&lt;/code&gt;: acoloreix la icona o el codi, o el títol si no n'hi ha cap</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Pàgina de missatge amb un codi, un to, text i un botó</value>
+  </data>
   <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
     <value>Títol amb icona, entradeta i botó</value>
   </data>

@@ -283,6 +283,15 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;: classi Font Awesome per un'icona prima del titolo, della stessa dimensione (&lt;code&gt;{1}&lt;/code&gt;)</value>
   </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>Attributi di &lt;code&gt;{0}&lt;/code&gt; per una pagina di messaggio: una grande icona Font Awesome (&lt;code&gt;{1}&lt;/code&gt;) o un codice breve (&lt;code&gt;{2}&lt;/code&gt;) sopra il titolo, che sotto si rimpicciolisce</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; o &lt;code&gt;{3}&lt;/code&gt;: colora l'icona o il codice, altrimenti il titolo</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Pagina di messaggio con un codice, un tono, testo e un pulsante</value>
+  </data>
   <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
     <value>Titolo con icona, sommario e pulsante</value>
   </data>

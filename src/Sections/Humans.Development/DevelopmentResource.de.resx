@@ -283,6 +283,15 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;: Font-Awesome-Klassen für ein Symbol vor dem Titel, gleich groß (&lt;code&gt;{1}&lt;/code&gt;)</value>
   </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;-Attribute für eine Meldungsseite: ein großes Font-Awesome-Symbol (&lt;code&gt;{1}&lt;/code&gt;) oder ein kurzer Code (&lt;code&gt;{2}&lt;/code&gt;) über dem Titel, der darunter kleiner wird</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; oder &lt;code&gt;{3}&lt;/code&gt;: färbt das Symbol oder den Code, sonst den Titel</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Meldungsseite mit Code, Ton, Text und Schaltfläche</value>
+  </data>
   <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
     <value>Titel mit Symbol, Vorspann und Schaltfläche</value>
   </data>

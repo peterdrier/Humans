@@ -29,6 +29,31 @@ public class PageHeroTagHelperTests
     }
 
     [HumansFact]
+    public void Process_IconWithTone_RendersTonedHiddenMark()
+    {
+        var html = Render(new PageHeroTagHelper { Icon = "fa-solid fa-trash-can", Tone = "danger" }, "page-hero", "<h1>x</h1>");
+
+        html.Should().Be(
+            "<section class=\"page-hero page-hero-danger\"><i aria-hidden=\"true\" class=\"fa-solid fa-trash-can page-hero-mark\"></i><h1>x</h1></section>");
+    }
+
+    [HumansFact]
+    public void Process_Code_RendersEncodedCodeFirst()
+    {
+        var html = Render(new PageHeroTagHelper { Code = "<404>" }, "page-hero", "<h1>x</h1>");
+
+        html.Should().Be("<section class=\"page-hero\"><div class=\"page-hero-mark page-hero-code\">&lt;404&gt;</div><h1>x</h1></section>");
+    }
+
+    [HumansFact]
+    public void Process_UnknownTone_Throws()
+    {
+        var act = () => Render(new PageHeroTagHelper { Tone = "red" }, "page-hero", "");
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*tone=\"red\"*");
+    }
+
+    [HumansFact]
     public void ProcessTitle_Plain_RendersH1()
     {
         var html = Render(new PageHeroTitleTagHelper(), "page-hero-title", "About");
