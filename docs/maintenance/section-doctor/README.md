@@ -88,7 +88,6 @@ around.
 
 - Business functionality does not change.
 - **Chaff (`SLOP*`) warnings:** a run may burn down its section's and never adds one. Chaff is new: treat each warning as a hypothesis — verify it before fixing, and file a false positive on `peterdrier/chaff` instead of bending the code or suppressing it.
-- **Screen-rule suggestions (HUM0058-HUM0071):** a run burns down its section's, within the cap and kinds in `threads/screen-rules.md`, and never adds one.
 - No EF migrations, schema changes or data backfills — queue them. No analyzer suppressions.
   Never touch `[DontFix]`.
 - Public-surface additions need Peter; dead-surface deletion is the job (reviewer-gated).
@@ -243,7 +242,6 @@ not run `surface-score` or InspectCode locally.
 | History | `doctor-reader` (opus low) | main (light mode) | `threads/history.md`, over `doctor.py history <Section>` |
 | Comments | `doctor-reader` (opus low) | main (light mode) | `threads/comments.md`, over `doctor.py comments <Section>` |
 | Inbox | fetch on main + `doctor-reader` (opus low) | fetch on main; dispatch only if issues found | `threads/inbox.md` |
-| Screen rules | main (needs the SDK) | main (needs the SDK) | `threads/screen-rules.md`: lists the section's HUM0058-HUM0071 suggestions, then strikes them in Phase 4 |
 
 **Cache bypass, part of Behavior & bugs in every section with a `Caching*` decorator.** Nothing may
 go around the cache ([design-rules.md](../../architecture/design-rules.md) *Service ownership*);
@@ -335,8 +333,7 @@ half-reading all of them: stop at the cap, leave the remaining rows untouched, a
 
 ### Phase 4: Strike
 
-Drain the list; stopping early with strikeable items left is a failure. Screen-rule sites past
-`threads/screen-rules.md`'s cap are not strikeable this run. Rank is value order,
+Drain the list; stopping early with strikeable items left is a failure. Rank is value order,
 execution order is `cut → delete → dedup → collapse → rearch`, each green before the next; one
 item or tight cluster per commit, `doctor(<section>): <what>`, `doctor.py push` every 3–5 items.
 
@@ -356,7 +353,7 @@ class, and records the kept ones in the run file beside the findings they extend
 **Before a strike names a symbol,** bound its blast radius with `doctor.py blast <symbol>`
 (repo-wide, word-bounded, code and docs), never by eye; a `dedup` greps the literal expression; a cut reads the whole file. A `dedup` or `collapse`
 checks the shape it collapses *into* against `docs/architecture/code-review-rules.md` and the
-section's load-bearing weirdness, and runs the linter that owns the shape (`.claude/razor-lint.sh`
+section's load-bearing weirdness, and runs the linter that owns the shape (the build's analyzers
 for views). Fix it right, reuse first, and name in the commit the `memory/` rule governing the shape
 being written.
 

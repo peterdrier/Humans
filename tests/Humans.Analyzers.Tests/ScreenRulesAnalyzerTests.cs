@@ -20,7 +20,7 @@ public class ScreenRulesAnalyzerTests
     private static string Message(Diagnostic diagnostic) => diagnostic.GetMessage(CultureInfo.InvariantCulture);
 
     [HumansFact]
-    public async Task Analyze_InlineStyle_FiresAsSuggestion()
+    public async Task Analyze_InlineStyle_FiresAsWarning()
     {
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.OneOffStyle, """
             <div class="mb-3">
@@ -28,7 +28,7 @@ public class ScreenRulesAnalyzerTests
             """);
 
         var diagnostic = diagnostics.Should().ContainSingle().Subject;
-        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
         Line(diagnostic).Should().Be(1);
         Message(diagnostic).Should().StartWith("Screen rule R76: an inline style=");
     }

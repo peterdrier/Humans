@@ -4,7 +4,6 @@
   src/Humans.Base/Views/Shared/**
   tools/look-audit/shoot.mjs
   tools/look-audit/facts.mjs
-  .claude/razor-lint.sh
 -->
 <!-- freshness:flag-on-change
   The design direction, shared components and checks this file names: review the rules that name them and the "How each rule is checked" tags when they change.
@@ -47,7 +46,7 @@ up this table as checks get built.
 
 | Tag | Checked by | When |
 |---|---|---|
-| `lint` | an analyzer in the build (the screen-rule analyzers are suggestions until 2027-01-22, then warnings), or the Razor lint when an agent commits | the build; the commit |
+| `lint` | an analyzer in the build, or the Razor lint when an agent commits | the build; the commit |
 | `test` | a unit test | `dotnet test` |
 | `measured` | the capture (`tools/look-audit/local.sh`), as a fact in its `index.md` beside the screenshots; a fact is checked against the image | looking at the page |
 | `look` | a person, from screenshots at 1440px and 390px | looking at the page |
@@ -349,7 +348,7 @@ Rules that are this app's own, with where each is written down:
 | R72 | [`datetime-format-single-home`](../../memory/architecture/datetime-format-single-home.md), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
 | R73 | [`no-recomputing-a-pure-function-in-a-view`](../../memory/code/no-recomputing-a-pure-function-in-a-view.md), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
 | R76 | [`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md) |
-| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055), `.claude/razor-lint.sh` |
+| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055) |
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
 | R92 | [`admin-shell.md`](../sections/admin-shell.md), which picks the layout |

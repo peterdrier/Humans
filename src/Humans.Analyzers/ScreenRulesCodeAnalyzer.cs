@@ -11,8 +11,9 @@ namespace Humans.Analyzers;
 
 /// <summary>
 /// The screen rules that need the compiler's types: R47 (a table with no empty message), R72 (the currency format
-/// specifier) and R87 (a boolean attribute given a string). Views are read as Razor-generated code, reported only
-/// where it maps back to a <c>.cshtml</c> line; <c>@* screen-rules: exempt (why) *@</c> skips a view here too.
+/// specifier) and R87 (a boolean attribute given a string). Views are read as Razor-generated code; R47 and R87 are
+/// reported only where it maps back to a <c>.cshtml</c> line, R72 in other C# too.
+/// <c>@* screen-rules: exempt (why) *@</c> skips a view here too.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
@@ -251,12 +252,13 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
 
     private static void Report(OperationAnalysisContext context, DiagnosticDescriptor rule, Location location, params object[] args)
     {
-        if (context.IsGeneratedCode)
-        {
-            var mapped = location.GetMappedLineSpan();
-            if (!mapped.HasMappedPath || IsExemptView(context, mapped.Path))
-                return;
-        }
+        var mapped = location.GetMappedLineSpan();
+        var isView = mapped.HasMappedPath && mapped.Path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase);
+        if (!isView && (!rule.Equals(CurrencyFormat) || context.IsGeneratedCode))
+            return;
+
+        if (isView && IsExemptView(context, mapped.Path))
+            return;
 
         context.ReportDiagnostic(Diagnostic.Create(rule, location, args));
     }

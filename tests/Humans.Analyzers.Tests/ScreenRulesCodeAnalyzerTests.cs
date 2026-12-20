@@ -125,6 +125,28 @@ public class ScreenRulesCodeAnalyzerTests
     }
 
     [HumansFact]
+    public async Task Analyze_TableInPlainCode_Ignored()
+    {
+        var source = Stubs + """
+
+            namespace Humans.Shifts
+            {
+                using System.Collections.Generic;
+                using Humans.Base.Models.Tables;
+
+                public sealed class Builder
+                {
+                    public object Build(List<string> rows) => TableModel.For(rows).Column("Name").Build();
+                }
+            }
+            """;
+
+        var diagnostics = await AnalyzerTestHarness.RunAsync(new ScreenRulesCodeAnalyzer(), "Humans.Shifts", source);
+
+        diagnostics.Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task Analyze_TableWithEmptyMessage_Ignored()
     {
         var diagnostics = await RunAsync(ScreenRulesCodeAnalyzer.TableWithoutEmptyMessage, """

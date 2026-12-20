@@ -9,8 +9,7 @@ namespace Humans.Analyzers;
 
 /// <summary>
 /// The screen rules (<c>docs/design/screen-rules.md</c>) a machine can check from a view's markup, plus R69 over the
-/// neutral resx text. Suggestions until the flip to warnings; <c>-p:ScreenRulesAsWarnings=true</c> shows them as
-/// warnings now.
+/// neutral resx text.
 /// </summary>
 /// <remarks>
 /// Reads the files themselves: the Razor SDK hands every <c>.cshtml</c> to the compilation as an additional file, and

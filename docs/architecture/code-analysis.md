@@ -119,20 +119,20 @@ HUM0054 | A type outside the allow-list in `CallerContextAnalyzer` takes `IPermi
 HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 7 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
 HUM0056 | A view calls `Markdig.Markdown.ToHtml` or constructs `HtmlSanitizer` instead of rendering through `@Html.SanitizedMarkdown(...)`. Analyzes Razor-generated code mapped to a `.cshtml` line | Error
 HUM0057 | `<`, `>`, `<=` or `>=` on an enum inside a lambda converted to an expression tree. Enums are stored as their member names, so SQL compares strings, not order. Match an explicit list instead: `allowed.Contains(x.Status)` | Error
-HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted; in markup built in a C# string, single-quote the attribute so the check can read it), `fs-*`, `fa-2x` and up (a message page's big icon is `<page-hero icon>`), `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info
-HUM0059 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category. A count that asks for action may be amber (`badge bg-warning text-dark`), or red (`badge bg-danger`) when it reports a failure or something urgent; either holds one Razor value whose name ends in `Count`, bare or as a localizer's argument (`@Model.PendingCount`, `@Localizer["X", Model.PendingCount]`), words around it allowed | Info
-HUM0060 | Screen rule R53: a hand-written `<table>`. Not a list of rows: a matrix (its `<thead>` loops), a table nested in a table or holding one, a table with `rowspan`, and a table with `@* screen-rules: hand-written table (why) *@` directly above it (a reason is required) | Info
-HUM0061 | Screen rule R11: a bare `<h1>` instead of `<page-header>`, or `<page-hero>` on a landing or message page. A tab hub's `visually-hidden` one is fine | Info
-HUM0062 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outside the Breadcrumb component | Info
-HUM0063 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Info
-HUM0064 | Screen rule R45: an `alert alert-*` element with no `role` | Info
-HUM0065 | Screen rule R47: a `TableModel.For(...)` builder never given `.Empty(...)`. Fixed rows, and a table inside an `if` testing the same rows' `Count`/`Any`, are fine. Razor-generated code mapped to a `.cshtml` line | Info
-HUM0066 | Screen rule R49: `data-confirm` on a control inside a `<form>` that has its own. `site.js` asks only the form's question, so the control's is never shown, and a control that does not submit the form asks nothing | Info
-HUM0067 | Screen rule R69: "successfully", "please", "oops" or "sorry" in a neutral `.resx` value. `*_Email_*` keys are emails, not screens | Info
-HUM0068 | Screen rule R72: a number formatted with the currency specifier (`ToString("C")`, `{x:C2}`) instead of `ToEuro()` | Info
-HUM0069 | Screen rule R82: an `<img>` with no `alt`; a `<button>` or `a.btn` holding only an icon, or nothing, with no `aria-label` or `title` | Info
-HUM0070 | Screen rule R86: an inline event handler attribute (`onclick=` and the like) | Info
-HUM0071 | Screen rule R87: a boolean attribute (`disabled`, `checked`, …) given a string that renders it either way (`c ? "x" : ""`, `flag.ToString()`). A bool is safe: Razor drops the attribute for `false` | Info
+HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted; in markup built in a C# string, single-quote the attribute so the check can read it), `fs-*`, `fa-2x` and up (a message page's big icon is `<page-hero icon>`), `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Warning
+HUM0059 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category. A count that asks for action may be amber (`badge bg-warning text-dark`), or red (`badge bg-danger`) when it reports a failure or something urgent; either holds one Razor value whose name ends in `Count`, bare or as a localizer's argument (`@Model.PendingCount`, `@Localizer["X", Model.PendingCount]`), words around it allowed | Warning
+HUM0060 | Screen rule R53: a hand-written `<table>`. Not a list of rows: a matrix (its `<thead>` loops), a table nested in a table or holding one, a table with `rowspan`, and a table with `@* screen-rules: hand-written table (why) *@` directly above it (a reason is required) | Warning
+HUM0061 | Screen rule R11: a bare `<h1>` instead of `<page-header>`, or `<page-hero>` on a landing or message page. A tab hub's `visually-hidden` one is fine | Warning
+HUM0062 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outside the Breadcrumb component | Warning
+HUM0063 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Warning
+HUM0064 | Screen rule R45: an `alert alert-*` element with no `role` | Warning
+HUM0065 | Screen rule R47: a `TableModel.For(...)` builder never given `.Empty(...)`. Fixed rows, and a table inside an `if` testing the same rows' `Count`/`Any`, are fine. Razor-generated code mapped to a `.cshtml` line | Warning
+HUM0066 | Screen rule R49: `data-confirm` on a control inside a `<form>` that has its own. `site.js` asks only the form's question, so the control's is never shown, and a control that does not submit the form asks nothing | Warning
+HUM0067 | Screen rule R69: "successfully", "please", "oops" or "sorry" in a neutral `.resx` value. `*_Email_*` keys are emails, not screens | Warning
+HUM0068 | Screen rule R72: a number formatted with the currency specifier (`ToString("C")`, `{x:C2}`) instead of `ToEuro()` | Warning
+HUM0069 | Screen rule R82: an `<img>` with no `alt`; a `<button>` or `a.btn` holding only an icon, or nothing, with no `aria-label` or `title` | Warning
+HUM0070 | Screen rule R86: an inline event handler attribute (`onclick=` and the like) | Warning
+HUM0071 | Screen rule R87: a boolean attribute (`disabled`, `checked`, …) given a string that renders it either way (`c ? "x" : ""`, `flag.ToString()`). A bool is safe: Razor drops the attribute for `false` | Warning
 HUM0072 | `TempData` is written with the `SuccessMessage`, `ErrorMessage` or `InfoMessage` key outside `HumansControllerBase`. Set the banner with `SetSuccess` / `SetError` / `SetInfo` | Error
 HUM0073 | A namespace has a segment named `System` below its root (`Humans.X.Configurations.System`). It shadows the BCL for every sibling: `System.Linq` there resolves to the inner namespace first. Name the folder `SystemSettings`, `Platform` or `Infra` | Error
 HUM0074 | In a `HumansControllerBase` controller, the nullable `GetCurrentUserId()` is read outside an `[AllowAnonymous]` action or controller. Behind `[Authorize]` the id is never missing: read `CurrentUserId`, which has no null case to guard. `ApiControllerBase` endpoints are out of scope | Error
@@ -161,25 +161,12 @@ from the build (see *How it ships*), not from where the context lives.
 ### Screen rules (HUM0058-HUM0071)
 
 The checks a machine can make for [`docs/design/screen-rules.md`](../design/screen-rules.md), named in each message
-("Screen rule R76: …"). They are **suggestions** (Info): the IDE shows them, `dotnet build` does not, and the build
-never fails on them. Old screens are debt the section doctor burns down, one section a run
-([`threads/screen-rules.md`](../maintenance/section-doctor/threads/screen-rules.md)); on 2027-01-22 they become
-warnings and what is left gets fixed ([peterdrier/Humans#3092](https://github.com/peterdrier/Humans/issues/3092)).
-R85 (Bootstrap Icons) is HUM0055, already an error.
+("Screen rule R76: …"). They are **warnings**, which `TreatWarningsAsErrors` turns into
+build errors, so a new site fails the build. R85 (Bootstrap Icons) is HUM0055, an error.
 
 - **Two analyzers.** `ScreenRulesAnalyzer` reads the `.cshtml` text (the Razor SDK passes every view as an additional
   file) and the neutral `.resx` files (`src/Directory.Build.props` adds them). `ScreenRulesCodeAnalyzer` needs types,
   so it reads Razor-generated code mapped back to the view line (R47, R87) and all C# (R72).
-- **See them as warnings** for the whole solution or one project:
-
-  ```bash
-  dotnet build Humans.slnx -v quiet -p:ScreenRulesAsWarnings=true
-  dotnet build src/Sections/Humans.Teams/Humans.Teams.csproj -v quiet -p:ScreenRulesAsWarnings=true
-  ```
-
-  The switch adds `src/ScreenRulesAsWarnings.globalconfig` (one line per id) and lists the ids in
-  `WarningsNotAsErrors`, so the build lists them and still passes. A project's own views and resx report under it,
-  beside those of every project it references. A project already built prints nothing: add `--no-incremental`.
 - **Exempt a view** that shows a bad example on purpose (the screen-rules guide under
   `src/Sections/Humans.Debug/Views/ScreenRules/`) or that is not an app screen (a print document outside the
   layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. The only narrower marker is
