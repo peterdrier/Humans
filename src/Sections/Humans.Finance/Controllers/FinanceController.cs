@@ -44,10 +44,46 @@ internal sealed class FinanceController(
 
     /// <summary>Mirrors only; every item is fixed on the page it links to.</summary>
     [HttpGet("ToDo")]
-    public async Task<IActionResult> ToDo(int? year, CancellationToken ct)
+    public async Task<IActionResult> ToDo(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
-        return View(await todo.GetAsync(year, ct));
+        return View(await todo.GetAsync(year));
+    }
+
+    /// <summary>The amount is parsed invariantly, not model-bound, so "466,70" is refused rather than read as 46670.</summary>
+    [HttpPost("ToDo/Items")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddToDoItem(string? text, string? amount, int? year)
+    {
+        decimal? parsed = null;
+        if (!string.IsNullOrWhiteSpace(amount))
+        {
+            if (!decimal.TryParse(amount.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out var value))
+            {
+                SetError("Write the amount with a dot for decimals and no thousands separator, for example 1234.56.");
+                return RedirectToAction(nameof(ToDo), new { year });
+            }
+            parsed = value;
+        }
+        if (await todo.AddManualItemAsync(text ?? "", parsed) is { } refusal)
+            SetError(refusal);
+        else
+            SetSuccess("Item added.");
+        return RedirectToAction(nameof(ToDo), new { year });
+    }
+
+    [HttpPost("ToDo/Items/{id:guid}/Done")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkToDoItemDone(Guid id, int? year)
+    {
+        if (await todo.MarkManualItemDoneAsync(id))
+            SetSuccess("Marked done.");
+        else
+            SetError("That item is already done.");
+        return RedirectToAction(nameof(ToDo), new { year });
     }
 
     [HttpGet("TaxForms")]

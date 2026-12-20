@@ -53,9 +53,12 @@ and grouping the complete entries. Counterpart accounts distinguish sales and pu
 
 ### FinanceTodoService (Scoped, section-internal)
 
-No repository, no tables, no cache. Composes `/Finance/ToDo` from `FinanceOverviewService`
-(`GetCashAccountsAsync`, `GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync` and this section's own
-`IFinanceService.ListCreditorAccountsAsync`; the rules are the pure `FinanceTodo`. Injected by `FinanceController` only.
+No cache. Composes `/Finance/ToDo` from `FinanceOverviewService` (`GetCashAccountsAsync`,
+`GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, this section's own
+`IFinanceService.ListCreditorAccountsAsync` and Store's `IStoreAccountingRead.GetCampInvoicingAsync`; the rules are
+the pure `FinanceTodo`. Reads and writes `finance_manual_todo_items` and `finance_daily_account_differences` through
+`IFinanceRepository`, sorting what the repository returns unordered. Injected by `FinanceController` and
+`DailyDifferenceJob`.
 
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 

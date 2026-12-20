@@ -4,16 +4,20 @@ using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Pleo.Contracts;
+using Humans.Store.Contracts;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Finance.Tests;
 
 public class FinanceTodoTests
 {
     private static readonly LocalDate Today = new(2026, 12, 20);
+    private static readonly PleoWalletBalance Wallet = new(0m, Instant.FromUtc(2026, 12, 20, 3, 0));
 
-    private static FinanceTodoCampOrder Camp(string name, decimal total, decimal owed, string? refusal = null,
-        bool open = true) => new(name, Guid.NewGuid(), total, owed, refusal, open, null);
+    private static AccountingCampInvoicingDto Camp(string name, decimal total, decimal balance, string? refusal = null,
+        bool open = true) => new(2026, Guid.NewGuid(), name, open ? OrderState.Open : OrderState.InvoiceIssued, total,
+        balance, refusal, Instant.FromUtc(2026, 6, 1, 0, 0));
 
     private static PleoSpendRow Spend(string id, decimal amount, PleoSpendState state) =>
         new(new PleoEntryInfo(id, "spend", null, Instant.FromUtc(2026, 6, 1, 0, 0), amount, "Shop " + id, null, null, false),
@@ -28,13 +32,14 @@ public class FinanceTodoTests
             bound ? [new CreditorContactBinding(Guid.NewGuid(), "c", num, CreditorContactSource.Manual)] : []);
 
     private static FinanceTodoSources Sources(
-        PleoWalletBalance? wallet = null, IReadOnlyList<FinanceTodoCampOrder>? camps = null, string? campsUnavailable = null) =>
+        PleoWalletBalance? wallet = null, IReadOnlyList<AccountingCampInvoicingDto>? camps = null, string? campsUnavailable = null,
+        IReadOnlyList<ManualTodoItemVm>? manual = null) =>
         new(new FinanceLedgerCardsVm([], [], [], 0m, []),
             new PleoReconcileVm(wallet, 0m, Instant.FromUtc(2026, 12, 20, 3, 0), null,
                 new PleoLedgerView([], [], [], [], [], [], [], new HashSet<string>(StringComparer.Ordinal)), [], null),
             new SupplierReconVm(2026, Instant.FromUtc(2026, 12, 20, 3, 0), Instant.FromUtc(2026, 12, 20, 3, 0), null, null,
                 [], [], [], []),
-            [], null, camps ?? [], campsUnavailable);
+            [], null, camps ?? [], campsUnavailable, manual ?? [], []);
 
     [HumansFact]
     public void CampRows_Balance_PicksKind()
@@ -45,7 +50,7 @@ public class FinanceTodoTests
             Camp("Owes", 80m, 30m),
             Camp("Refund", 70m, -20m),
             Camp("Closed", 60m, 0m, open: false),
-        ]).ToList();
+        ], DateTimeZone.Utc).ToList();
 
         rows.Select(r => (r.Item, r.Kind, r.Amount, r.Note)).Should().Equal(
             ("Ready", FinanceTodoKind.CampsReadyToInvoice, 100m, null),
@@ -135,7 +140,7 @@ public class FinanceTodoTests
     [HumansFact]
     public void Build_UnreadSource_IsNotDone()
     {
-        var vm = FinanceTodo.Build(2026, Today, Sources(wallet: null, campsUnavailable: "not read"));
+        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: null, campsUnavailable: "not read"));
 
         vm.Groups.Select(g => g.Kind).Should().NotContain([FinanceTodoKind.PleoEntries, FinanceTodoKind.CampsOweUs]);
         vm.NotShown.Should().HaveCount(2);
@@ -145,10 +150,52 @@ public class FinanceTodoTests
     [HumansFact]
     public void Build_EverySourceEmpty_IsAllDone()
     {
-        var vm = FinanceTodo.Build(2026, Today, Sources(wallet: new PleoWalletBalance(0m, Instant.FromUtc(2026, 12, 20, 3, 0))));
+        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: Wallet));
 
         vm.Groups.Should().HaveCount(10).And.OnlyContain(g => g.Count == 0);
         vm.Lines.Should().HaveCount(10).And.OnlyContain(l => l.Row == null);
         vm.AllDone.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void Build_OpenManualItem_IsNotAllDone()
+    {
+        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: Wallet,
+            manual: [new ManualTodoItemVm(Guid.NewGuid(), "Ice bill", 20m, Instant.FromUtc(2026, 12, 8, 9, 0))]));
+
+        vm.OpenCount.Should().Be(1);
+        vm.AllDone.Should().BeFalse();
+        vm.AgeDays(vm.ManualItems[0]).Should().Be(12);
+    }
+
+    [HumansTheory]
+    [InlineData(2026, 3)]
+    [InlineData(2025, 2)]
+    public void Chart_CurrentYear_EndsOnLiveValue(int year, int points)
+    {
+        var stored = new[]
+        {
+            new DailyAccountDifferenceVm(Today, 50m),
+            new DailyAccountDifferenceVm(Today.PlusDays(-9), 90m),
+            new DailyAccountDifferenceVm(Today.PlusDays(-1), 70m),
+        }.Where(d => year == Today.Year || d.Date != Today);
+
+        var chart = FinanceTodo.Chart(stored, year, Today, live: 40m);
+
+        chart.Should().HaveCount(points).And.BeInAscendingOrder(d => d.Date);
+        if (year == Today.Year) chart[^1].Should().Be(new DailyAccountDifferenceVm(Today, 40m));
+    }
+
+    [HumansFact]
+    public void Difference_NoKnownSource_IsNull()
+    {
+        FinanceTodo.Difference(null).Should().BeNull();
+        FinanceTodo.Difference(new FinanceLedgerCardsVm([new FinanceAccountLineVm(57200001, "Bank", 10m)], [], [], 0m, []))
+            .Should().BeNull();
+        FinanceTodo.Difference(new FinanceLedgerCardsVm([
+            new FinanceAccountLineVm(57200003, "Pleo", 100m, new FinanceAccountSourceVm(90m, "/Finance/Pleo")),
+            new FinanceAccountLineVm(57200001, "Bank", 10m),
+        ], [new FinanceAccountLineVm(44100001, "Stripe", 5m, new FinanceAccountSourceVm(8m, "/Finance/StripeRecon"))], [], 0m, []))
+            .Should().Be(13m);
     }
 }

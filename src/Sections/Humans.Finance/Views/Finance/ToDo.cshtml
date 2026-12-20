@@ -1,9 +1,12 @@
 @model Humans.Finance.Models.FinanceTodoVm
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
 @{
     ViewData["Title"] = "To do";
     var ledger = Model.Ledger;
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
     var open = Model.OpenCount;
+    string DaysText(int days) => days == 1 ? "1 day" : days.ToString(invariant) + " days";
     var subtitle = open == 0
         ? $"{Model.Year.ToString(invariant)} close"
         : $"{Model.Year.ToString(invariant)} close, {open.ToString(invariant)} open item{(open == 1 ? "" : "s")}";
@@ -84,14 +87,37 @@
     var itemsTable = TableModel.For(Model.Lines)
         .Template("Item", itemCell)
         .Column("Note", l => l.Row?.Note)
-        .Column("Age", l => l.Row is { } r && Model.AgeDays(r) is { } days
-            ? days.ToString(invariant) + (days == 1 ? " day" : " days") : null, o => o.End().Css("text-nowrap"))
+        .Column("Age", l => l.Row is { } r && Model.AgeDays(r) is { } days ? DaysText(days) : null,
+            o => o.End().Css("text-nowrap"))
         .Template("Amount", amountCell, o => o.End().Css("text-nowrap"))
         .Column("Fix in", l => l.Row?.FixIn ?? l.Group.FixIn, o => o.Css("text-nowrap"))
         .GroupBy(l => l.Group.Kind.ToString(), headingCell,
             headingCss: l => l.Group.Count == 0 ? "table-success" : null,
             headingOnly: l => l.Group.Count == 0)
         .Empty("No source could be read.")
+        .Build();
+
+    var canManage = (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
+    var manual = Model.ManualItems;
+    Func<ManualTodoItemVm, IHtmlContent> markDoneCell = @<text>
+        <form asp-action="MarkToDoItemDone" asp-route-id="@item.Id" asp-route-year="@Model.Year" method="post" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark done</button>
+        </form>
+    </text>;
+    var manualBuilder = TableModel.For(manual)
+        .Column("Item", i => i.Text)
+        .Column("Age", i => DaysText(Model.AgeDays(i)), o => o.End().Css("text-nowrap").NoSort())
+        .Column("Amount", i => i.Amount?.ToEuro(), o => o.End().Css("text-nowrap").NoSort())
+        .Empty("Nothing on the list.");
+    if (canManage)
+        manualBuilder.Template("", markDoneCell, o => o.End().NoSort());
+    var manualTable = manualBuilder.Build();
+
+    var chart = Model.Chart;
+    var chartTable = TableModel.For(chart)
+        .Column("Date", d => d.Date.ToDate())
+        .Column("Difference", d => d.Difference.ToEuro(), o => o.End())
+        .Empty("No day recorded yet.")
         .Build();
 }
 
@@ -116,6 +142,23 @@
 }
 
 <div class="card mb-4">
+    <div class="card-header">@(chart.Count > 0 ? $"Difference since {chart[0].Date.ToDate()}" : "Difference")</div>
+    <div class="card-body">
+        @if (chart.Count < 2)
+        {
+            <p class="text-muted mb-0">The chart starts once two days are recorded.</p>
+        }
+        else
+        {
+            <div class="position-relative h-280">
+                <canvas id="todoDifferenceChart" role="img" aria-label="Sum of the account differences by day"></canvas>
+            </div>
+            <div class="visually-hidden"><partial name="_Table" model="chartTable" /></div>
+        }
+    </div>
+</div>
+
+<div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-baseline">
         <span>Accounts</span>
         @if (ledger is not null)
@@ -137,9 +180,9 @@
         {
             if (ledger.BankFeed is { } bankFeed)
             {
-                <text>· Bank feed @(bankFeed.SyncedAt?.ToDateTime() ?? "never")</text>
+                <text> · Bank feed @(bankFeed.SyncedAt?.ToDateTime() ?? "never")</text>
             }
-            <text>· Pleo @(ledger.PleoReadAt?.ToDateTime() ?? "never") · Stripe @(ledger.StripeReadAt?.ToDateTime() ?? "never")</text>
+            <text> · Pleo @(ledger.PleoReadAt?.ToDateTime() ?? "never") · Stripe @(ledger.StripeReadAt?.ToDateTime() ?? "never")</text>
         }
     </div>
 </div>
@@ -151,7 +194,102 @@
         <partial name="_Table" model="itemsTable" />
         @if (Model.NotShown.Count > 0)
         {
-            <div class="card-footer small text-muted">Not shown: @string.Join("; ", Model.NotShown).</div>
+            <div class="card-footer small text-muted">Not shown. @string.Join(" ", Model.NotShown)</div>
         }
     </div>
+}
+
+<div class="card mb-4" id="manual-items">
+    <div class="card-header">
+        Manual items
+        @if (manual.Count > 0)
+        {
+            <span class="text-muted ms-2">@(manual.Count == 1 ? "1 item" : manual.Count.ToString(invariant) + " items") · @manual.Sum(i => i.Amount ?? 0m).ToEuro()</span>
+        }
+    </div>
+    <partial name="_Table" model="manualTable" />
+    @if (canManage)
+    {
+        <div class="card-footer">
+            <form asp-action="AddToDoItem" asp-route-year="@Model.Year" method="post" class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label small mb-1" for="manual-item">Item</label>
+                    <input id="manual-item" name="text" type="text" maxlength="200" required class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1" for="manual-amount">Amount (optional)</label>
+                    <input id="manual-amount" name="amount" type="text" inputmode="decimal" placeholder="1234.56" class="form-control form-control-sm" />
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-sm btn-primary">Add item</button>
+                </div>
+            </form>
+        </div>
+    }
+</div>
+
+@if (chart.Count >= 2)
+{
+    var first = chart[0].Date;
+    var last = chart[^1].Date;
+    int Day(NodaTime.LocalDate d) => NodaTime.Period.Between(first, d, NodaTime.PeriodUnits.Days).Days;
+    // The 1st and 15th of each month in range, labelled here so dates read as on the rest of the page.
+    var ticks = Enumerable.Range(0, Day(last) + 2).Select(first.PlusDays)
+        .Where(d => d.Day is 1 or 15)
+        .Select(d => new { x = Day(d), label = d.ToDate() });
+    var points = chart.Select(d => new { x = Day(d.Date), y = d.Difference, label = d.Date.ToDate() });
+    <script>
+        document.addEventListener('DOMContentLoaded', async function () {
+            await Humans.loadChartJs();
+            var points = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(points));
+            var ticks = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ticks));
+            var css = getComputedStyle(document.documentElement);
+            var token = function (name) { return css.getPropertyValue(name).trim(); };
+            var ink = token('--h-umber');
+            var grid = token('--h-border-light');
+            var lang = document.documentElement.lang || 'en';
+            var euro = function (v) {
+                return Number(v).toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' \u20ac';
+            };
+            var labels = {};
+            ticks.forEach(function (t) { labels[t.x] = t.label; });
+            new Chart(document.getElementById('todoDifferenceChart'), {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        data: points.map(function (p) { return { x: p.x, y: p.y }; }),
+                        stepped: true, borderColor: ink, borderWidth: 2, backgroundColor: ink + '1a', fill: true,
+                        pointRadius: points.map(function (p, i) { return i === points.length - 1 ? 5 : 0; }),
+                        pointHoverRadius: 5, pointBackgroundColor: ink, pointBorderColor: token('--h-warm-white'), pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            displayColors: false,
+                            callbacks: {
+                                title: function (items) { return points[items[0].dataIndex].label; },
+                                label: function (c) { return euro(c.parsed.y); }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear', min: 0, max: points[points.length - 1].x + 1,
+                            grid: { display: false }, border: { color: grid },
+                            afterBuildTicks: function (axis) { axis.ticks = ticks.map(function (t) { return { value: t.x }; }); },
+                            ticks: { callback: function (v) { return labels[v] || ''; } }
+                        },
+                        y: {
+                            beginAtZero: true, grid: { color: grid }, border: { display: false },
+                            ticks: { maxTicksLimit: 5, callback: function (v) { return euro(v); } }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
 }

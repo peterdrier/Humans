@@ -2,6 +2,7 @@ using System.Globalization;
 using Humans.Base.Extensions;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
+using Humans.Store.Contracts;
 using NodaTime;
 
 namespace Humans.Finance.Services;
@@ -19,7 +20,7 @@ internal static class FinanceTodo
     private const string StoreUrl = "/Store";
     private const string CreditorsUrl = "/Finance/Creditors";
 
-    internal static FinanceTodoVm Build(int year, LocalDate today, FinanceTodoSources s)
+    internal static FinanceTodoVm Build(int year, LocalDate today, DateTimeZone zone, FinanceTodoSources s)
     {
         var reconUrl = SupplierReconUrl(year);
         var notShown = new List<string>();
@@ -29,19 +30,19 @@ internal static class FinanceTodo
         {
             if (unavailable is not null)
             {
-                notShown.Add($"{what} ({unavailable.TrimEnd('.')})");
+                notShown.Add($"{what}: {unavailable.TrimEnd('.')}.");
                 return;
             }
             kinds.AddRange(covers);
             rows.AddRange(read());
         }
 
-        var noLedger = s.Pleo.LedgerSyncedAt is null ? "the Holded ledger mirror has never synced" : null;
+        var noLedger = s.Pleo.LedgerSyncedAt is null ? "The Holded ledger mirror has never synced" : null;
         Read("Pleo entries", noLedger ?? (s.Pleo.Wallet is null ? "Pleo has not been swept yet" : null),
             [FinanceTodoKind.PleoEntries], () => PleoRows(s.Pleo.View.Spend));
         Read("Store camps", s.CampsUnavailable,
             [FinanceTodoKind.CampsReadyToInvoice, FinanceTodoKind.CampsNotReady, FinanceTodoKind.CampsOweUs, FinanceTodoKind.CampRefunds],
-            () => CampRows(s.Camps));
+            () => CampRows(s.Camps, zone));
         Read("Supplier bills", s.Suppliers.DocsSyncedAt is null ? "Holded's purchase documents have not been mirrored yet" : null,
             [FinanceTodoKind.UnpaidBills], () => BillRows(s.Suppliers.Docs, s.Suppliers.BankLines));
         Read("Bank lines", s.Suppliers.FeedUnavailable,
@@ -51,7 +52,25 @@ internal static class FinanceTodo
             () => CreditorRows(s.Creditors));
 
         var groups = Groups(rows, kinds, year);
-        return new FinanceTodoVm(year, today, s.Pleo.LedgerSyncedAt, s.Ledger, Accounts(s.Ledger, groups), groups, notShown);
+        return new FinanceTodoVm(year, today, zone, s.Pleo.LedgerSyncedAt, s.Ledger, Accounts(s.Ledger, groups), groups,
+            notShown, s.ManualItems, Chart(s.Days, year, today, Difference(s.Ledger)));
+    }
+
+    /// <summary>Sum of |source − Holded| over the cash accounts whose source balance is known; null when none is.</summary>
+    internal static decimal? Difference(FinanceLedgerCardsVm? ledger)
+    {
+        var known = ledger?.CashAccounts.Where(a => a.Difference is not null).ToList() ?? [];
+        return known.Count == 0 ? null : known.Sum(a => Math.Abs(a.Difference!.Value));
+    }
+
+    /// <summary>The stored days by date. In the current year today's <paramref name="live"/> difference is the last
+    /// point, in place of the day's stored one.</summary>
+    internal static List<DailyAccountDifferenceVm> Chart(
+        IEnumerable<DailyAccountDifferenceVm> days, int year, LocalDate today, decimal? live)
+    {
+        var stored = days.OrderBy(d => d.Date).ToList();
+        if (live is not { } now || year != today.Year) return stored;
+        return [.. stored.Where(d => d.Date != today), new DailyAccountDifferenceVm(today, now)];
     }
 
     /// <summary>Spend is shown positive and a refund negative, so the total compares with the Pleo account's
@@ -72,19 +91,21 @@ internal static class FinanceTodo
         _ => "Check in Holded",
     };
 
-    /// <summary>Open orders only. A balance still open puts the order with what is owed; only a settled one is
-    /// ready to invoice, or not when issuing would refuse.</summary>
-    internal static IEnumerable<FinanceTodoRow> CampRows(IEnumerable<FinanceTodoCampOrder> orders) =>
-        orders.Where(o => o.IsOpen).Select(o =>
+    /// <summary>Open orders only. <see cref="AccountingCampInvoicingDto.BalanceEur"/> is positive while the camp owes
+    /// us and negative while we owe it a refund; only a settled order is ready to invoice, or not when issuing would
+    /// refuse.</summary>
+    internal static IEnumerable<FinanceTodoRow> CampRows(IEnumerable<AccountingCampInvoicingDto> orders, DateTimeZone zone) =>
+        orders.Where(o => o.State == OrderState.Open).Select(o =>
         {
-            var (kind, amount) = o.Owed switch
+            var (kind, amount) = o.BalanceEur switch
             {
-                > 0m => (FinanceTodoKind.CampsOweUs, o.Owed),
-                < 0m => (FinanceTodoKind.CampRefunds, -o.Owed),
-                _ => (o.Refusal is null ? FinanceTodoKind.CampsReadyToInvoice : FinanceTodoKind.CampsNotReady, o.Total),
+                > 0m => (FinanceTodoKind.CampsOweUs, o.BalanceEur),
+                < 0m => (FinanceTodoKind.CampRefunds, -o.BalanceEur),
+                _ => (o.IssueRefusal is null ? FinanceTodoKind.CampsReadyToInvoice : FinanceTodoKind.CampsNotReady, o.TotalEur),
             };
             return new FinanceTodoRow(kind, o.CampName, $"/Store/Order/{o.OrderId}",
-                kind == FinanceTodoKind.CampsNotReady ? o.Refusal : null, o.Date, amount, "Store order");
+                kind == FinanceTodoKind.CampsNotReady ? o.IssueRefusal : null, o.CreatedAt.InZone(zone).Date, amount,
+                "Store order");
         });
 
     /// <summary>Unpaid and part-paid bills of any year, at what is still owed.</summary>

@@ -99,6 +99,7 @@ public sealed class Section :
         services.AddScoped<SepaBankBookingJob>();
         services.AddScoped<ExpenseReconJob>();
         services.AddScoped<CreditorLinkCheckJob>();
+        services.AddScoped<DailyDifferenceJob>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<Service>());
 
@@ -182,6 +183,11 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             CreditorLinkCheckJob.JobId, typeof(CreditorLinkCheckJob), "45 3 * * *",
             "Checks every creditor binding against its Holded contact: flags a contact that is gone or carries another account on `/Finance/Creditors` (never rebinds), and carries a changed legal name or IBAN to Holded.");
+
+        // After Holded's nightly sync, off the two jobs above.
+        yield return new RecurringJobDescriptor(
+            DailyDifferenceJob.JobId, typeof(DailyDifferenceJob), "50 3 * * *",
+            "Stores the day's total difference between Holded and the cash accounts' sources, the chart on `/Finance/ToDo`, and logs it.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
