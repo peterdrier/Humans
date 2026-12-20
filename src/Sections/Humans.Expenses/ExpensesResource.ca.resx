@@ -337,6 +337,6 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Això arriba a la gestoria amb l'assentament. Indiqueu què es va pagar, quan i per què no hi ha rebut.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sense rebut: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiqueu per què no hi ha rebut.</value></data>
-  <data name="Expenses_SelfEndorsed" xml:space="preserve"><value>Avalat per qui l'ha enviat</value></data>
+  <data name="Enum_ExpenseReviewMark_SelfEndorsed" xml:space="preserve"><value>Avalat per qui l'ha enviat</value></data>
   <data name="Expenses_SelfEndorsedTitle" xml:space="preserve"><value>L'ha avalat la mateixa persona que l'ha enviat</value></data>
 </root>

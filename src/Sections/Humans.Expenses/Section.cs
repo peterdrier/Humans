@@ -8,6 +8,7 @@ using Humans.Expenses.Authorization;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
 using Humans.Expenses.Jobs;
+using Humans.Expenses.Models;
 using Humans.Expenses.Services;
 using Humans.Expenses.Services.Demo;
 using Humans.Base.Demo;
@@ -62,6 +63,7 @@ public sealed class Section :
             [ExpenseReportStatus.CoordinatorEndorsed] = "bg-info text-dark",
             [ExpenseReportStatus.Approved] = "bg-success",
             [ExpenseReportStatus.Withdrawn] = "bg-secondary",
+            [ExpenseReviewMark.SelfEndorsed] = "bg-warning text-dark",
         });
 
         services.AddScoped<HoldedExpenseOutboxJob>();

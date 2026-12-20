@@ -14,7 +14,7 @@
         <status-badge value="@r.Status" localizer="@Localizer" class="fs-6" />
         @if (r.CoordinatorEndorsedByUserId == r.SubmitterUserId)
         {
-            <span class="badge text-bg-warning fs-6 ms-1" title="@Localizer["Expenses_SelfEndorsedTitle"]">@Localizer["Expenses_SelfEndorsed"]</span>
+            <status-badge value="@ExpenseReviewMark.SelfEndorsed" localizer="@Localizer" class="ms-1" title="@Localizer["Expenses_SelfEndorsedTitle"]" />
         }
     </page-header-badge>
     @if (Model.CanEdit)

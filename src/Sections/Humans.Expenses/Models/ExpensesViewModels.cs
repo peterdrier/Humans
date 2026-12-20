@@ -8,6 +8,13 @@ using NodaTime;
 
 namespace Humans.Expenses.Models;
 
+/// <summary>A flag shown beside a report's status; its badge colour is registered in <c>Section.cs</c>.</summary>
+internal enum ExpenseReviewMark
+{
+    /// <summary>The report's endorser is its submitter.</summary>
+    SelfEndorsed
+}
+
 internal sealed class ExpensesIndexViewModel
 {
     public required IReadOnlyList<ExpenseReportDto> Reports { get; init; }

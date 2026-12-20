@@ -337,6 +337,6 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Ceci part chez le comptable avec l'écriture. Indiquez ce qui a été payé, quand et pourquoi il n'y a pas de reçu.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sans reçu : {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiquez pourquoi il n'y a pas de reçu.</value></data>
-  <data name="Expenses_SelfEndorsed" xml:space="preserve"><value>Auto-validé</value></data>
+  <data name="Enum_ExpenseReviewMark_SelfEndorsed" xml:space="preserve"><value>Auto-validé</value></data>
   <data name="Expenses_SelfEndorsedTitle" xml:space="preserve"><value>Validé par la personne qui l'a soumis</value></data>
 </root>
