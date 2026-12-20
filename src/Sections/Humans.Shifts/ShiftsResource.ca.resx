@@ -1240,6 +1240,14 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Els teus torns per a {0} estan llestos per revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Les teves rotes s'han copiat de l'última edició i estan ocultes per als voluntaris. Ajusta-les i després fes servir el botó de l'ull per mostrar cada rota als voluntaris.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar torns →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Resum setmanal de torns: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Inscripcions noves: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Baixes: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>Esperant aprovació: {0}, la més antiga des del {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Torns de la setmana vinent per sota del mínim: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Resum setmanal de torns de {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: noves {1} · baixes {2} · en espera {3} · sota el mínim {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Obre el tauler →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Capçalera del torn amb nom, descripció, prioritat i política d’inscripció.</value>
   </data>

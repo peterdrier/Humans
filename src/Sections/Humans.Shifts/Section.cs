@@ -50,6 +50,7 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionHelp,
+    ISectionJobs,
     ISectionMemberDashboard,
     ISectionNav,
     IOnboardingShiftsStep,
@@ -91,6 +92,8 @@ public sealed class Section :
         services.AddKeyedScoped<IShiftRowView, ShiftViewService>(inner);
         // Read-only, so it needs no cache refresh.
         services.AddScoped<ICalendarFeedContributor>(sp => sp.GetRequiredKeyedService<ShiftSignupService>(inner));
+        // Sends notices only, so it needs no cache refresh either.
+        services.AddScoped(sp => new ShiftWeeklyDigestJob(sp.GetRequiredKeyedService<ShiftSignupService>(inner)));
 
         services.AddSingleton<CachingShiftService>();
         services.AddSingleton<IShiftRotaRows>(sp => sp.GetRequiredService<CachingShiftService>());
@@ -262,6 +265,12 @@ public sealed class Section :
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
         [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(DashboardShiftsViewComponent), Weight: 30)];
+
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
+    {
+        yield return new RecurringJobDescriptor("shifts-weekly-digest", typeof(ShiftWeeklyDigestJob), "0 9 * * 1",
+            "Tells each department's coordinators, and Shifts Admins, how last week's signups went.");
+    }
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
         [new("Nav_Shifts", Controller: "Shifts", Action: "Index", Policy: PolicyNames.AppAccess, Weight: 60)];

@@ -1240,6 +1240,14 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tes créneaux pour {0} sont prêts à être revus</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tes plannings ont été copiés de la dernière édition et sont masqués aux bénévoles. Ajuste-les, puis utilise le bouton en forme d'œil pour afficher chaque planning aux bénévoles.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revoir les créneaux →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Résumé hebdomadaire des créneaux : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nouvelles inscriptions : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Désistements : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>En attente de validation : {0}, la plus ancienne depuis le {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Créneaux de la semaine à venir sous leur minimum : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Résumé hebdomadaire des créneaux pour {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0} : nouvelles {1} · désistements {2} · en attente {3} · sous le minimum {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Ouvrir le tableau de bord →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>En-tête du planning avec nom, description, priorité et règles d’inscription.</value>
   </data>

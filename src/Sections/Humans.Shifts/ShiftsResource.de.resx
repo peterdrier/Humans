@@ -1240,6 +1240,14 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Deine Schichten für {0} sind bereit zur Durchsicht</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Deine Schichtpläne wurden von der letzten Veranstaltung kopiert und sind für Freiwillige verborgen. Passe sie an und zeige dann jeden Schichtplan mit dem Augen-Button den Freiwilligen an.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Schichten prüfen →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Wöchentliche Schichtübersicht: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Neue Anmeldungen: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Absagen: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>Warten auf Freigabe: {0}, die älteste seit {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Schichten der kommenden Woche unter ihrem Minimum: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Wöchentliche Schichtübersicht für {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: neu {1} · Absagen {2} · wartend {3} · unter Minimum {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Zum Dashboard →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Dienstplankopf mit Name, Beschreibung, Priorität und Anmelderichtlinie.</value>
   </data>

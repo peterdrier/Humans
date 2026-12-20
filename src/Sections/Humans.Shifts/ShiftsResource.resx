@@ -484,6 +484,14 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Your shifts for {0} are ready to review</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Your rotas were copied from the last event and are hidden from volunteers. Adjust them, then use the eye button to show each rota to volunteers.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Review shifts →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Weekly shifts summary: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>New signups: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Bails: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>Waiting for approval: {0}, the oldest since {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Shifts in the coming week below their minimum: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Weekly shifts summary for {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: new {1} · bails {2} · waiting {3} · below minimum {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Open the dashboard →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Rota heading with its name, description, priority and signup policy.</value>
   </data>

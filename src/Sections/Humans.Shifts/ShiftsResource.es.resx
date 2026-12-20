@@ -1241,6 +1241,14 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tus turnos para {0} están listos para revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tus rotas se copiaron de la última edición y están ocultas para los voluntarios. Ajústalas y luego usa el botón del ojo para mostrar cada rota a los voluntarios.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar turnos →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Resumen semanal de turnos: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nuevas inscripciones: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Bajas: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>Esperando aprobación: {0}, la más antigua desde el {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Turnos de la próxima semana por debajo de su mínimo: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Resumen semanal de turnos de {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: nuevas {1} · bajas {2} · en espera {3} · bajo mínimo {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Abrir el panel →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Cabecera del turno con nombre, descripción, prioridad y política de inscripción.</value>
   </data>

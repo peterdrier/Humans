@@ -1241,6 +1241,14 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Je diensten voor {0} staan klaar om te bekijken</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Je roosters zijn gekopieerd van het vorige evenement en zijn verborgen voor vrijwilligers. Pas ze aan en gebruik dan de oogknop om elk rooster aan vrijwilligers te tonen.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Diensten bekijken →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Wekelijks dienstenoverzicht: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nieuwe aanmeldingen: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Afmeldingen: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>Wachtend op goedkeuring: {0}, de oudste sinds {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Diensten in de komende week onder hun minimum: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Wekelijks dienstenoverzicht voor {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: nieuw {1} · afmeldingen {2} · wachtend {3} · onder minimum {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Open het dashboard →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Roosterkop met naam, beschrijving, prioriteit en aanmeldbeleid.</value>
   </data>

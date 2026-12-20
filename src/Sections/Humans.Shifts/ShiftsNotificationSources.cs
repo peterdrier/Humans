@@ -19,5 +19,9 @@ internal sealed class ShiftsNotificationSources : NotificationSourceContributor
 
     /// <summary>A coordinator approved or refused the volunteer's own signup.</summary>
     public static readonly NotificationSourceDefinition ShiftSignupReviewed = new("ShiftSignupReviewed", MessageCategory.VolunteerUpdates);
+
+    /// <summary>Monday's summary of a department's signups, to its coordinators and Shifts Admins.</summary>
+    public static readonly NotificationSourceDefinition ShiftWeeklyDigest = new("ShiftWeeklyDigest", MessageCategory.VolunteerUpdates);
+
     internal static string Key(Guid shiftId) => shiftId.ToString();
 }
